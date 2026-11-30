@@ -14,7 +14,25 @@ anything they shot to appear in the new video -- are their videos, never referen
 reference is only a video whose form is copied, and its footage is not delivered. The creator's
 material becomes `creator/...` handles and is what every face step is checked against; reference
 videos become `input/ref_NN.mp4`, reference images `input/img_NN.<ext>`. More material can be
-added to a `ready` project later.
+added to a `ready` project later. A sound recording of the creator (a voice-over, a narration, a
+voice sample: MP3, M4A, WAV or AAC) goes with their videos, counts toward the four and becomes
+`creator/audio_NN.wav`; it gives their voice, never their face.
+
+**Their own narration.** When the creator recorded the narration and wants it heard -- "use my
+voice-over", an audio file, or a video of theirs whose sound is the whole narration -- that
+recording is the video's soundtrack: never re-read it with `tts`, never replace their words.
+Build it as a narrated project (`../workflows/narration.md`) with these changes:
+
+- The narration handle: `creator/audio_NN.wav`, or `extract_audio` of their video. `transcribe`
+  it (with word times): what it says is the script and its timing is the clock. Cut only what
+  the creator asked out (a false start, a long pause) with `trim` at word edges.
+- Plan the rows on the transcript's segments: each row's `t0` / `t1` are the times its words are
+  said, so the pictures change with the voice. Make each row's clip that long (`animate`,
+  `still_video` `duration`, `retime` to the row's length).
+- `concat` the rows, then `mux` `mode: "replace"` with the narration (a voice is never cut: the
+  last picture holds until it ends), then `captions` (words from the sound, `terms` for names),
+  then `auto_audio` or `music` with `duck: true`.
+- At delivery say the soundtrack is their own recording.
 
 **Without the creator.** No face is needed; never ask for it. A project with no creator footage or
 photos uses only steps that draw no face (`still`, `animate`, `motion_graphics`, `text_cards`,
