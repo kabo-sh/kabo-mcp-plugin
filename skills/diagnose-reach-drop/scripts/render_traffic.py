@@ -8,32 +8,34 @@ sys.dont_write_bytecode = True
 from analyze_traffic import require, window
 
 
+# Each limit is one plain sentence and one step the creator can take. Final delivery may paraphrase them in the
+# creator's language but keeps every one.
 LIMITS = {
-    "unknown_audience_window": "The audience measurement window is unknown; the supplied distribution cannot be assigned to the requested period.",
-    "excluded_by_explicit_age_policy": "Newer posts were excluded by this analysis's explicit age policy.",
-    "missing_requested_metric": "Some requested measurements are missing, not zero or another metric.",
-    "missing_same_format_comparator": "Some formats lack a usable comparator.",
-    "single_observation_not_repeatability_evidence": "A single observation does not establish repeatability.",
-    "approximate_supplied_value": "A group's value is a rough figure for the whole group, not per-post measurements; any change from it is approximate.",
-    "no_comparison_group": "One group only: these values are observations, not a comparison.",
-    "different_observation_ages": "The known observation ages differ; those records have age information, but the cumulative-count difference is not an age-matched performance change.",
-    "unknown_observation_ages": "Some observation ages are unknown; age matching is unverified.",
-    "excluded_unknown_age_under_explicit_policy": "Posts with unknown ages were excluded under the explicit age policy.",
-    "chronology_uses_declared_groups": "Chronology follows the supplied groups; complete publication dates were unavailable for verification.",
-    "format_unverified": "Content format is unverified.",
-    "observed_periods_only_not_long_term_proof": "Findings cover the selected periods, not proof of long-term stagnation.",
-    "sample_sum_is_not_calendar_traffic": "Summed post counts are not account traffic earned during a calendar period.",
-    "period_total_not_per_post_improvement": "Period-total growth is not per-post improvement; posting volume is a concurrent factor, not an established cause.",
-    "incompatible_metric_population_source_or_window": "Metric, population, source or window differs; no cross-period change was calculated.",
-    "nonadditive_metric_cannot_sum_across_content": "Deduplicated reach cannot be summed across posts.",
-    "different_calendar_windows_within_group": "Calendar windows differ within a group.",
-    "absolute_counts_estimated_from_reported_shares": "Source counts are estimated from reported shares and inherit their rounding.",
-    "unequal_post_counts_sum_not_per_post_change": "Post counts differ; use per-post means/medians for per-post change, not the change in sample sums.",
-    "share_undefined_when_total_missing_or_zero": "Weighted share is undefined when totals are missing or zero.",
-    "overlapping_or_reversed_calendar_windows": "Calendar windows overlap or are reversed.",
-    "audience_dimension_or_population_mismatch": "Actual and target audience dimensions or populations differ; fit cannot be assessed directly.",
-    "target_categories_missing_in_partial_distribution": "The audience breakdown is partial; target share is bounded, not exact.",
-    "demographics_do_not_establish_interests_or_algorithm_category": "Demographics do not establish interests or an internal platform category.",
+    "unknown_audience_window": "We don't know which dates this audience breakdown covers. Next: export it again with the date range shown.",
+    "excluded_by_explicit_age_policy": "Posts newer than the age you set were left out. Next: check them again once they reach that age.",
+    "missing_requested_metric": "Some posts are missing this number (missing, not zero). Next: add it from your analytics for those posts.",
+    "missing_same_format_comparator": "Some formats have no earlier posts of the same kind to compare with. Next: compare them once you have a few more posts in that format.",
+    "single_observation_not_repeatability_evidence": "One post can't show a pattern. Next: see whether it repeats on your next two or three posts.",
+    "approximate_supplied_value": "A group's number is a rough total, not per-post figures, so the change is approximate. Next: add per-post numbers for a firmer comparison.",
+    "no_comparison_group": "There is only one group, so there is nothing to compare it with. Next: add the same numbers for an earlier period.",
+    "different_observation_ages": "Recent posts have had less time to collect views than older ones, so part of the gap may just be time. Next: compare again once the recent posts have been up as long as the earlier ones.",
+    "unknown_observation_ages": "For some posts we don't know how long they had been up when counted. Next: note each post's publish date and the date you read its numbers.",
+    "excluded_unknown_age_under_explicit_policy": "Posts with no known publish date were left out. Next: add their publish dates to include them.",
+    "chronology_uses_declared_groups": "The order of periods follows your labels, because full publish dates were missing. Next: add publish dates to confirm the order.",
+    "format_unverified": "The content format (for example short or long video) wasn't confirmed. Next: say which posts are which format if they differ.",
+    "observed_periods_only_not_long_term_proof": "This covers only the periods shown, not a long-term trend. Next: check again after a few more weeks of posts.",
+    "sample_sum_is_not_calendar_traffic": "Adding up post views is not the same as the account's views in that period. Next: use the period total from your analytics instead.",
+    "period_total_not_per_post_improvement": "A higher period total can come from posting more, not from each post doing better. Next: compare views per post as well.",
+    "incompatible_metric_population_source_or_window": "The periods measure different things or different time spans, so they were not compared. Next: export both with the same metric and the same length of time.",
+    "nonadditive_metric_cannot_sum_across_content": "Reach counts unique viewers, so it can't be added up across posts. Next: use the account's reach total for the period.",
+    "different_calendar_windows_within_group": "Posts in the same group cover different date ranges. Next: use one date range per group.",
+    "absolute_counts_estimated_from_reported_shares": "Source counts were worked out from percentages, so they are rounded. Next: use exact counts from your analytics if you have them.",
+    "unequal_post_counts_sum_not_per_post_change": "The periods have different numbers of posts, so totals can mislead. Next: read the per-post figures instead.",
+    "share_undefined_when_total_missing_or_zero": "A share can't be worked out when the total is missing or zero. Next: add the total for that period.",
+    "overlapping_or_reversed_calendar_windows": "The date ranges overlap or are in the wrong order. Next: give two separate periods, earlier one first.",
+    "audience_dimension_or_population_mismatch": "Your target and the audience data describe different things (for example age versus country), so they can't be matched. Next: export the audience breakdown on the same dimension as your target.",
+    "target_categories_missing_in_partial_distribution": "The audience breakdown is partial, so the target share is a range, not an exact figure. Next: export the full breakdown.",
+    "demographics_do_not_establish_interests_or_algorithm_category": "Age, gender or location don't show what your viewers are interested in or how the platform files your account. Next: look at which topics bring the most follows or repeat viewers.",
 }
 
 MISSING = {
@@ -78,8 +80,8 @@ def measurement_window(value, _language=None):
     if value is None:
         return label
     if value["kind"] == "calendar":
-        return label + "; retest using equal-duration calendar windows on the same measurement basis, not individual post-age measurements."
-    return label + "; retest at the same post age."
+        return label + ". To compare, use two date ranges of the same length and the same metric."
+    return label + ". To compare, check again when the posts have been up for the same number of hours."
 
 
 def snapshot_context(value, _language=None):

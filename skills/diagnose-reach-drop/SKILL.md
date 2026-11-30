@@ -1,6 +1,6 @@
 ---
 name: diagnose-reach-drop
-description: "Diagnose Instagram, TikTok or YouTube traffic changes, including recent drops, low or stalled performance, source shifts and apparent audience mismatch. Use review-creator-account for broad performance or follower-loss analysis, and verify-platform-rule for current rules or settings."
+description: "Diagnose Instagram, TikTok or YouTube views or reach problems: recent drops, low or stalled views, source shifts, apparent audience mismatch or a suspected restriction or shadowban. Also first when a drop comes with lost followers, which is then a side note. Use review-creator-account for a broad performance review or follower loss on its own, and verify-platform-rule for current rules or settings."
 license: MIT
 compatibility: "Requires Python 3 and read and write access to a local workspace. Fetching public account history also requires the Kabo MCP server at https://kabo.sh/mcp-pub and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission, for account history only: data."
 allowed-tools: get_research_data_job get_research_data_download collect_account_history start_skill_run
@@ -14,9 +14,10 @@ modules, write the plan and write the analysis around the computed facts.
 **Delivery.** The final `drive.py report` writes `creator-reply.md` and prints it between
 `KABO_FINAL_REPLY_BEGIN` and `KABO_FINAL_REPLY_END`. Deliver that text once, in the creator's
 language: translate faithfully any part not in that language, labels and source notes included, and
-present the Markdown text, not the file path. Keep every section, conclusion, number, limitation
-and next step in the order printed; add, drop, reorder or summarize none, even when the question was
-short, and do not narrate artifact writing, validation or call counts. A sentence of your own claims
+present the Markdown text, not the file path. Deliver every section, conclusion, number, limitation
+and next step in the order printed, even when the question was short: drop, reorder or merge none. A
+limitation or next step may be paraphrased in plain words in the creator's language, but it keeps its
+meaning and its action. Do not narrate artifact writing, validation or call counts. A sentence of your own claims
 no more than the report and is marked as your suggestion. If a step fails, say
 which deliverable is unavailable; never present a draft or an unvalidated file as the result.
 
@@ -88,7 +89,10 @@ over: the backend resolves the account and fetches its bounded recent history in
 
 Read [traffic-brief.md](references/traffic-brief.md) and author one `traffic-workflow-brief.v1`:
 the selected questions, `intent` (`act` when next steps are requested), the measurement meaning,
-known windows and user goals. A numeric target needs its exact quote in `target_source_text`.
+known windows and user goals. When the creator asks about a restriction, a shadowban or a sudden
+drop, set `platform_status_check: true` on that question so the report opens with the platform's
+own status-check steps. When followers also fell, keep the diagnosis on views or reach and mention
+the follower loss in the analysis as a side note. A numeric target needs its exact quote in `target_source_text`.
 Plans contain no conclusions or actions.
 
 For public data, fetch with the original request on stdin, then submit the plan to the analyze

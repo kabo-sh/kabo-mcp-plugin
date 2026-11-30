@@ -84,7 +84,7 @@ test("user-supplied numbers join imported public data under their own labelled s
   assert.ok(skip.facts[0].limits.includes("no_comparison_group"));
   assert.ok(skip.missing.includes("earlier_and_recent_performance_records"));
   assert.match(evidence, /Source: user-supplied, not verified\./);
-  assert.match(evidence, /One group only: these values are observations, not a comparison\./);
+  assert.match(evidence, /There is only one group, so there is nothing to compare it with\. Next: /);
   // The final report handed to the creator is assembled by compose_traffic.compose, and must likewise carry the
   //   source labels.
   const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
@@ -121,7 +121,7 @@ test("a rough figure for a whole group stays one approximate value", async () =>
   assert.equal(fact.groups[0].n, 1);
   assert.ok(fact.limits.includes("approximate_supplied_value"));
   assert.match(evidence, /earlier \(approximate\)/);
-  assert.match(evidence, /rough figure for the whole group/);
+  assert.match(evidence, /rough total, not per-post figures, so the change is approximate/);
 });
 
 test("a rough figure is not repeated per post, and group errors name their group", async () => {

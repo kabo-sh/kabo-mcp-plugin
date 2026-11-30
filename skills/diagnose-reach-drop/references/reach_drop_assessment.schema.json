@@ -120,6 +120,10 @@
               "act"
             ]
           },
+          "platform_status_check": {
+            "const": true,
+            "description": "The creator asked about a restriction or a sharp drop; the report opens with the platform's own status-check steps."
+          },
           "status": {
             "enum": [
               "needs_data",
