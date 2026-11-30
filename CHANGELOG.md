@@ -2,6 +2,20 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.69
+
+- diagnose-reach-drop: a views or reach question gets something to act on. A question that asks about a
+  restriction, shadowban or sudden drop can set `platform_status_check`, and the report then opens with that
+  platform's own status screens (YouTube Studio Restrictions per video, TikTok For You eligibility per video,
+  Instagram Account Status) and what to do with a notice. Every limitation is now one plain sentence followed by
+  one step the creator can take, the age-limited verdicts are written in plain words, and the retest note says
+  when to compare again. Delivery still keeps every limitation and next step in order but may paraphrase them in
+  the creator's language instead of translating them word for word.
+- diagnose-reach-drop and review-creator-account: the descriptions and the review's routing row agree that an ask
+  mainly about a views or reach drop, low views or a suspected restriction goes to the diagnosis even when
+  followers also fell (the follower loss becomes a side note); where the diagnosis is not available, the review
+  runs with its platform status check instead of saying no diagnosis is possible.
+
 ## 1.0.68
 
 - remake-viral-video 1.0.34: cards over the creator's own finished talking video, as a branch of "a re-edit of

@@ -10,7 +10,9 @@ may carry its own `source`, so supplied numbers can sit beside fetched public da
 
 Each question needs `kind` and `intent` (`explain`, `diagnose`, or `act` for requested next steps).
 Optional `id`, `ask`, `selection_reason` describe the user's need and evidence selection.
-Set `platform_status_check` only for a requested restriction or eligibility check.
+Set `platform_status_check: true` when the creator asks about a restriction, shadowban or eligibility,
+or about a sudden drop; the report then opens with that platform's own status-check steps. Omit it
+otherwise.
 
 ## Prepare location
 

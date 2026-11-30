@@ -150,6 +150,10 @@ def common_question(question: dict) -> dict:
     }
     require(result["kind"] in KINDS, f"unknown question kind {result['kind']!r}; use one of {sorted(KINDS)}")
     require(result["intent"] in {"explain", "diagnose", "act"}, "invalid brief intent")
+    if "platform_status_check" in question:
+        require(isinstance(question["platform_status_check"], bool), "platform_status_check must be true or false")
+        if question["platform_status_check"]:
+            result["platform_status_check"] = True
     return result
 
 

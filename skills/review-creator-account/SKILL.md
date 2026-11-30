@@ -1,6 +1,6 @@
 ---
 name: review-creator-account
-description: "Review Instagram, TikTok or YouTube accounts: why sales, orders, inquiries or conversions changed; supplied funnels. A handle's sales question belongs here even without private figures or with views/clicks. Also estimate future subscribers, views or likes and % chances, including period-only follow-ups to an account or one post. Use this Skill even with prior results; forecasts are not trend research. Excludes primary reach diagnoses, drafts and platform monetization eligibility."
+description: "Review Instagram, TikTok or YouTube accounts: why sales, orders, inquiries or conversions changed; supplied funnels. A handle's sales question belongs here even without private figures or with views/clicks. Also estimate future subscribers, views or likes and % chances, including period-only follow-ups to an account or one post. Use this Skill even with prior results; forecasts are not trend research. Excludes views or reach drops, even with follower loss, drafts and monetization eligibility."
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, read and write access to a local workspace, and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permissions: data; optional workspace:read for saved account context and workspace:write only to connect a public account or save the user's profile edits on request."
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download collect_account_history instagram_resolve_profile instagram_list_posts instagram_list_reels get_kabo_info list_connected_accounts get_creator_profile get_social_connection connect_public_account update_content_preferences start_skill_run
@@ -150,7 +150,7 @@ Decide before retrieving anything.
 | How the account is doing, what works or hurts, whether to continue, stop or test, patterns, benchmarks; why a named handle lost followers; an own-account search or category wording audit | **Complete review** (below) |
 | Engagement rate; a narrow analyzer result (coverage, baselines, rankings, pillars, funnel); ranking content by follower contribution from an owner export | Read `references/narrow-operations.md` whole; run only that operation |
 | A future number: followers, views or likes by a date | Read `references/growth-estimation.md` whole |
-| Whether reach dropped, distribution was restricted or the account was shadowbanned (the primary ask) | Not this Skill: say no reach-drop diagnosis is available here |
+| Why views or reach dropped or stay low, whether distribution was restricted or the account was shadowbanned (the primary ask, even when followers also fell) | Not this Skill: use `diagnose-reach-drop`, with any follower loss as a side note. If that Skill is not available, run the complete review, which opens with the platform status check; never answer that no diagnosis is possible |
 
 - A named-handle follower-loss question, in any language, is a complete review: persist the public
   recent window first, then rank causes. Never answer it as a generic checklist, and do not treat it

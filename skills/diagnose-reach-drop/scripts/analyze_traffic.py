@@ -234,7 +234,7 @@ def validate_case(case: dict) -> None:
     ids = set()
     for q in questions:
         require(isinstance(q, dict), "question must be an object")
-        optional = {"intent"}
+        optional = {"intent", "platform_status_check"}
         if q.get("kind") in {"recent_drop", "growth"}:
             optional.add("metric")
             if q.get("growth_basis") != "period_total":
@@ -251,6 +251,7 @@ def validate_case(case: dict) -> None:
         text(q["ask"])
         text(q["selection_reason"])
         require(q.get("intent", "diagnose") in {"explain", "diagnose", "act"}, "invalid delivery intent")
+        require(q.get("platform_status_check", True) is True, "platform_status_check is either true or absent")
         require(isinstance(q["groups"], list), "groups must be an array")
         used = set()
         labels = set()
@@ -635,6 +636,10 @@ def build(case: dict, analysis: dict | None = None) -> dict:
                          "intent": q.get("intent", "diagnose"),
                          "status": "needs_data" if not facts else "partial" if missing else "computed",
                          "facts": facts, "limits": sorted(set(limits)), "missing": sorted(set(missing))})
+        if q.get("platform_status_check"):
+            # The creator asked about a restriction or a sharp drop: the report opens with the platform's own
+            # status screens. Public counts never decide that question.
+            findings[-1]["platform_status_check"] = True
         if q["kind"] == "audience" and q.get("target"):
             # Keep the requested measurement even when no actual record matches.
             # Otherwise downstream reasoning must recover it from free-text ask.

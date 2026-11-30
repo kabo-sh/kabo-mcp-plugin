@@ -15,6 +15,33 @@ from creator_evidence import evidence as creator_evidence
 FINAL_BEGIN = "KABO_FINAL_REPLY_BEGIN"
 FINAL_END = "KABO_FINAL_REPLY_END"
 
+# The platform's own status screens: the only place a restriction shows. Same wording as the account review's
+# status check. TikTok and YouTube show status per video; Instagram shows it once for the account.
+PLATFORM_STATUS_CHECK = {
+    "en": {
+        "title": "Check for a platform restriction first",
+        "youtube": "Open YouTube Studio → Content and look at the Restrictions column for each video that underperformed (copyright, age or monetization). A strong video on the same channel does not clear a weak one.",
+        "tiktok": "Open Analytics → Performance on each video that underperformed and look for a notice that it is not eligible for the For You feed, with its appeal option. A strong video on the same account does not clear a weak one.",
+        "instagram": "Open Settings → Account → Account Status and check recommendation eligibility, feature restrictions and removed content. Instagram shows this once for the whole account.",
+        "after": "A notice there is the platform's own answer: appeal it or fix what it names first. With no notice, the platform reports no restriction, and the analysis below looks at the posts themselves.",
+    },
+    "zh-CN": {
+        "title": "先排查平台限制",
+        "youtube": "打开 YouTube Studio → Content，逐条查看表现差的视频在 Restrictions 一列有没有版权、年龄或变现限制；同频道其他视频表现好，不能替它排除。",
+        "tiktok": "逐条打开表现差的视频的 Analytics → Performance，看有没有「不符合推荐页条件」的提示和申诉入口；同账号其他视频表现好，不能替它排除。",
+        "instagram": "打开设置 → 账号 → 账号状态，检查推荐资格、功能限制和被移除的内容；Instagram 在这里按整个账号显示。",
+        "after": "如果那里有提示，那就是平台给的答案：先按提示申诉或修改。没有提示，就是平台没有报告限制，下面的分析看内容本身。",
+    },
+}
+
+
+def status_check_section(assessment: dict, zh: bool) -> str:
+    """Concrete status-check steps when a question asked for them; public counts never decide this."""
+    if not any(finding.get("platform_status_check") for finding in assessment["questions"]):
+        return ""
+    text = PLATFORM_STATUS_CHECK["zh-CN" if zh else "en"]
+    return f"## {text['title']}\n\n{text[assessment['platform']]}\n\n{text['after']}\n\n"
+
 
 def answer_text(finding, answer, zh=False):
     """Render quantitative verdicts from assessed facts, not retyped numbers."""
@@ -71,17 +98,17 @@ def answer_text(finding, answer, zh=False):
                         "or platform enforcement.")
             if age_limited:
                 messages = (
-                    ("所选近期队列的当前累计中位数较前期低，但观察年龄不一致；这只能描述当前快照，不能确认同龄下滑、原因或平台限制。",
-                     "The selected recent cohort has a lower current cumulative median, but the records have different observation ages. This snapshot cannot establish a same-age decline, its cause, or platform enforcement."),
-                    ("所选近期队列的当前累计中位数未低于前期，但观察年龄不一致；当前快照没有复现同龄下滑，也不能确认正常波动、原因或平台限制。",
-                     "The selected recent cohort does not have a lower current cumulative median, but the records have different observation ages. This snapshot does not establish a same-age decline, normal variation, its cause, or platform enforcement."),
+                    ("近期内容目前的典型播放比前期低，但它们发布时间长短不一，还看不出是真下滑还是时间没到；这也说明不了原因或平台限制。",
+                     "Recent posts currently get fewer views than earlier ones, but they were counted after different amounts of time, so this can't yet tell a real drop from posts that are still collecting views. It also doesn't show the cause or a platform restriction."),
+                    ("近期内容目前的典型播放不低于前期，不过它们发布时间长短不一，所以这也不算确认没有下滑；这说明不了原因或平台限制。",
+                     "Recent posts are not behind earlier ones right now, though they were counted after different amounts of time, so this doesn't confirm there is no drop either. It doesn't show the cause or a platform restriction."),
                 )
                 return messages[0 if lower else 1][0 if zh else 1]
             messages = (
-                ("同口径同龄比较显示近期中位数较低，构成表现下降信号；它仍不能确定原因或平台限制。",
-                 "The same-basis, same-age comparison shows a lower recent median, which is a performance-decline signal; it still does not establish the cause or platform enforcement."),
-                ("同口径同龄比较未显示近期中位数下降；它仍不能确定未来趋势、原因或平台限制。",
-                 "The same-basis, same-age comparison does not show a lower recent median; it still does not establish the future trend, cause, or platform enforcement."),
+                ("按同样的指标、在发布同样时长时比较，近期内容的典型播放更低：这是真实的下滑信号；它说明不了原因或平台限制。",
+                 "Compared on the same metric at the same age, recent posts get fewer views than earlier ones: this is a real drop. It doesn't show the cause or a platform restriction."),
+                ("按同样的指标、在发布同样时长时比较，近期内容没有变低；这预测不了之后的走势，也说明不了原因或平台限制。",
+                 "Compared on the same metric at the same age, recent posts are not lower. This doesn't predict what comes next, or show a cause or a platform restriction."),
             )
             return messages[0 if lower else 1][0 if zh else 1]
         if answer["ref"] == "traffic_source_change_verdict":
@@ -232,6 +259,7 @@ def compose(assessment: dict, analyses: dict, language="zh-CN") -> str:
         parts.append("\n".join(section))
     return (("# 流量问题分析\n\n这些数值描述表现，不证明平台限流或具体原因。\n\n" if zh else
              "# Traffic analysis\n\nThese measurements describe performance, not platform enforcement or its causes.\n\n")
+            + status_check_section(assessment, zh)
             + (snapshot_context(assessment, zh) + "\n\n" if assessment.get("imported_snapshot") else "")
             + (("样本与证据限制：\n" if zh else "Coverage gaps:\n")
                + "\n".join("- " + gap for gap in gaps) + "\n\n" if gaps else "")
