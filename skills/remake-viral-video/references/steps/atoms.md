@@ -12,7 +12,8 @@ request and the storyboard by it; where a sentence here reads differently, `para
 
 Steps never take paths or links, only the handles the job lists in its status (`handles`):
 
-- `creator/<name>` -- the creator's own videos and photos (or a persona's portraits);
+- `creator/<name>` -- the creator's own videos, photos and sound recordings (`creator/audio_NN.wav`;
+  their own narration is laid under the cut with `mux`, `project.md`), or a persona's portraits;
 - `input/<name>` -- reference videos and images given to a project, and a delivered remake's
   reference (`input/reference.mp4`);
 - `aNN.mp4` / `.png` / `.wav` -- the output of an earlier step;
