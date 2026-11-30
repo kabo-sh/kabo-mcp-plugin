@@ -20,7 +20,6 @@ evidence that makes it stronger.
 | `packaging` | title, caption, cover, hashtags, why nobody clicked | title, caption, cover, thumbnail, hashtags; 标题, 文案, 封面, 话题, 没人点 | needs metadata; best with opening frames |
 | `emotion` | mood, feeling, tension, why it is moving or funny, work with this video's emotion | emotion, mood, vibe, same emotion; 情绪, 氛围, 感染力, 共鸣 | needs none; best with frames, transcript, viewer observations |
 | `audience-response` | why it performed as it did, how viewers reacted, controversy, what to make next from the comments | comments, reaction, controversial, what next; 评论, 观众反应, 争议, 为什么火 | needs none (without a comment summary it says the comments were not read); choosing it fetches the comment summary |
-| `pre-publish` | own unposted edit: ready to post? score, shot order, cut plan, which version | before I post, which version; 发之前, 打个分 | needs none; best with frames, measure, transcript |
 
 ## Choosing
 

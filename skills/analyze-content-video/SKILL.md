@@ -168,7 +168,7 @@ Decide before retrieving anything.
 | The creator is asking about | Mode |
 |---|---|
 | How it did, and what to change next — why it flopped or took off, retention, the cover, whether to repost | **Diagnosis** |
-| Their own edit, not posted yet: is it ready, is the opening strong, how to order the shots, a score, what to cut, which of two or three versions to post | **Diagnosis** with the `pre-publish` card (`--focus pre-publish`) |
+| Their own edit, not posted yet: is it ready, is the opening strong, how to order the shots, a score, what to cut, which of two or three versions to post | **Diagnosis** with the edit plan (*Before posting* below); `--focus editing-pacing` adds a frame after each cut |
 | How it was *made* — how that was cut, how to get that look, when a transition earns its place, which steps need no team, what to buy first | **Craft teardown** — read `references/craft-teardown.md` whole |
 | What it is about or says — what it shows, what is said or written in it, what it sells or asks for | **Content read** |
 | Which song or track it uses — "what song is this?" | **Find the track**: a content read with `--ask identify_track` in step 2: one song recognition call for a link; no `sound` card, no whole-video viewing |
@@ -299,13 +299,13 @@ every host (then `start_skill_run`, where available, before its printed calls).
 
 ## Before posting
 
-With the `pre-publish` card, write `analysis/edit_plan.json` (`references/edit-plan.schema.json`)
-beside the creator view, as the card says: four stage scores and a timed edit list in which every
-row takes a segment that exists inside the uploaded video. The final step checks it with the view
-and adds it to the report. For two or three versions, finish each version's run, then:
+For an unposted edit, write `analysis/edit_plan.json` beside the creator view, as *Before posting*
+in `references/diagnosis-report.md` says: four stage scores and a timed edit list in which every row
+takes a segment that exists inside the uploaded video. The final step checks it with the view and
+adds it to the report. For two or three versions, finish each version's run, then:
 
 ```sh
-python3 <skill directory>/scripts/edit_plan.py compare --run '<run directory A>' --run '<run directory B>' [--run '<run directory C>'] [--plan '<combined plan>']
+python3 <skill directory>/scripts/finish_diagnosis.py compare --run '<run directory A>' --run '<run directory B>' [--run '<run directory C>'] [--plan '<combined plan>']
 ```
 
 Reply with one or two sentences on which version (or combination) to post and why, the table it

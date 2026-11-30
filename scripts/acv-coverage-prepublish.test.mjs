@@ -25,8 +25,12 @@ function probe(code) {
   return JSON.parse(result.stdout);
 }
 
-function editPlan(args, cwd) {
-  const result = spawnSync("python3", ["-I", "-B", path.join(scripts, "edit_plan.py"), ...args], { encoding: "utf8", env, cwd });
+// The edit plan lives in finish_diagnosis.py (plan-check, plan-append, compare): the Web sandbox takes at most 64
+// files under scripts/ and references/.
+const SUB = { check: "plan-check", append: "plan-append", compare: "compare" };
+function editPlan([command, ...args], cwd) {
+  const result = spawnSync("python3", ["-I", "-B", path.join(scripts, "finish_diagnosis.py"), SUB[command], ...args],
+    { encoding: "utf8", env, cwd });
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
 
@@ -162,7 +166,8 @@ async function writeRun(dir, name, planBody, evidence) {
 
 test("edit plan schema: a valid plan and a combined plan pass; an invented field or a fifth action does not", () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false, logger: false });
-  const validate = ajv.compile(readSchema("edit-plan.schema.json"));
+  const validate = ajv.compile({ $schema: "https://json-schema.org/draft/2020-12/schema",
+    ...readSchema("video-analysis.schema.json").$defs.edit_plan });
   assert.ok(validate(plan("A", goodRows)), JSON.stringify(validate.errors));
   assert.ok(validate({ schema_version: "edit-plan.v1", version: "A+B", title: "t", edit_list: goodRows }));
   assert.ok(!validate(plan("A", [{ ...goodRows[0], new_footage: "shoot a close-up" }])));
@@ -260,44 +265,35 @@ test("edit plan compare: versions side by side on the same four stages; a combin
   assert.equal(editPlan(["compare", "--run", a]).code, 2);
 });
 
-test("finish_diagnosis: the pre-publish card adds the plan check after the analysis and the append after the render", () => {
+test("finish_diagnosis: a written edit plan adds the plan check after the analysis and the append after the render", () => {
   const out = probe(`
 import tempfile
 from pathlib import Path
 import finish_diagnosis as fd
-def steps(cards, plan=False):
+def steps(plan):
     with tempfile.TemporaryDirectory() as run:
         run = Path(run)
         (run / "analysis").mkdir()
-        (run / "analysis" / "method.json").write_text(json.dumps({"cards": [{"id": c} for c in cards]}))
         if plan:
             (run / "analysis" / "edit_plan.json").write_text("{}")
-        return [Path(c[2]).name + (" " + c[3] if Path(c[2]).name == "edit_plan.py" else "")
+        return [Path(c[2]).name + (" " + c[3] if Path(c[2]).name == "finish_diagnosis.py" else "")
                 for c in fd.commands(run, run / "a.json", run / "r.json", run / "report.md")]
-print(json.dumps({"card": steps(["diagnosis-default", "pre-publish"]), "plain": steps(["diagnosis-default"]),
-                  "plan_only": steps([], plan=True)}))`);
-  assert.deepEqual(out.card, ["compose_video_analysis.py", "validate_video_analysis.py", "edit_plan.py check",
-    "build_creator_result.py", "render_video_report.py", "edit_plan.py append", "validate_creator_shape.py",
+print(json.dumps({"plan": steps(True), "plain": steps(False)}))`);
+  assert.deepEqual(out.plan, ["compose_video_analysis.py", "validate_video_analysis.py", "finish_diagnosis.py plan-check",
+    "build_creator_result.py", "render_video_report.py", "finish_diagnosis.py plan-append", "validate_creator_shape.py",
     "validate_creator_report.py"]);
   assert.deepEqual(out.plain, ["compose_video_analysis.py", "validate_video_analysis.py", "build_creator_result.py",
     "render_video_report.py", "validate_creator_shape.py", "validate_creator_report.py"]);
-  assert.deepEqual(out.plan_only, out.card);
 });
 
-test("pre-publish card: a topic card that needs no evidence, adds a frame after each cut, and is routed from SKILL.md and the local-file entry", () => {
-  const out = probe(`
-import select_method
-index = select_method.load_index(select_method.LIBRARY)
-chosen = select_method.select(index, "diagnosis", ["pre-publish"], None)
-print(json.dumps({"cards": [c["id"] for c in chosen["cards"]], "shots": chosen["frames"]["include_shot_starts"]}))`);
-  assert.deepEqual(out.cards, ["diagnosis-default", "pre-publish"]);
-  assert.equal(out.shots, true);
-  const card = readFileSync(path.join(skill, "references/video-method/pre-publish.md"), "utf8");
-  for (const rule of [/Only footage already in the video/, /edit_plan\.json/, /no single total/i, /one per version, at most three/,
-    /edit_plan\.py compare/, /fix_stage: reshoot/]) assert.match(card, rule);
+test("before posting: routed from the description, the mode table, the local-file entry and the report rules; no new file", () => {
+  const report = readFileSync(path.join(skill, "references/diagnosis-report.md"), "utf8");
+  for (const rule of [/## Before posting/, /Only footage already in the video/, /edit_plan\.json/, /no single total/,
+    /one run per version \(at most three\)/, /finish_diagnosis\.py compare/, /`reshoot` revision/]) assert.match(report, rule);
+  assert.match(readFileSync(path.join(skill, "references/diagnosis-rules.md"), "utf8"), /## Before posting/);
   const skillMd = readFileSync(path.join(skill, "SKILL.md"), "utf8");
-  assert.match(skillMd, /--focus pre-publish/);
-  assert.match(skillMd, /scripts\/edit_plan\.py compare --run/);
+  assert.match(skillMd, /Their own edit, not posted yet/);
+  assert.match(skillMd, /scripts\/finish_diagnosis\.py compare --run/);
   assert.match(skillMd, /description: "[^"]*before posting/);
-  assert.match(readFileSync(path.join(skill, "references/local-file.md"), "utf8"), /`pre-publish`\s+card/);
+  assert.match(readFileSync(path.join(skill, "references/local-file.md"), "utf8"), /\*\*Before posting\.\*\*/);
 });

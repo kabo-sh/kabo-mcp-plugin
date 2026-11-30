@@ -11,16 +11,18 @@ The version number follows `plugin.json`; the root package version in `.claude-p
   unconfirmed and is not high confidence; before, only a run with no frames at all was caught, so an ending that was
   never read could still be described. Frame reads now go opening and close first, then the body widest gap first,
   so a run whose last reads never arrive has still seen both ends.
-- analyze-content-video 0.14.61: a before-posting review of the creator's own unposted edit, as a `pre-publish` topic card
-  on the existing diagnosis (no new Skill; routed from the description, the mode table and the local-file entry).
-  The run adds `analysis/edit_plan.json`: the four content stages (opening, middle, close, craft) scored 1-10 with
-  the observations behind each, no single total, and a timed edit list of `[start_s, end_s]` in the new cut, an
-  action (keep, move, trim, cut) and the source segment it takes. `scripts/edit_plan.py` checks it in the final
-  step: every segment must exist inside the uploaded video, placed rows run back to back and are never stretched,
-  and footage no frame shows is never moved, trimmed or cut; anything needing new footage stays a `reshoot`
-  revision. The scores and list are appended to the report. Two or three uploaded versions are one run each, scored
-  on the same stages; `edit_plan.py compare` prints them side by side and checks a combined plan that takes segments
-  from several versions. Method library 1.4.0.
+- analyze-content-video 0.14.61: a before-posting review of the creator's own unposted edit, inside the existing
+  diagnosis (no new Skill, no new file: the Web sandbox takes at most 64 under scripts/ and references/). Routed
+  from the description, the mode table and the local-file entry; the rules are *Before posting* in
+  `references/diagnosis-report.md`. The run writes `analysis/edit_plan.json` (`$defs.edit_plan` in
+  `video-analysis.schema.json`): the four content stages (opening, middle, close, craft) scored 1-10 with the
+  observations behind each, no single total, and a timed edit list of `[start_s, end_s]` in the new cut, an action
+  (keep, move, trim, cut) and the source segment it takes. `finish_diagnosis.py` checks it in the final step: every
+  segment must exist inside the uploaded video, placed rows run back to back and are never stretched, and footage
+  no frame shows is never moved, trimmed or cut; anything needing new footage stays a `reshoot` revision. The
+  scores and list are appended to the report. Two or three uploaded versions are one run each, scored on the same
+  stages; `finish_diagnosis.py compare` prints them side by side and checks a combined plan that takes segments
+  from several versions. Method library 1.3.1 (default card 1.1.1).
 
 ## 1.0.68
 
