@@ -82,7 +82,8 @@ Before diagnosing any one part, walk the progression once:
   a "watch till the end" with no end reveal, is a broken promise.
 - How many asks are there? Follow, save, comment, link and "part 2" in the same close split
   attention; count every requested action, including alternatives at the end.
-- Unseen spans stay unconfirmed: sampled frames are not the whole video.
+- Unseen spans stay unconfirmed: sampled frames are not the whole video. The brief lists the spans
+  no frame shows; a visual statement there is marked `"unseen": true` and never high confidence.
 
 ## 5. The seventeen dimensions in four stages
 

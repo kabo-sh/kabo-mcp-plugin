@@ -1,9 +1,10 @@
 ---
 name: analyze-content-video
-description: "Diagnose one video or still-image post from its own timestamped evidence and say what to keep, recut or replace next; or break down how a video was made into steps one person can follow. Also exports a video's transcript as TXT or SRT and reports its cover and tags. Use for what a video is about or says, why it flopped or took off, hook and retention review, a re-edit plan, an unpublished local cut, how was this edited, whether its music or sound fits, or getting a video's subtitles."
+description: "Diagnose one video or still-image post from its own timestamped evidence and say what to keep, recut or replace next; or break down how a video was made into steps one person can follow. Also exports a video's transcript as TXT or SRT and reports its cover and tags. Use for what a video is about or says, why it flopped or took off, hook and retention review, a re-edit plan, an unposted edit before posting, how was this edited, whether its music or sound fits, or getting a video's subtitles."
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, a writable workspace, and script network access to kabo.sh and the signed storage.googleapis.com links Kabo tool results return (or a host that saves a tool's complete result to a file). Local video files need ffmpeg and ffprobe; optional local speech recognition needs faster-whisper and its small model, installed by the user. Kabo permissions: data; video for the whole-video viewing (analyze_content_video, get_analysis_run)."
 metadata:
+  version: "0.14.61"
   platform_agnostic: "true"
   preload: "references/diagnosis-runtime.md references/video-method/index.md references/diagnosis-rules.md"
 allowed-tools: get_research_capabilities get_research_data_download read_research_data_artifacts collect_video_media analyze_content_video get_analysis_run identify_video_song summarize_video_comments youtube_get_video youtube_get_channel youtube_list_channel_uploads lookup_instagram_post instagram_get_transcript instagram_resolve_profile instagram_list_posts instagram_list_reels tiktok_search_get_video tiktok_search_get_transcript tiktok_search_list_profile_videos start_skill_run
@@ -47,7 +48,8 @@ unconfirmed.
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. Reserve exactly one run per request.
+`<skill directory>` is the folder holding this `SKILL.md`. Reserve exactly one run per request,
+except a before-posting comparison: one run per uploaded version, at most three.
 On every host the first command, `begin_analysis.py --workspace` (analysis step 2), reserves it; a
 local file reserves it with:
 
@@ -166,6 +168,7 @@ Decide before retrieving anything.
 | The creator is asking about | Mode |
 |---|---|
 | How it did, and what to change next — why it flopped or took off, retention, the cover, whether to repost | **Diagnosis** |
+| Their own edit, not posted yet: is it ready, is the opening strong, how to order the shots, a score, what to cut, which of two or three versions to post | **Diagnosis** with the `pre-publish` card (`--focus pre-publish`) |
 | How it was *made* — how that was cut, how to get that look, when a transition earns its place, which steps need no team, what to buy first | **Craft teardown** — read `references/craft-teardown.md` whole |
 | What it is about or says — what it shows, what is said or written in it, what it sells or asks for | **Content read** |
 | Which song or track it uses — "what song is this?" | **Find the track**: a content read with `--ask identify_track` in step 2: one song recognition call for a link; no `sound` card, no whole-video viewing |
@@ -293,6 +296,20 @@ every host (then `start_skill_run`, where available, before its printed calls).
    `report/craft-teardown.md`. The brief's rules bind you as if they were written here.
    A content read writes no report and is never called a diagnosis; offer a diagnosis or craft
    teardown once at the end when the creator may want one.
+
+## Before posting
+
+With the `pre-publish` card, write `analysis/edit_plan.json` (`references/edit-plan.schema.json`)
+beside the creator view, as the card says: four stage scores and a timed edit list in which every
+row takes a segment that exists inside the uploaded video. The final step checks it with the view
+and adds it to the report. For two or three versions, finish each version's run, then:
+
+```sh
+python3 <skill directory>/scripts/edit_plan.py compare --run '<run directory A>' --run '<run directory B>' [--run '<run directory C>'] [--plan '<combined plan>']
+```
+
+Reply with one or two sentences on which version (or combination) to post and why, the table it
+prints, then the report of that version complete; offer the others' reports instead of pasting them.
 
 ## Transcript export
 

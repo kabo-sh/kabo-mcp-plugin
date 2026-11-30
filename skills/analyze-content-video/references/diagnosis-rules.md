@@ -6,7 +6,7 @@ Sections 5-7 of this run's analysis brief: the method cards chosen from the crea
 
 No topic card was asked for: the base card alone gives the default analysis.
 
-### Default video diagnosis (`diagnosis-default`, base card, version 1.1.0)
+### Default video diagnosis (`diagnosis-default`, base card, version 1.1.1)
 
 The method for every diagnosis and content read. On its own it gives a complete, general diagnosis;
 a topic card, when one is loaded, goes deeper on one aspect inside the same structure. The output
@@ -90,7 +90,8 @@ Before diagnosing any one part, walk the progression once:
   a "watch till the end" with no end reveal, is a broken promise.
 - How many asks are there? Follow, save, comment, link and "part 2" in the same close split
   attention; count every requested action, including alternatives at the end.
-- Unseen spans stay unconfirmed: sampled frames are not the whole video.
+- Unseen spans stay unconfirmed: sampled frames are not the whole video. The brief lists the spans
+  no frame shows; a visual statement there is marked `"unseen": true` and never high confidence.
 
 #### 5. The seventeen dimensions in four stages
 
@@ -476,6 +477,10 @@ Judgment schema:
               "medium",
               "low"
             ]
+          },
+          "unseen": {
+            "type": "boolean",
+            "description": "True when a visual statement's moment lies outside `frames.viewed_spans`: nothing there was seen, so the statement says it is unconfirmed and its confidence is not high. Leave it out otherwise."
           }
         }
       }
@@ -732,6 +737,10 @@ label: start no `action` with one.
 the changes are small), `recut` (re-edit the footage already shot) or `replace` (needs new footage
 or a new version). Someone else's or unknown: `borrow` (use the mechanism in their own next video)
 or `skip` (nothing transfers). The view contract prints the values allowed for this run.
+
+A before-posting review (the `pre-publish` card) keeps this shape and adds the edit plan the card
+describes; the final step renders its scores and edit list after card 3, so the cards do not repeat
+the list row by row: card 3 names the changes that matter most, the list gives every second.
 
 Two of that six-section layout's sections are deliberately not reproduced. A single virality verdict is
 refused for the reason `composite_score` is fixed to null — hook stage and sustain stage were

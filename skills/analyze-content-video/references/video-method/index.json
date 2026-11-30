@@ -1,11 +1,11 @@
 {
   "schema_version": "video-method-index/v1",
-  "library_version": "1.3.0",
+  "library_version": "1.4.0",
   "cards": [
     {
       "id": "diagnosis-default",
       "file": "diagnosis-default.md",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "title": "Default video diagnosis",
       "base_for": [
         "diagnosis",
@@ -342,6 +342,41 @@
         ]
       },
       "needs_evidence": []
+    },
+    {
+      "id": "pre-publish",
+      "file": "pre-publish.md",
+      "version": "1.0.0",
+      "title": "Before posting",
+      "base_for": [],
+      "topic": true,
+      "use_when": "The creator's own edit is not posted yet and they ask whether it is ready: the opening, the shot order, a score, a cut plan from the footage they have, or which of two or three versions to post.",
+      "focus_terms": {
+        "en": [
+          "before I post",
+          "before posting",
+          "is it ready",
+          "my edit",
+          "rough cut",
+          "which version",
+          "score my video",
+          "cut plan"
+        ],
+        "zh": [
+          "发之前",
+          "发布前",
+          "还没发",
+          "帮我看看剪辑",
+          "打个分",
+          "哪个版本",
+          "怎么剪",
+          "粗剪"
+        ]
+      },
+      "needs_evidence": [],
+      "frames": {
+        "include_shot_starts": true
+      }
     }
   ]
 }

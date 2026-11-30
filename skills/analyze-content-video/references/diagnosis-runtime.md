@@ -242,6 +242,13 @@ thirty. When `body_degraded` is true, name the planned `body_interval_s` as a co
 shorter cuts may be missing. Before a change depends on an element being absent, inspect the
 available evidence for the relevant span. Sampled frames are not full-video or viewing coverage;
 an unseen span remains unconfirmed. Denser requests add potential evidence, not a walkthrough.
+The builder records what the frames show as `frames.viewed_spans` (each frame vouches for 2 s either
+side; frames up to 10 s apart join) and what they never show as `frames.unseen_spans`, with a
+limitation naming them; the brief prints both. A timed visual observation (`basis: frame`, or a
+model inference about the picture) inside an unseen span carries `"unseen": true`, says it is
+unconfirmed and is not high confidence, or it goes to `hypotheses`: the reference check and the
+validator reject it otherwise. Frame reads go opening and close first, then the body evenly, so a
+run whose last reads never arrived still saw both ends.
 
 On some videos no frame can be retrieved at all, and the evidence instead carries timestamped
 descriptions of what a model saw. `frames.origin` says which you have. When it reads
@@ -386,7 +393,9 @@ that it did not arrive in time; never call it a backend error or `service_unavai
 When the window closes with frames still outstanding, deliver; a reply that only says the analysis
 is still processing is not a delivery. With no keyframe envelope the builder records `frames.status` as `not_attempted`; list the visual dimensions in
 `unavailable_dimensions[]`, and say in one sentence beside the affected claim that this reading
-rests on speech and metadata alone. A report that arrives without the frame track beats a report
+rests on speech and metadata alone. When frames arrived for only part of the video (the
+ending never sampled, a long video read quickly), the same holds for the unseen spans: the brief
+names them, and the picture there is unconfirmed. A report that arrives without the frame track beats a report
 that never arrives.
 
 ## Long videos in two steps

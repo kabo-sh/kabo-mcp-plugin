@@ -398,6 +398,10 @@
               "medium",
               "low"
             ]
+          },
+          "unseen": {
+            "type": "boolean",
+            "description": "True when a visual statement's moment lies outside `frames.viewed_spans`: nothing there was seen, so the statement says it is unconfirmed and its confidence is not high. Leave it out otherwise."
           }
         }
       }

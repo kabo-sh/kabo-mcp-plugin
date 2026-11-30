@@ -46,6 +46,10 @@ the changes are small), `recut` (re-edit the footage already shot) or `replace` 
 or a new version). Someone else's or unknown: `borrow` (use the mechanism in their own next video)
 or `skip` (nothing transfers). The view contract prints the values allowed for this run.
 
+A before-posting review (the `pre-publish` card) keeps this shape and adds the edit plan the card
+describes; the final step renders its scores and edit list after card 3, so the cards do not repeat
+the list row by row: card 3 names the changes that matter most, the list gives every second.
+
 Two of that six-section layout's sections are deliberately not reproduced. A single virality verdict is
 refused for the reason `composite_score` is fixed to null — hook stage and sustain stage were
 observed ranking the same two posts in opposite orders, so one scalar destroys the distinction

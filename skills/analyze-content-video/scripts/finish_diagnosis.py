@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Run the existing six diagnosis report steps in order, stopping at the first failure.
 
+A before-posting review (the `pre-publish` card) adds two: `edit_plan.py check` after the analysis is validated and
+`edit_plan.py append`, which adds the stage scores and the edit list to the rendered report.
+
 This is the final business phase, after the host has read the evidence and the author has saved
 video_judgment.json and creator_view.json. It does not fetch, judge, change evidence, finalize a
 host run or retry a failed step. The host's normal final wrapper owns that one transition.
@@ -37,7 +40,21 @@ REPORT = "VIDEO_DIAGNOSIS.md"
 READY, FAILED, NEEDS_CORRECTION = 0, 1, 3
 # Failures in these steps come from the authored creator_view, which may be corrected once after --check; the first two steps fail on the judgment itself.
 VIEW_STEPS = {"build_creator_result.py", "render_video_report.py", "validate_creator_shape.py",
-              "validate_creator_report.py"}
+              "validate_creator_report.py", "edit_plan.py"}
+# The before-posting edit plan: checked and appended to the report when the run chose the `pre-publish` card (or wrote
+# the plan). Its errors are the plan's to correct, in the same one correction as the view.
+PRE_PUBLISH_CARD = "pre-publish"
+EDIT_PLAN = "edit_plan.json"
+
+
+def pre_publish(run: Path) -> bool:
+    if (run / "analysis" / EDIT_PLAN).exists():
+        return True
+    try:
+        method = json.loads((run / "analysis" / "method.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return any(isinstance(card, dict) and card.get("id") == PRE_PUBLISH_CARD for card in method.get("cards") or [])
 
 # A failure in a view step that no edit of creator_view.json can fix: the derived lines cannot be derived from the
 # evidence, the recorded measurement basis disagrees, or the analysis and evidence files themselves are broken.
@@ -58,16 +75,23 @@ def view_can_fix(found: list[str]) -> bool:
 def commands(run: Path, analysis_out: Path, result_out: Path, report_out: Path) -> list[list[str]]:
     scripts = Path(__file__).resolve().parent
     analysis = run / "analysis"
+    plan = analysis / EDIT_PLAN
+    plan_check = [["edit_plan.py", "check", "--plan", plan, "--evidence", analysis / "content_evidence.json",
+                   "--analysis", analysis_out]] if pre_publish(run) else []
+    plan_append = [["edit_plan.py", "append", "--plan", plan, "--evidence", analysis / "content_evidence.json",
+                    "--report", report_out]] if pre_publish(run) else []
     steps = [
         ["compose_video_analysis.py", "--judgment", analysis / "video_judgment.json",
          "--evidence", analysis / "content_evidence.json", "--deterministic", analysis / "deterministic.json",
          "--request", analysis / "video-analysis-request.json", "--output", analysis_out],
         ["validate_video_analysis.py", analysis_out, analysis / "content_evidence.json",
          analysis / "video-analysis-request.json"],
+        *plan_check,
         ["build_creator_result.py", "--creator-view", analysis / "creator_view.json",
          "--analysis", analysis_out, "--evidence", analysis / "content_evidence.json",
          "--request", analysis / "video-analysis-request.json", "--output", result_out],
         ["render_video_report.py", result_out, report_out],
+        *plan_append,
         ["validate_creator_shape.py", result_out, analysis_out, analysis / "content_evidence.json"],
         ["validate_creator_report.py", report_out],
     ]
@@ -83,12 +107,14 @@ def violations(output: str) -> list[str]:
 # What each view gate needs from an earlier one: a gate whose input could not be produced is not run, and the check
 # says so, so the one correction is made knowing which gates have not yet looked at the view.
 NEEDS = {"render_video_report.py": "build_creator_result.py", "validate_creator_shape.py": "build_creator_result.py",
-         "validate_creator_report.py": "render_video_report.py"}
+         "validate_creator_report.py": "render_video_report.py", "edit_plan.py": "render_video_report.py"}
 # What each view gate checks, in the words of the view contract, so a violation reads as the field to change.
 GATE_TEXT = {"build_creator_result.py": "the view's required fields and next_actions",
              "render_video_report.py": "rendering the report from the view",
              "validate_creator_shape.py": "card order, field limits, citations and wording against the analysis",
-             "validate_creator_report.py": "internal names in the rendered report"}
+             "validate_creator_report.py": "internal names in the rendered report",
+             "edit_plan.py": "the before-posting edit plan in analysis/edit_plan.json: four stage scores and an edit "
+                             "list whose every segment exists inside the uploaded video"}
 CORRECTION_TEXT = (
     "Correct analysis/creator_view.json once, for every violation above together: each names the field and, for a "
     "length, its limit (the view contract printed with the reference check has every limit; count display columns, "
@@ -120,7 +146,8 @@ def check(run: Path, *, quiet_ready: bool = False) -> int:
             if step not in VIEW_STEPS or not view_can_fix(found):
                 print(json.dumps({"status": "failed", "step": step, "errors": found}, ensure_ascii=False, indent=1))
                 return FAILED
-            failed_steps[step] = found
+            failed_steps[step] = failed_steps.get(step, []) + [line for line in found
+                                                               if line not in failed_steps.get(step, [])]
     if failed_steps:
         verdict: dict = {"status": "needs_correction", "step": next(iter(failed_steps)),
                          "violations": [line for found in failed_steps.values() for line in found]}
@@ -129,7 +156,9 @@ def check(run: Path, *, quiet_ready: bool = False) -> int:
         if not_run:
             verdict["gates_not_run"] = not_run
         print(json.dumps(verdict, ensure_ascii=False, indent=1))
-        print(CORRECTION_TEXT + (" The gates in gates_not_run could not run until the view builds; they check "
+        print(CORRECTION_TEXT + (" A violation of the edit plan is corrected in analysis/edit_plan.json, in the same "
+                                 "one correction." if "edit_plan.py" in failed_steps else "")
+              + (" The gates in gates_not_run could not run until the view builds; they check "
                                  + "; ".join(GATE_TEXT[step] for step in not_run) + ": recheck those against the "
                                  "view contract before you save." if not_run else ""))
         return NEEDS_CORRECTION
