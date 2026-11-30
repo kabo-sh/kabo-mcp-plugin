@@ -41,6 +41,51 @@ def claimed_frame_totals(text: str) -> list[int]:
     return found
 
 
+# Dimensions that are about the picture: a model inference on one of these is a visual claim too.
+VISUAL_DIMENSIONS = {"first_frame_promise", "text_overlay", "visual_hook", "framing", "text_placement"}
+# Seconds a cited moment may sit past the edge of a viewed span (rounding of recorded times).
+SPAN_TOLERANCE_S = 0.05
+
+
+def outside_viewed(moment: float, spans: list) -> bool:
+    return not any(isinstance(span, list) and len(span) == 2
+                   and span[0] - SPAN_TOLERANCE_S <= moment <= span[1] + SPAN_TOLERANCE_S for span in spans)
+
+
+def unseen_claim_errors(analysis: dict, evidence: dict) -> list[str]:
+    """A visual statement placed where no frame or sheet looked is a guess dressed as an observation.
+
+    The rule "unseen spans stay unconfirmed" lived only in prose, and the one check here fired only when the whole
+    frame track was missing: a run that read part of the frames (the ending never arrived, a long video read
+    quickly) could still describe the ending's picture with high confidence. `frames.viewed_spans` is what the
+    builder recorded as shown; a timed visual observation outside it must say so (`unseen: true`, not high
+    confidence). Statements from the whole-video viewing, the transcript or a measurement have their own coverage
+    and are not judged here."""
+    errors: list[str] = []
+    spans = (evidence.get("frames") or {}).get("viewed_spans")
+    if not isinstance(spans, list):
+        return errors
+    for obs in analysis.get("observations") or []:
+        visual = obs.get("basis") == "frame" or (obs.get("basis") == "model_inference"
+                                                 and obs.get("dimension") in VISUAL_DIMENSIONS)
+        moments = [obs.get(key) for key in ("t_start_s", "t_end_s")
+                   if isinstance(obs.get(key), (int, float)) and not isinstance(obs.get(key), bool)]
+        if not visual or not moments:
+            continue
+        outside = [moment for moment in moments if outside_viewed(float(moment), spans)]
+        if obs.get("unseen") is True:
+            require(obs.get("confidence") != "high",
+                    f"{obs['observation_id']} is marked unseen but claims high confidence", errors)
+            continue
+        if outside:
+            shown = ", ".join(f"{low:g}–{high:g}s" for low, high in spans) or "none"
+            errors.append(f"{obs['observation_id']} makes a visual claim at {', '.join(f'{m:g}s' for m in outside)}, "
+                          f"outside every span the frames show ({shown}): nothing there was seen. Mark it "
+                          "\"unseen\": true, say in the statement that it is unconfirmed and lower its confidence, or "
+                          "move it to hypotheses")
+    return errors
+
+
 def require(condition: bool, message: str, errors: list[str]) -> None:
     if not condition:
         errors.append(message)
@@ -270,6 +315,8 @@ def validate(analysis: dict, evidence: dict, request: dict | None) -> list[str]:
         if obs.get("dimension") == "spoken_hook":
             require(transcript_status == "available",
                     f"{obs['observation_id']} describes speech without a transcript", errors)
+
+    errors += unseen_claim_errors(analysis, evidence)
 
     if subject == "unknown":
         from prepare_link_request import public_only_request_errors

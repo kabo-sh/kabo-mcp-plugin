@@ -398,6 +398,10 @@
               "medium",
               "low"
             ]
+          },
+          "unseen": {
+            "type": "boolean",
+            "description": "True when a visual statement's moment lies outside `frames.viewed_spans`: nothing there was seen, so the statement says it is unconfirmed and its confidence is not high. Leave it out otherwise."
           }
         }
       }
@@ -636,6 +640,159 @@
             "string",
             "null"
           ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "edit_plan": {
+      "title": "Before-posting edit plan",
+      "description": "Stage scores and a timed edit list for a creator's own edit that is not posted yet, written to analysis/edit_plan.json on a before-posting review. Every row takes a segment that exists inside an uploaded video: finish_diagnosis.py checks each segment against that video's length and refuses a change to footage no frame shows. A combined plan (two or three versions compared) leaves `scores` out and may take segments from any compared version.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "version",
+        "title",
+        "edit_list"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "edit-plan.v1"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "This video's label: the creator's own name for the version, else A, B, C in upload order. A combined plan names itself (for example the labels it draws on)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The section heading, in the creator's language."
+        },
+        "scores": {
+          "type": "array",
+          "description": "Required on each version's own plan: the four content stages, each once. No single total: the stages rank the same videos differently, which is why composite_score stays null.",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "stage",
+              "label",
+              "score",
+              "reason",
+              "evidence_refs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "stage": {
+                "enum": [
+                  "opening",
+                  "middle",
+                  "close",
+                  "craft"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The stage's name in the creator's language."
+              },
+              "score": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "description": "One sentence in the creator's language, at most 160 display columns."
+              },
+              "evidence_refs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^observations\\..+$"
+                }
+              }
+            }
+          }
+        },
+        "edit_list": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "description": "The new cut, in order. Placed rows run back to back from 0 and each lasts exactly as long as its source segment; a cut row has null start_s and end_s.",
+          "items": {
+            "type": "object",
+            "required": [
+              "start_s",
+              "end_s",
+              "action",
+              "source",
+              "note"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "start_s": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Where the segment starts in the new cut; null for a cut."
+              },
+              "end_s": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Where it ends in the new cut; null for a cut."
+              },
+              "action": {
+                "enum": [
+                  "keep",
+                  "move",
+                  "trim",
+                  "cut"
+                ],
+                "description": "keep: in its original order; move: taken from elsewhere in the footage; trim: a shorter part of a shot; cut: dropped."
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "start_s",
+                  "end_s"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The label of the uploaded video the segment comes from."
+                  },
+                  "start_s": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "end_s": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What the row does and why, in the creator's language, at most 200 display columns."
+              }
+            }
+          }
         }
       }
     }

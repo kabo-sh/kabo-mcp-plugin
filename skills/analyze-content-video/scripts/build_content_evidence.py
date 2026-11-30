@@ -1394,6 +1394,63 @@ def frames_block(frames: dict[str, Any] | None, local: dict[str, Any] | None = N
     return {**empty, "status": "unavailable"}
 
 
+# How far a frame vouches for the picture around it, and the widest gap two frames still bracket. A frame shows its own
+# moment; between two frames a few seconds apart a change can be placed ("between 1:03 and 1:05"), but past REACH_S
+# beyond the last frame of a stretch, and inside a gap wider than JOIN_S, nothing was seen.
+FRAME_REACH_S = 2.0
+FRAME_JOIN_S = 10.0
+
+
+def coverage_points(block: dict[str, Any]) -> list[tuple[float, float]]:
+    """Every stretch the frame track puts in front of the model: each frame or reported observation as a point, each
+    overview sheet as the seconds its tiles span (up to `read_until_s` when the sheets stop early)."""
+    points = [(float(item["t_seconds"]),) * 2 for item in block.get("items") or []]
+    points += [(float(item["t_seconds"]),) * 2 for item in block.get("observations") or []
+               if isinstance(item.get("t_seconds"), (int, float))]
+    overview = block.get("overview") or {}
+    until = overview.get("read_until_s")
+    for sheet in overview.get("sheets") or []:
+        start, end = float(sheet["from_s"]), float(sheet["to_s"])
+        if isinstance(until, (int, float)):
+            end = min(end, float(until))
+        if end >= start:
+            points.append((start, end))
+    return sorted(points)
+
+
+def viewed_spans(block: dict[str, Any], duration_s: float | None) -> tuple[list[list[float]], list[list[float]]]:
+    """The spans of the video the frame track shows, and the spans inside the video it never shows.
+
+    `frames.items` and the overview sheets are what this run hands the model to open; a moment outside every span
+    was not seen, however the frames were planned. Without a duration the unseen spans stop at the last span."""
+    spans: list[list[float]] = []
+    for start, end in coverage_points(block):
+        low, high = max(0.0, start - FRAME_REACH_S), end + FRAME_REACH_S
+        if spans and low <= spans[-1][1] + FRAME_JOIN_S - 2 * FRAME_REACH_S:
+            spans[-1][1] = max(spans[-1][1], high)
+        else:
+            spans.append([low, high])
+    if isinstance(duration_s, (int, float)) and duration_s > 0:
+        spans = [[low, min(high, float(duration_s))] for low, high in spans if low < duration_s]
+    spans = [[round(low, 3), round(high, 3)] for low, high in spans]
+    unseen: list[list[float]] = []
+    cursor = 0.0
+    for low, high in spans:
+        if low > cursor:
+            unseen.append([round(cursor, 3), low])
+        cursor = max(cursor, high)
+    if isinstance(duration_s, (int, float)) and duration_s > cursor and spans:
+        unseen.append([round(cursor, 3), round(float(duration_s), 3)])
+    return spans, unseen
+
+
+def unseen_limitation(unseen: list[list[float]], duration_s: float | None) -> str:
+    named = ", ".join(f"{low:g}–{high:g}s" for low, high in unseen[:6]) + (" and more" if len(unseen) > 6 else "")
+    of = f" of the {duration_s:g}s video" if isinstance(duration_s, (int, float)) else ""
+    return (f"The frames never show {named}{of}: nothing visual there was seen, so a visual claim about it stays "
+            "unconfirmed.")
+
+
 def thumbnail_tier(url: str) -> str:
     """The rendition a cover URL names. YouTube spells it in the file name; another platform's single
     cover is its default one, which is the only one it has."""
@@ -1666,6 +1723,10 @@ def build(
         if analysis_root is None:
             raise ValueError("snapshot frame binding requires this run's analysis directory")
         materialise_frame_aliases(frame_block, snapshot_root, analysis_root)
+    if frame_block["status"] == "available":
+        spans, unseen = viewed_spans(frame_block, duration_s)
+        frame_block["viewed_spans"] = spans
+        frame_block["unseen_spans"] = unseen
     anything = (transcript["status"] == "available" or frame_block["status"] == "available" or usable(metadata)
                 or bool(viewer_block and viewer_block["items"]))
     notes: list[str] = []
@@ -1694,6 +1755,8 @@ def build(
     for text in as_record(local_media).get("limitations") or []:
         if isinstance(text, str) and text.strip() and text.strip() not in notes:
             notes.append(text.strip())
+    if frame_block.get("unseen_spans"):
+        notes.append(unseen_limitation(frame_block["unseen_spans"], duration_s))
     if local_transcript is not None and not used_local_transcript:
         notes.append("A subtitle file was supplied, but the platform's own captions were retrieved "
                      "and were used instead: they are what a viewer with captions on reads.")

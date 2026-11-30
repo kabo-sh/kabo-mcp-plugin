@@ -12,6 +12,12 @@ package reads it.
 for someone else's video, and ask when nothing says which. A file has no caption, counts or
 comments: when the creator asks how the video performed, ask once for its published link.
 
+**Before posting.** When the creator asks whether an unposted edit is ready (the opening, the shot
+order, a score, a cut plan, or which of two or three versions to post), add `--focus editing-pacing`
+in `select_method.py` so the frames below include one just after each cut, and end the run with the
+timed edit list that uses only footage inside the file(s), as *Before posting* in `SKILL.md` says.
+Two or three files are one run each.
+
 1. **Ask what the machine has, before committing to it.**
    `cd '<run directory>' && python3 <skill directory>/scripts/probe_media_tools.py --require ffmpeg,ffprobe`. Exit 3 means the tools are not
    installed: **say so and install nothing.** Hand the creator the one line the script printed and

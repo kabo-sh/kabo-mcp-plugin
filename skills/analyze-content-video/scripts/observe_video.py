@@ -134,6 +134,10 @@ METADATA_TOOLS = sorted({entry.get("metadata_route") for entry in map(public_vid
                         - {None, "media_call"})
 # At most this many frames per read: hosts cap the images one tool result may show.
 READ_CHUNK = 15
+# The first read carries the opening and the close before any body frame, so a run whose later reads never reach the
+# model still saw how the video starts and ends: at most this many opening frames and this many closing frames.
+READ_FIRST_OPENING = 8
+READ_FIRST_CLOSING = 4
 # What the evidence build reads and writes in the run (the request and the creator's words come from begin_analysis.py).
 REQUEST = "analysis/video-analysis-request.json"
 QUESTION = "analysis/question.txt"
@@ -807,6 +811,38 @@ def media_pending(current: dict[str, Any]) -> int:
     return int((records[-1].get("coverage") or {}).get("pending") or 0)
 
 
+def read_order(frames: list[Any]) -> list[str]:
+    """Object refs in the order they are read: the opening, then the close, then the body filled evenly.
+
+    Read in time order, a run whose last reads never arrived (a host that stops showing images, a turn cut short) had
+    seen the opening and the first part of the body and never the ending, and nothing said so. Opening frames are
+    the plan's `hook` frames (else the earliest), closing frames its `closing` frames (else the latest); the body
+    then goes in widest-gap-first order, so every prefix of the reads covers the video as evenly as it can."""
+    timed = sorted((item for item in frames if isinstance(item, dict) and item.get("object_ref")
+                    and isinstance(item.get("t_seconds"), (int, float)) and not isinstance(item.get("t_seconds"), bool)),
+                   key=lambda item: float(item["t_seconds"]))
+    untimed = [item["object_ref"] for item in frames if isinstance(item, dict) and item.get("object_ref")
+               and item not in timed]
+    if not timed:
+        return untimed
+    opening = [item for item in timed if item.get("source") == "hook"][:READ_FIRST_OPENING] \
+        or timed[:min(READ_FIRST_OPENING, max(1, len(timed) // 4))]
+    closing = [item for item in timed if item.get("source") == "closing" and item not in opening][-READ_FIRST_CLOSING:]
+    if not closing and timed[-1] not in opening:
+        closing = [timed[-1]]
+    chosen = opening + closing
+    body = [item for item in timed if item not in chosen]
+    seen = sorted(float(item["t_seconds"]) for item in chosen)
+    ordered = []
+    while body:
+        # The body frame farthest from every frame already in the order: the middle of the widest unseen gap.
+        best = max(body, key=lambda item: min(abs(float(item["t_seconds"]) - at) for at in seen))
+        body.remove(best)
+        ordered.append(best)
+        seen.append(float(best["t_seconds"]))
+    return [item["object_ref"] for item in chosen + ordered] + untimed
+
+
 def finish_media(mode: str) -> dict[str, Any]:
     """Persist each terminal media envelope once; the build flags, the frame read, whether anything usable came and
     the duration the results report.
@@ -852,8 +888,8 @@ def finish_media(mode: str) -> dict[str, Any]:
                     break
         if operation == "extract_keyframes":
             frames_note = collect_media.frame_options_note(body)
-            refs = [item.get("object_ref") for item in data.get("frames") or []
-                    if isinstance(item, dict) and item.get("object_ref")]
+            # Opening and close first, then the body evenly (read_order), never plain time order.
+            refs = read_order(data.get("frames") or [])
             # The overview sheets (every second, low resolution) are read before the frames, with a legend.
             sheet_refs, overview_legend = collect_media.overview_lines(body)
             refs = sheet_refs + refs if refs else refs

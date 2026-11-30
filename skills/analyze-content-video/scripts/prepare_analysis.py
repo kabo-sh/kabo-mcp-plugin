@@ -351,6 +351,12 @@ def evidence_index(evidence: dict[str, Any], source: str | None, method: dict[st
                      "Open the frames (the read the observation step printed, or these paths) before any visual claim.")
     for observation in frames.get("observations") or []:
         lines.append(f"- reported: {one_line(json.dumps(observation, ensure_ascii=False))}")
+    if frames.get("unseen_spans"):
+        shown = ", ".join(f"{low:g}–{high:g}s" for low, high in frames.get("viewed_spans") or [])
+        hidden = ", ".join(f"{low:g}–{high:g}s" for low, high in frames["unseen_spans"])
+        lines.append(f"Seen: {shown}. Never seen: {hidden}. A visual statement placed in a never-seen span carries "
+                     "`\"unseen\": true`, says it is unconfirmed and is not high confidence; words and measurements "
+                     "there are still evidence.")
     images = evidence.get("images") or {}
     for item in images.get("items") or []:
         lines.append(f"- image `{item.get('image_id')}` position {item.get('index')} {item.get('status')}"

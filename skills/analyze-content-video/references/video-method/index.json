@@ -1,11 +1,11 @@
 {
   "schema_version": "video-method-index/v1",
-  "library_version": "1.3.0",
+  "library_version": "1.3.1",
   "cards": [
     {
       "id": "diagnosis-default",
       "file": "diagnosis-default.md",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "title": "Default video diagnosis",
       "base_for": [
         "diagnosis",

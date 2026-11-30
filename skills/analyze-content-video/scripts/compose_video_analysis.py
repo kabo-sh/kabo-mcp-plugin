@@ -135,6 +135,9 @@ def judgment_reference_issues(judgment: dict[str, Any], evidence: dict[str, Any]
                 if ref not in handles:
                     issues.append({"field": f"{field}[{index}].evidence_refs[{position}]",
                                    "invalid_ref": ref, "message": "not a legal reference in this evidence and judgment"})
+    # A visual claim where no frame looked is correctable the same way: mark it unseen or move it to hypotheses.
+    from validate_video_analysis import unseen_claim_errors
+    issues += [{"field": "observations", "message": message} for message in unseen_claim_errors(judgment, evidence)]
     return issues
 
 

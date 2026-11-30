@@ -1544,6 +1544,30 @@
           },
           "minItems": 1
         },
+        "viewed_spans": {
+          "type": "array",
+          "description": "The spans of the video, in seconds, that this run's frames, reported observations and overview sheets show: each frame vouches for 2 s either side of it, and frames up to 10 s apart join into one span. Written by the builder. A visual claim outside every span was not seen: validate_video_analysis.py rejects one that is not marked `unseen`.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "unseen_spans": {
+          "type": "array",
+          "description": "The spans inside the video that no frame or sheet shows, from 0 to the duration (to the last viewed span when the duration is unknown). The builder adds a limitation naming them.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
         "sampling": {
           "type": "object",
           "description": "Present only on a quick first read of a long video (quick_sample_v1): the server took a small set of frames at fixed moments across it instead of the full pass. What lies between those moments was not seen.",

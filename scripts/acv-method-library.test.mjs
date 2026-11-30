@@ -126,7 +126,7 @@ test("select_method.py before the fetch: no --evidence, nothing skipped, the sam
 test("audience-response: a topic card that needs no evidence kind, adds the comment summary, and never quotes comments", () => {
   const card = index.cards.find((item) => item.id === "audience-response");
   assert.deepEqual([card.topic, card.needs_evidence, card.version], [true, [], "1.0.0"]);
-  assert.equal(index.library_version, "1.3.0");
+  assert.equal(index.library_version, "1.3.1");
   const order = JSON.parse(readFileSync(path.join(root, "skills/analyze-content-video/references/observation-order.json"), "utf8"));
   assert.deepEqual(order.add_when_cards["audience-response"], ["comment_summary"]);
   assert.deepEqual(order.add_when_asks, { identify_track: ["song"] });

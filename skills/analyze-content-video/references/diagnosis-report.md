@@ -132,6 +132,33 @@ When the strongest opening already exists in the creator's own cut, give it its 
 `finish_diagnosis.py` runs `validate_creator_shape.py`, which enforces the sequence, the pairing,
 the observation reference, the timestamp binding and the `spoken_line` rule; do not run it yourself.
 
+## Before posting
+
+When the creator's own edit is not posted yet and they ask whether it is ready (the opening, the
+shot order, a score, what to cut, which version to post), write `analysis/edit_plan.json` beside the
+view (`$defs.edit_plan` in `video-analysis.schema.json`). The final step checks it and renders it
+after card 3, so the cards name the changes that matter most and the list gives every second.
+
+- **Only footage already in the video.** Each row takes a segment of an uploaded video by its
+  seconds; the final step refuses a segment outside that video, and a move, trim or cut of footage
+  no frame shows. Anything needing new footage is a `reshoot` revision, never a row; text, caption
+  and sound changes stay in the cards.
+- **Scores.** `opening`, `middle`, `close` and `craft` (the four stages above), each once, 1-10
+  with one reason and its `observations.<id>`: 9-10 nothing to change, 7-8 one small change, 5-6 a
+  change that matters, 3-4 the stage loses most viewers, 1-2 it does not do its job. A score follows
+  the observations; no single total (the stages rank videos differently). Labels and reasons in the
+  creator's language.
+- **The edit list** is the new cut in order: `keep`, `move` (the strongest moment brought forward is
+  the common case), `trim` (a shorter part of a shot) or `cut` (null `start_s` / `end_s`). A placed
+  row is `[start_s, end_s]` in the new cut and lasts exactly as long as its `source`; rows run back to
+  back from 0. Take edges from cue boundaries and measured cuts, never mid-word. Each `note` says what
+  the row does and why. The first rows answer the opening question; keep the current opening when it
+  is the strongest available. A plan that keeps everything means the edit is ready: `decision` `keep`.
+- **Two or three versions** in one message: one run per version (at most three), labelled as the
+  creator does (else A, B, C), each with its own plan, then `finish_diagnosis.py compare` (*Before
+  posting* in `SKILL.md`). A best cut that mixes versions is a combined plan whose rows name each
+  segment's version, passed with `--plan`.
+
 ## Promise and payoff
 
 `scripts/compute_promise_payoff.py` (run by `prepare_analysis.py`, results in section 4 of the brief)
