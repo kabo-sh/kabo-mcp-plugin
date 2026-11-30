@@ -65,7 +65,7 @@ test("a status-check question opens the report with the platform's own status sc
     assert.ok(text.indexOf("platform restriction first") < text.indexOf("## Did recent views drop?"), text);
   }
   const zh = await report(brief("tiktok", { platform_status_check: true }), "zh-CN");
-  assert.match(zh.text, /^## 先排查平台限制$/m, zh.text);
+  assert.match(zh.text, /^## \u5148\u6392\u67e5\u5e73\u53f0\u9650\u5236$/m, zh.text);
 });
 
 test("without the flag there is no status section, and a false flag is not recorded", async () => {
