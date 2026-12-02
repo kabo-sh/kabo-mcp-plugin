@@ -863,7 +863,7 @@ print(json.dumps({"found": found, "limits": [REPORT_LIMIT, DETAILED_REPORT_LIMIT
   assert.match(out.found["wrong label"].join(""), /cards\[2\]\.title 'How to reuse it' is the report's own label/);
   assert.deepEqual(out.limits, [3600, 7200]);
   assert.ok(out.found.long.some((line) => /the report's own text runs \d+ columns against a 3600 limit/.test(line)), out.found.long.join("\n"));
-  assert.ok(out.found.long.some((line) => /summary runs 3400 columns against a 480 limit/.test(line)));
+  assert.ok(out.found.long.some((line) => /summary runs 3400 columns against a 600 limit/.test(line)));
   assert.ok(!out.found["long detailed"].some((line) => /report's own text/.test(line)), "the detailed version has twice the room");
   assert.match(out.found.headline.join(""), /headline runs 101 columns against a 100 limit/);
   assert.match(out.found.next.join(""), /next_actions\[0\] runs 161 columns against a 160 limit/);

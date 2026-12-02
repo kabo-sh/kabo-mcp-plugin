@@ -110,8 +110,10 @@ def decisions_for(subject: str | None) -> dict[str, str]:
 # half to three times longer, against a ceiling calibrated for a script that carries about twice
 # the meaning per character. A full-width character counts as two and everything else as one, so
 # a Chinese report sits exactly where it did and a Latin-script one gets the room it always had.
+# The summary got 120 more columns when it began answering the question first: on pre, answer-first summaries ran
+# 460-500 columns and a 480 cap cost whole reports their one correction. The whole-report cap below bounds the total.
 FIELD_LIMITS = {
-    "headline": 100, "summary": 480, "data_note": 240,
+    "headline": 100, "summary": 600, "data_note": 240,
     "card.why_for_you": 480, "card.action": 320,
     "hook.purpose": 160, "hook.visual_direction": 240,
     "next_action": 160, "score.basis": 160,
@@ -125,7 +127,7 @@ REPORT_LIMIT = 3600
 # shape with about twice the room.
 LENGTHS = ("standard", "detailed")
 DETAILED_FIELD_LIMITS = {
-    "headline": 100, "summary": 720, "data_note": 240,
+    "headline": 100, "summary": 900, "data_note": 240,
     "card.why_for_you": 960, "card.action": 480,
     "hook.purpose": 240, "hook.visual_direction": 360,
     "next_action": 240, "score.basis": 240,

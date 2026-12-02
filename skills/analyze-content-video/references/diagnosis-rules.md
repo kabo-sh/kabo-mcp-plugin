@@ -801,7 +801,7 @@ the report in the same call.
 | Field | Columns | Detailed |
 |---|---:|---:|
 | `headline` | 100 | 100 |
-| `summary` | 480 | 720 |
+| `summary` (two or three sentences) | 600 | 900 |
 | `cards[].why_for_you` | 480 | 960 |
 | `cards[].action` | 320 | 480 |
 | `hooks[].visual_direction` | 240 | 360 |
