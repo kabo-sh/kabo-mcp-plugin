@@ -84,7 +84,8 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                 "cards[].why_for_you": limits["card.why_for_you"], "cards[].action": limits["card.action"],
                 "cards[].hooks[].purpose": limits["hook.purpose"],
                 "cards[].hooks[].visual_direction": limits["hook.visual_direction"],
-                "next_actions[]": limits["next_action"], "whole report": whole}
+                "next_actions[]": limits["next_action"], "scores basis": limits["score.basis"],
+                "whole report": whole}
     own = subject in OWN_STATES
     framing = ("The creator's own video: diagnose it and say what to change." if own else
                "Not the creator's own video. Choose borrow or skip only when the creator's own words say they want to "
@@ -134,6 +135,16 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                                      "spoken_line": "optional string", "on_screen_text": "optional string: the exact words to put on screen",
                                      "time_range": "optional moment in this video, in seconds as the evidence records them: a span \"4.03–6.13s\" (start, en dash, end, then s) or one moment \"5.03s\". The report prints it as m:ss. Name what is there in on_screen_text or visual_direction; never give one for a still image or for a new opening that is not in this cut."}},
             },
+            "scores": {"required": False,
+                       "when": "Only when the creator asked for a score, rating or grade; otherwise leave it out.",
+                       "shape": {"scale": "10, or 5 or 100 when the creator named that scale",
+                                 "items": "1-8 objects {dimension, score, basis, evidence_refs}: each dimension they "
+                                          "asked about (or hook, pacing, clarity, visuals, sound, ending), a score "
+                                          "from 0 to scale, a one-sentence basis naming the moment, and at least one "
+                                          "canonical observations.<id> reference; no score for what the evidence "
+                                          "cannot see",
+                                 "overall": "optional {score, basis}: one line saying what it weighs"},
+                       "never": "a prediction or promise of views, reach or virality"},
             "next_actions": {"type": "array of non-empty strings", "min_items": NEXT_ACTIONS_MIN,
                              "max_items": NEXT_ACTIONS_MAX, "max_display_columns_each": FIELD_LIMITS["next_action"]},
         },

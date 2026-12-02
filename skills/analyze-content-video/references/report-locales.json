@@ -65,6 +65,8 @@
     "on_screen": "En pantalla",
     "shot": "Plano",
     "next": "Siguientes pasos",
+    "scores": "Puntuaciones",
+    "overall": "General",
     "song": "Canción del video",
     "colon": ": "
    },
@@ -143,6 +145,8 @@
     "on_screen": "Na tela",
     "shot": "Plano",
     "next": "Próximos passos",
+    "scores": "Notas",
+    "overall": "Geral",
     "song": "Música do vídeo",
     "colon": ": "
    },
@@ -221,6 +225,8 @@
     "on_screen": "Texteinblendung",
     "shot": "Einstellung",
     "next": "Nächste Schritte",
+    "scores": "Bewertungen",
+    "overall": "Gesamt",
     "song": "Song im Video",
     "colon": ": "
    },
@@ -299,6 +305,8 @@
     "on_screen": "À l'écran",
     "shot": "Plan",
     "next": "Prochaines étapes",
+    "scores": "Notes",
+    "overall": "Global",
     "song": "Musique de la vidéo",
     "colon": " : "
    },
@@ -377,6 +385,8 @@
     "on_screen": "画面テキスト",
     "shot": "ショット",
     "next": "次にやること",
+    "scores": "スコア",
+    "overall": "総合",
     "song": "動画の曲",
     "colon": "："
    },
@@ -455,6 +465,8 @@
     "on_screen": "화면 자막",
     "shot": "샷",
     "next": "다음 단계",
+    "scores": "점수",
+    "overall": "종합",
     "song": "영상 속 노래",
     "colon": ": "
    },
@@ -533,6 +545,8 @@
     "on_screen": "Teks di layar",
     "shot": "Shot",
     "next": "Langkah berikutnya",
+    "scores": "Skor",
+    "overall": "Keseluruhan",
     "song": "Lagu di video ini",
     "colon": ": "
    },
@@ -611,6 +625,8 @@
     "on_screen": "Chữ trên màn hình",
     "shot": "Cảnh quay",
     "next": "Bước tiếp theo",
+    "scores": "Điểm",
+    "overall": "Tổng thể",
     "song": "Bài hát trong video",
     "colon": ": "
    },
@@ -689,6 +705,8 @@
     "on_screen": "النص على الشاشة",
     "shot": "اللقطة",
     "next": "الخطوات التالية",
+    "scores": "الدرجات",
+    "overall": "الإجمالي",
     "song": "الأغنية في الفيديو",
     "colon": ": "
    },
@@ -767,6 +785,8 @@
     "on_screen": "स्क्रीन पर टेक्स्ट",
     "shot": "शॉट",
     "next": "अगले कदम",
+    "scores": "स्कोर",
+    "overall": "कुल",
     "song": "वीडियो में गाना",
     "colon": ": "
    },

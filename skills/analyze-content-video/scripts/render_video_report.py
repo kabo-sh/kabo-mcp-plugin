@@ -176,12 +176,12 @@ STRINGS = {
     "zh": {"why": "现在的效果", "action": "要改什么", "reuse": "怎么复用", "avoid": "怎么避开", "fix": "怎么修正",
            "yours": "你的下一条怎么做", "works": "为什么有效", "matters": "影响", "takeaway": "启示",
            "say": "这样说", "at": "位置", "on_screen": "画面文字", "shot": "镜头", "next": "下一步",
-           "song": "视频里的歌", "colon": "："},
+           "scores": "评分", "overall": "总评", "song": "视频里的歌", "colon": "："},
     "en": {"why": "What it does now", "action": "What to change", "reuse": "How to reuse it",
            "avoid": "How to avoid it", "fix": "How to fix it", "yours": "What to do in yours",
            "works": "Why it works", "matters": "Why it matters", "takeaway": "Takeaway",
            "say": "Say this", "at": "Where", "on_screen": "On screen", "shot": "Shot",
-           "next": "Next", "song": "Song in this video", "colon": ": "},
+           "next": "Next", "scores": "Scores", "overall": "Overall", "song": "Song in this video", "colon": ": "},
 }
 STRINGS.update({language: report_locale.labels(language) for language in sorted(report_locale.LOCALES)})
 # Each card's action label, by position and by the report's framing. Own video: reuse what works, fix what holds it
@@ -297,6 +297,27 @@ def render_hook(hook: dict, words: dict) -> list[str]:
     return lines
 
 
+def _number(value) -> str:
+    return f"{value:g}" if isinstance(value, (int, float)) and not isinstance(value, bool) else str(value)
+
+
+def render_scores(scores, words: dict) -> list[str]:
+    """`- **Hook** 7/10: basis` for each scored dimension, then the overall score with its basis."""
+    if not isinstance(scores, dict):
+        return []
+    scale = _number(scores.get("scale") or 10)
+    lines = []
+    for item in scores.get("items") or []:
+        if isinstance(item, dict) and str(item.get("dimension") or "").strip() and item.get("score") is not None:
+            lines.append(f"- **{str(item['dimension']).strip()}** {_number(item['score'])}/{scale}{words['colon']}"
+                         f"{str(item.get('basis') or '').strip()}")
+    overall = scores.get("overall")
+    if isinstance(overall, dict) and overall.get("score") is not None:
+        lines.append(f"- **{words['overall']}** {_number(overall['score'])}/{scale}{words['colon']}"
+                     f"{str(overall.get('basis') or '').strip()}")
+    return lines
+
+
 def render(result: dict) -> str:
     view = result.get("creator_view") or {}
     words = STRINGS[lang_of(view)]
@@ -325,6 +346,14 @@ def render(result: dict) -> str:
     if view.get("listen_note"):
         out.append("")
         out.append(f"*{view['listen_note'].strip()}*")
+
+    # Scores, only when the creator asked for them: one line per dimension with its basis, then the overall score.
+    score_lines = render_scores(view.get("scores"), words)
+    if score_lines:
+        out.append("")
+        out.append(f"## {words['scores']}")
+        out.append("")
+        out.extend(score_lines)
 
     for card_index, card in enumerate(view.get("cards") or []):
         out.append("")

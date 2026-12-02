@@ -114,7 +114,7 @@ FIELD_LIMITS = {
     "headline": 100, "summary": 480, "data_note": 240,
     "card.why_for_you": 480, "card.action": 320,
     "hook.purpose": 160, "hook.visual_direction": 240,
-    "next_action": 160,
+    "next_action": 160, "score.basis": 160,
 }
 # The whole authored report, every field the model writes (the derived measurement and listen lines excluded). A
 # creator asked for the answer, not an essay: real reports ran past 2,000 Chinese characters with each limit stated two
@@ -128,7 +128,7 @@ DETAILED_FIELD_LIMITS = {
     "headline": 100, "summary": 720, "data_note": 240,
     "card.why_for_you": 960, "card.action": 480,
     "hook.purpose": 240, "hook.visual_direction": 360,
-    "next_action": 240,
+    "next_action": 240, "score.basis": 240,
 }
 DETAILED_REPORT_LIMIT = 7200
 
@@ -337,6 +337,68 @@ def label_leak_errors(view: dict) -> list[str]:
         if title.strip() and similar_words(headline, title, 0.9):
             errors.append(f"creator_view.headline repeats cards[{index}].title {title!r}: the headline answers the "
                           "question; each card heading says what that card answers")
+    return errors
+
+
+# Scores, only when the creator asked for one: the scales a creator names, and at most this many dimensions.
+SCORE_SCALES = (5, 10, 100)
+SCORE_ITEMS_MAX = 8
+SCORE_DIMENSION_COLUMNS = 40
+
+
+def score_errors(view: dict, observations: dict, limits: dict[str, int]) -> list[str]:
+    """`creator_view.scores`: each scored dimension carries its score on the scale, a one-sentence basis and an
+    observation it stands on; an overall score carries its own basis. Whether a score was asked for is the rule's to
+    judge, not this check's."""
+    scores = view.get("scores")
+    if scores is None:
+        return []
+    if not isinstance(scores, dict):
+        return ["creator_view.scores is an object {scale, items, overall}; leave it out when no score was asked for"]
+    errors: list[str] = []
+    scale = scores.get("scale", 10)
+    if scale not in SCORE_SCALES:
+        errors.append(f"creator_view.scores.scale is {scale!r}; it is one of {', '.join(map(str, SCORE_SCALES))}")
+        scale = 10
+
+    def in_range(value) -> bool:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= scale
+
+    items = scores.get("items")
+    if not isinstance(items, list) or not 1 <= len(items) <= SCORE_ITEMS_MAX:
+        errors.append(f"creator_view.scores.items holds one to {SCORE_ITEMS_MAX} scored dimensions")
+        items = items if isinstance(items, list) else []
+    for index, item in enumerate(items):
+        where = f"creator_view.scores.items[{index}]"
+        item = item if isinstance(item, dict) else {}
+        dimension = str(item.get("dimension") or "").strip()
+        if not dimension or width(dimension) > SCORE_DIMENSION_COLUMNS:
+            errors.append(f"{where}.dimension names the dimension in a few words (at most {SCORE_DIMENSION_COLUMNS} "
+                          "columns)")
+        if not in_range(item.get("score")):
+            errors.append(f"{where}.score is a number from 0 to {scale}")
+        basis = str(item.get("basis") or "").strip()
+        if not basis:
+            errors.append(f"{where} has no basis: say in one sentence what the score rests on and where")
+        elif width(basis) > limits["score.basis"]:
+            errors.append(f"{where}.basis runs {width(basis)} columns against a {limits['score.basis']} limit")
+        refs = [ref for ref in item.get("evidence_refs") or [] if isinstance(ref, str)]
+        cited = [OBSERVATION_REF.match(ref) for ref in refs]
+        if not any(match and match.group(1) in observations for match in cited):
+            errors.append(f"{where} cites no observation of this analysis in evidence_refs: a score stands on what "
+                          "was observed, or it is not given")
+    overall = scores.get("overall")
+    if overall is not None:
+        overall = overall if isinstance(overall, dict) else {}
+        if not in_range(overall.get("score")):
+            errors.append(f"creator_view.scores.overall.score is a number from 0 to {scale}")
+        basis = str(overall.get("basis") or "").strip()
+        if not basis:
+            errors.append("creator_view.scores.overall has no basis: an overall score comes with one line saying "
+                          "what it weighs")
+        elif width(basis) > limits["score.basis"]:
+            errors.append(f"creator_view.scores.overall.basis runs {width(basis)} columns against a "
+                          f"{limits['score.basis']} limit")
     return errors
 
 
@@ -619,6 +681,7 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
         )
 
     observations = {o["observation_id"]: o for o in analysis.get("observations") or []}
+    errors.extend(score_errors(view, observations, limits_for((result.get("details") or {}).get("length"))[0]))
     # A line for the creator to say is never lifted from a video that may not be theirs, whatever the framing.
     borrowed_mechanisms_only = subject in {"third_party", "unknown"}
     if subject == "unknown":

@@ -37,7 +37,7 @@ no change belongs in the structured observations; a change answering no stated p
 main reason ("No: the first 3 seconds never say what the video is about"); "why did it flop / take
 off" gets the reason; "how do I make it better" gets the one change that matters most; a request to
 review it gets a one-line verdict in words on what holds and what fails. A bare link gets the
-strongest finding. A verdict in words is not a score: no rating, grade or virality call (below).
+strongest finding. A verdict in words is not a score; scores come only when asked (below).
 Never open on a plot retelling, the data the run had or a caveat.
 
 **Framing follows whose video it is and what the creator said they want.** The sequence stays; the
@@ -67,11 +67,19 @@ video: `keep` (it works; the changes are small), `recut` (re-edit the footage al
 learn from or copy it: `borrow` (use the mechanism in their own next video) or `skip` (nothing
 transfers). Otherwise `neutral`. The view contract prints the values allowed for this run.
 
-Two of that six-section layout's sections are deliberately not reproduced. A single virality verdict is
-refused for the reason `composite_score` is fixed to null — hook stage and sustain stage were
-observed ranking the same two posts in opposite orders, so one scalar destroys the distinction
-that makes the report actionable. Suggested titles belong to Script and Packaging; producing them
-here would put two Skills in the same job with no shared contract.
+**Scores, only when the creator asks for a score, rating or grade** ("score it", "rate it out of
+10", "give it a grade"). Put them in `creator_view.scores`, never in the cards' prose:
+`{"scale": 10, "items": [{"dimension": "Hook", "score": 7, "basis": "...", "evidence_refs":
+["observations.<id>"]}], "overall": {"score": 6.5, "basis": "..."}}`. `scale` is 10 unless the
+creator named 5 or 100. Each item scores one dimension they asked about (or, for a general request,
+the main ones: hook, pacing, clarity, visuals, sound, ending), at most eight, with a one-sentence
+`basis` that names the moment it rests on and at least one observation reference; a dimension the
+evidence cannot see (sound never heard, retention never measured) gets no score. `overall` is
+optional and needs its one-line `basis`: the stages of a video can rank two posts in opposite
+orders, so a bare overall number hides more than it says. No score predicts or promises views,
+reach or virality. The renderer prints them as their own short section after the summary.
+`composite_score` in the analysis object stays null. Suggested titles belong to Script and
+Packaging; producing them here would put two Skills in the same job with no shared contract.
 
 Each line carries the evidence position it rests on: a real second for video or the original slide position for an image post. Never manufacture a timestamp for a still image.
 
@@ -106,6 +114,7 @@ the report in the same call.
 | `data_note` | 240 | 240 |
 | `hooks[].purpose` | 160 | 240 |
 | each `next_actions[]` item | 160 | 240 |
+| each `scores` `basis` (items and overall) | 160 | 240 |
 | everything the view says but `data_note` | 3,600 | 7,200 |
 
 These are not a style preference. The tested six-section and four-card layouts

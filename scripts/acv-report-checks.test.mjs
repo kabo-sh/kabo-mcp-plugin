@@ -863,3 +863,39 @@ print(json.dumps({"found": found, "limits": [REPORT_LIMIT, DETAILED_REPORT_LIMIT
   assert.equal(out.report.length, 1);
   assert.match(out.report[0], /the label "Comment l'éviter" printed twice in a row/);
 });
+
+// Scores are allowed when the creator asks for one: each scored dimension with its basis and an observation, an
+// overall score only with its basis, rendered as one short section after the summary. No request, no section.
+test("scores: rendered after the summary when present, localized, and each needs a basis and an observation", () => {
+  const out = probe(`
+from render_video_report import render
+from validate_creator_shape import score_errors, limits_for
+scores = {"scale": 10, "items": [{"dimension": "Hook", "score": 7, "basis": "The result is on screen at 0.5s.",
+                                  "evidence_refs": ["observations.o1"]},
+                                 {"dimension": "Sound", "score": 5.5, "basis": "The voice drops under the music.",
+                                  "evidence_refs": ["observations.o1"]}],
+          "overall": {"score": 6.5, "basis": "A strong opening, a middle that repeats it."}}
+def view(language, scores=scores):
+    card = {"title": "T", "why_for_you": "a\\nb\\nc", "action": "act"}
+    v = {"language": language, "headline": "H", "summary": "S", "data_note": "N", "cards": [card, dict(card, title="U"), dict(card, title="V")]}
+    if scores is not None:
+        v["scores"] = scores
+    return render({"creator_view": v, "details": {"subject_state": "unknown", "decision": "neutral"}})
+bad = {"scale": 7, "items": [{"dimension": "Hook", "score": 12}], "overall": {"score": 6}}
+print(json.dumps({"en": view("en"), "zh": view("zh-CN"), "de": view("de"), "none": view("en", None),
+                  "ok": score_errors({"scores": scores}, {"o1": {}}, limits_for(None)[0]),
+                  "bad": score_errors({"scores": bad}, {"o1": {}}, limits_for(None)[0]),
+                  "absent": score_errors({}, {}, limits_for(None)[0])}, ensure_ascii=False))`);
+  const en = out.en.split("\n\n");
+  assert.deepEqual(en.slice(1, 5), ["S", "*N*", "## Scores", "- **Hook** 7/10: The result is on screen at 0.5s.\n"
+    + "- **Sound** 5.5/10: The voice drops under the music.\n- **Overall** 6.5/10: A strong opening, a middle that repeats it."]);
+  assert.match(out.zh, /## 评分\n\n- \*\*Hook\*\* 7\/10：/);
+  assert.match(out.zh, /- \*\*总评\*\* 6\.5\/10：/);
+  assert.match(out.de, /## Bewertungen\n[\s\S]*- \*\*Gesamt\*\* 6\.5\/10: /);
+  assert.doesNotMatch(out.none, /## Scores|\/10/);
+  assert.deepEqual(out.ok, []);
+  assert.deepEqual(out.absent, []);
+  const bad = out.bad.join("\n");
+  for (const expected of [/scale is 7/, /items\[0\]\.score is a number from 0 to 10/, /items\[0\] has no basis/,
+    /items\[0\] cites no observation/, /overall has no basis/]) assert.match(bad, expected);
+});
