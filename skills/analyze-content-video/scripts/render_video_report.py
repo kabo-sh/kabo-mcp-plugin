@@ -17,6 +17,7 @@ whose video it is. `validate_creator_shape.py` holds the object to that; this on
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import math
 import re
@@ -173,45 +174,94 @@ def prose_timecodes(text: str, positions: set | None = None) -> str:
 # as SKILL.md says. `colon` follows the label: Chinese and Japanese prose take the full-width mark.
 STRINGS = {
     "zh": {"why": "现在的效果", "action": "要改什么", "reuse": "怎么复用", "avoid": "怎么避开", "fix": "怎么修正",
-           "yours": "你的下一条怎么做", "say": "这样说",
-           "at": "位置", "on_screen": "画面文字", "shot": "镜头", "next": "下一步",
-           "song": "视频里的歌", "colon": "："},
+           "yours": "你的下一条怎么做", "works": "为什么有效", "matters": "影响", "takeaway": "启示",
+           "say": "这样说", "at": "位置", "on_screen": "画面文字", "shot": "镜头", "next": "下一步",
+           "scores": "评分", "overall": "总评", "song": "视频里的歌", "colon": "："},
     "en": {"why": "What it does now", "action": "What to change", "reuse": "How to reuse it",
            "avoid": "How to avoid it", "fix": "How to fix it", "yours": "What to do in yours",
+           "works": "Why it works", "matters": "Why it matters", "takeaway": "Takeaway",
            "say": "Say this", "at": "Where", "on_screen": "On screen", "shot": "Shot",
-           "next": "Next", "song": "Song in this video", "colon": ": "},
+           "next": "Next", "scores": "Scores", "overall": "Overall", "song": "Song in this video", "colon": ": "},
 }
 STRINGS.update({language: report_locale.labels(language) for language in sorted(report_locale.LOCALES)})
-# Each card's action label, by position and by whose video it is. Own video: reuse what works, fix what holds it
-# back, then the change to make. Someone else's: reuse the mechanism, avoid what copying would bring along, then
-# what to do in the creator's own next video. No two cards of one report share a label.
-ACTION_LABELS = {"own": ("reuse", "fix", "action"), "others": ("reuse", "avoid", "yours")}
-ACTION_LABEL_KEYS = ("action", "reuse", "avoid", "fix", "yours")
+# Each card's action label, by position and by the report's framing. Own video: reuse what works, fix what holds it
+# back, then the change to make. Someone else's video the creator said they want to learn from or copy: reuse the
+# mechanism, avoid what copying would bring along, then what to do in their own next video. Any other video, with no
+# stated intent: a neutral reading, why each strength works, why each limit matters, and what to take from it. No two
+# cards of one report share a label.
+ACTION_LABELS = {"own": ("reuse", "fix", "action"), "learn": ("reuse", "avoid", "yours"),
+                 "neutral": ("works", "matters", "takeaway")}
+ACTION_LABEL_KEYS = ("action", "reuse", "avoid", "fix", "yours", "works", "matters", "takeaway")
+OWN_STATES = ("own_published", "own_unpublished")
+# The decisions that say the creator asked to learn from or copy a video that is not theirs (validate_creator_shape.
+# DECISIONS["learn"]).
+LEARN_DECISIONS = ("borrow", "skip")
 
 
-def action_label(card_index: int, others: bool, words: dict) -> str:
-    keys = ACTION_LABELS["others" if others else "own"]
+def framing(details: dict) -> str:
+    """`own`, `learn` or `neutral`, from whose video it is and the decision the report stands on."""
+    details = details if isinstance(details, dict) else {}
+    # A result that records no ownership (one from before the field existed) keeps the own-video labels it had.
+    if details.get("subject_state") in OWN_STATES or not details.get("subject_state"):
+        return "own"
+    return "learn" if details.get("decision") in LEARN_DECISIONS else "neutral"
+
+
+def action_label(card_index: int, frame: str, words: dict) -> str:
+    keys = ACTION_LABELS.get(frame, ACTION_LABELS["neutral"])
     return words[keys[min(card_index, len(keys) - 1)]]
+
+
+# Apostrophes and quotes a model may type for the one in a label ("l’éviter" for "l'éviter"), and the separators it
+# may put after one: a colon of either width or a dash.
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "\uff07": "'", "`": "'"})
+_LABEL_END = r"\s*\**\s*(?:[:：]|\s[-–—]\s|[–—])\s*\**\s*"
+
+
+def _label_pattern(label: str) -> str:
+    return r"\s+".join(re.escape(part) for part in label.translate(_APOSTROPHES).split())
+
+
+def leading_label(text: str, labels=None) -> str | None:
+    """The label `text` starts with ("How to avoid it: ...", "**Comment l’éviter** — ..."), or None."""
+    folded = str(text or "").strip().translate(_APOSTROPHES)
+    if labels is None:
+        labels = sorted({words[key] for words in STRINGS.values() for key in ACTION_LABEL_KEYS}, key=len, reverse=True)
+    for label in labels:
+        if re.match(rf"^\**\s*{_label_pattern(label)}{_LABEL_END}", folded, re.IGNORECASE):
+            return label
+    return None
 
 
 def strip_label(action: str) -> str:
     """The action without a label it already starts with ("How to avoid it: ..."): the renderer adds the label, and
-    a model that wrote it too produced "How to avoid it: How to avoid it: ..."."""
+    a model that wrote it too produced "How to avoid it: How to avoid it: ...". Curly apostrophes and dash separators
+    count: "Comment l’éviter : ..." went out under "**Comment l'éviter** :"."""
     text = action.strip()
-    for words in STRINGS.values():
-        for key in ACTION_LABEL_KEYS:
-            label = words[key]
-            match = re.match(rf"^\**\s*{re.escape(label)}\s*\**\s*[:：]\s*\**\s*", text, re.IGNORECASE)
-            if match:
-                return text[match.end():].strip()
-    return text
+    label = leading_label(text)
+    if not label:
+        return text
+    folded = text.translate(_APOSTROPHES)  # same length: every mapped character is one character
+    match = re.match(rf"^\**\s*{_label_pattern(label)}{_LABEL_END}", folded, re.IGNORECASE)
+    return text[match.end():].strip() if match else text
+
+
+def _bare(text: str) -> str:
+    return re.sub(r"[\W_]+", "", str(text or "").translate(_APOSTROPHES)).casefold()
 
 
 def same_words(first: str, second: str) -> bool:
     """Whether two headings say the same thing, ignoring case, spacing, emphasis and punctuation."""
-    def bare(text: str) -> str:
-        return re.sub(r"[\W_]+", "", str(text or "")).casefold()
-    return bool(bare(first)) and bare(first) == bare(second)
+    return bool(_bare(first)) and _bare(first) == _bare(second)
+
+
+def similar_words(first: str, second: str, ratio: float = 0.85) -> bool:
+    """Whether two headings say nearly the same thing: the same words, or a close variant ("What to do in yours" and
+    "What to do in your next one")."""
+    a, b = _bare(first), _bare(second)
+    if not a or not b:
+        return False
+    return a == b or difflib.SequenceMatcher(None, a, b).ratio() >= ratio
 
 
 def lang_of(view: dict) -> str:
@@ -247,6 +297,27 @@ def render_hook(hook: dict, words: dict) -> list[str]:
     return lines
 
 
+def _number(value) -> str:
+    return f"{value:g}" if isinstance(value, (int, float)) and not isinstance(value, bool) else str(value)
+
+
+def render_scores(scores, words: dict) -> list[str]:
+    """`- **Hook** 7/10: basis` for each scored dimension, then the overall score with its basis."""
+    if not isinstance(scores, dict):
+        return []
+    scale = _number(scores.get("scale") or 10)
+    lines = []
+    for item in scores.get("items") or []:
+        if isinstance(item, dict) and str(item.get("dimension") or "").strip() and item.get("score") is not None:
+            lines.append(f"- **{str(item['dimension']).strip()}** {_number(item['score'])}/{scale}{words['colon']}"
+                         f"{str(item.get('basis') or '').strip()}")
+    overall = scores.get("overall")
+    if isinstance(overall, dict) and overall.get("score") is not None:
+        lines.append(f"- **{words['overall']}** {_number(overall['score'])}/{scale}{words['colon']}"
+                     f"{str(overall.get('basis') or '').strip()}")
+    return lines
+
+
 def render(result: dict) -> str:
     view = result.get("creator_view") or {}
     words = STRINGS[lang_of(view)]
@@ -264,11 +335,25 @@ def render(result: dict) -> str:
     if view.get("data_note"):
         out.append("")
         out.append(f"*{view['data_note'].strip()}*")
+    # A quick first read says what it rests on right beside the measurement line, where the creator judges how far to
+    # trust it; only the offer of the full analysis closes the report. Filled in after the timecode rewrite.
+    basis = report_locale.quick_basis((result.get("details") or {}).get("quick_read"), lang_of(view))
+    if basis:
+        out.append("")
+        out.append(QUICK_BASIS_SLOT)
     # Derived by the builder from the evidence: the sound was measured, and what only an ear can judge is the
     # creator's to hear. It sits with the measurement basis because it says how far the sound reading goes.
     if view.get("listen_note"):
         out.append("")
         out.append(f"*{view['listen_note'].strip()}*")
+
+    # Scores, only when the creator asked for them: one line per dimension with its basis, then the overall score.
+    score_lines = render_scores(view.get("scores"), words)
+    if score_lines:
+        out.append("")
+        out.append(f"## {words['scores']}")
+        out.append("")
+        out.extend(score_lines)
 
     for card_index, card in enumerate(view.get("cards") or []):
         out.append("")
@@ -295,8 +380,7 @@ def render(result: dict) -> str:
             # reading as a defect.
             # On somebody else's video card 2 is what copying it would bring along, so its action
             # says how to avoid that, not what to change in a post that is not the creator's.
-            others = (result.get("details") or {}).get("subject_state") in ("third_party", "unknown")
-            label = action_label(card_index, others, words)
+            label = action_label(card_index, framing(result.get("details") or {}), words)
             # A card whose own heading already is that label ("## What to do in yours" over "**What to do in
             # yours**: ...") printed the same heading twice in a row: the heading stands, the line goes unlabelled.
             if same_words(label, card.get("title", "")):
@@ -334,8 +418,14 @@ def render(result: dict) -> str:
     # better than a timecode -- 0.199s is the point, and [0:00] loses it.
     document = "\n".join(out).strip()
     headline, separator, body = document.partition("\n")
-    return (headline + separator + prose_timecodes(body, evidence_positions(result)) + song_line(result, words)
-            + quick_line(result, lang_of(view)) + "\n")
+    body = prose_timecodes(body, evidence_positions(result))
+    if basis:
+        body = body.replace(QUICK_BASIS_SLOT, f"*{basis}*", 1)
+    return headline + separator + body + song_line(result, words) + quick_line(result, lang_of(view)) + "\n"
+
+
+# Where the quick-read basis goes, held out of the timecode rewrite: its minutes are never positions.
+QUICK_BASIS_SLOT = "\x00quick-read-basis\x00"
 
 
 def song_line(result: dict, words: dict) -> str:
@@ -353,11 +443,11 @@ def song_line(result: dict, words: dict) -> str:
 
 
 def quick_line(result: dict, language: str) -> str:
-    """One closing paragraph for a quick first read of a long video (`details.quick_read`, which the builder derives
-    from the evidence): what was seen and heard, then the offer of a full analysis, its time and its one more video
-    credit. Last, after the song line, so the report ends on the offer; added after the timecode rewrite like the song
-    line, so its minutes are never read as positions. Nothing for any other run."""
-    paragraph = report_locale.quick_paragraph((result.get("details") or {}).get("quick_read"), language)
+    """One closing line for a quick first read of a long video (`details.quick_read`, which the builder derives from
+    the evidence): the offer of a full analysis, its time and its one more video credit; what was seen and heard is
+    the basis line under the summary. Last, after the song line, so the report ends on the offer; added after the
+    timecode rewrite like the song line, so its minutes are never read as positions. Nothing for any other run."""
+    paragraph = report_locale.quick_offer((result.get("details") or {}).get("quick_read"), language)
     return f"\n\n{paragraph}" if paragraph else ""
 
 

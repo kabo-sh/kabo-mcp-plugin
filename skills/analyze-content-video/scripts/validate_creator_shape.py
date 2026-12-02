@@ -43,12 +43,14 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from creator_measurement_basis import note_language, note_matches
 from report_locale import listen_note
+from render_video_report import ACTION_LABEL_KEYS, ACTION_LABELS, STRINGS, leading_label, same_words
 
 
 # Strengths, then what holds it back, then what to do — the benchmarked three-card shape, three
 # paired straight down so a creator can see which problem each change answers.
 CARD_COUNT = 3
 LINES_PER_CARD = 3
+OWN_STATES = ("own_published", "own_unpublished")
 
 # Three cards, in this order, because a creator who knows where the answer lives reads faster
 # than one who has to find out each time. Three sections cut from a benchmarked six-section
@@ -70,22 +72,33 @@ CHANGE_HOOK_MAX = 2
 
 OBSERVATION_REF = re.compile(r"^observations\.(.+)$")
 
-# details.decision: the one editing decision the report stands on; own and someone else's videos take different values.
+# details.decision: the one decision the report stands on. It also sets the report's framing (render_video_report.
+# framing): the creator's own video is diagnosed and fixed; a video that is not theirs is read neutrally unless the
+# creator said they want to learn from or copy it, and only then framed as what to borrow. Real conversations read the
+# borrow framing on a bare link as a lecture about a video the creator never said they would copy.
 DECISIONS = {
     "own": {
         "keep": "It works: keep this cut (or this format next time); the changes in card 3 are small.",
         "recut": "Re-edit the footage already shot, as card 3 says; no new shooting.",
         "replace": "The change needs new footage or a new version: reshoot or replace what card 3 names.",
     },
-    "others": {
-        "borrow": "Use the mechanism card 3 describes in the creator's own next video.",
-        "skip": "Nothing here transfers to the creator's own videos; card 3 says what to do instead.",
+    "learn": {
+        "borrow": "The creator said they want to learn from or copy it: use the mechanism card 3 describes in their "
+                  "own next video.",
+        "skip": "The creator said they want to learn from or copy it, but nothing here transfers to their own videos; "
+                "card 3 says what to do instead.",
+    },
+    "neutral": {
+        "neutral": "No stated wish to learn from or copy it: a neutral reading of why it works, where it falls short "
+                   "and what to take from it; no orders for the creator's own video.",
     },
 }
 
 
 def decisions_for(subject: str | None) -> dict[str, str]:
-    return DECISIONS["own" if subject in ("own_published", "own_unpublished") else "others"]
+    if subject in OWN_STATES:
+        return DECISIONS["own"]
+    return {**DECISIONS["learn"], **DECISIONS["neutral"]}
 
 # A card that has to be read twice has not saved the creator any time. Three runs of the V3 shape
 # put a median of 613 characters into a single `why_for_you` — three times the whole report's
@@ -97,11 +110,36 @@ def decisions_for(subject: str | None) -> dict[str, str]:
 # half to three times longer, against a ceiling calibrated for a script that carries about twice
 # the meaning per character. A full-width character counts as two and everything else as one, so
 # a Chinese report sits exactly where it did and a Latin-script one gets the room it always had.
+# The summary got 120 more columns when it began answering the question first: on pre, answer-first summaries ran
+# 460-500 columns and a 480 cap cost whole reports their one correction. The whole-report cap below bounds the total.
 FIELD_LIMITS = {
-    "summary": 480, "data_note": 240,
+    "headline": 100, "summary": 600, "data_note": 240,
     "card.why_for_you": 480, "card.action": 320,
     "hook.purpose": 160, "hook.visual_direction": 240,
+    "next_action": 160, "score.basis": 160,
 }
+# The whole authored report, every field the model writes (the derived measurement and listen lines excluded). A
+# creator asked for the answer, not an essay: real reports ran past 2,000 Chinese characters with each limit stated two
+# or three times. 3,600 columns is about 1,800 Chinese characters; with the derived lines and labels the rendered
+# report stays within about 2,000 (4,000 columns), the length the owner set for a default report.
+REPORT_LIMIT = 3600
+# The detailed version, only when the creator asked for detail (`length: detailed` in the view document): the same
+# shape with about twice the room.
+LENGTHS = ("standard", "detailed")
+DETAILED_FIELD_LIMITS = {
+    "headline": 100, "summary": 900, "data_note": 240,
+    "card.why_for_you": 960, "card.action": 480,
+    "hook.purpose": 240, "hook.visual_direction": 360,
+    "next_action": 240, "score.basis": 240,
+}
+DETAILED_REPORT_LIMIT = 7200
+
+
+def limits_for(length: str | None) -> tuple[dict[str, int], int]:
+    """The field limits and the whole-report limit for a view of this length; anything but `detailed` is standard."""
+    if length == "detailed":
+        return DETAILED_FIELD_LIMITS, DETAILED_REPORT_LIMIT
+    return FIELD_LIMITS, REPORT_LIMIT
 
 # Names the creator never reads. A pre-release run sent a creator to `create-script-and-packaging` and quoted
 # `media.probed.*` paths: ids and paths belong in `evidence_refs`, the prose says what they are in plain words. The
@@ -202,6 +240,218 @@ def repeated_note_statement(note: str, text: str) -> bool:
               re.split(boundaries, unicodedata.normalize("NFKC", text or ""))]
     return any(len(unit) >= 12 and any(unit in other for other in others)
                for statement in statements if (unit := normalise(statement)))
+
+
+_STATEMENT_BOUNDARIES = r"[\r\n\u2028\u2029;。!?！？；]+|(?<!\d)\.|\.(?!\d)"
+# A repeated statement shorter than this is ordinary shared wording ("the first frame"), not a point made twice.
+REPEAT_MIN_COLUMNS = 20
+
+
+def authored_statements(view: dict) -> list[tuple[str, str]]:
+    """Every sentence the model wrote for the creator, with the field it sits in. Quoted words (a spoken line, the
+    on-screen text) and headings are left out: quoting the same on-screen words twice is not saying a point twice."""
+    fields: list[tuple[str, str]] = [("summary", view.get("summary") or "")]
+    for index, card in enumerate(view.get("cards") or []):
+        card = card if isinstance(card, dict) else {}
+        for line_index, line in enumerate(l for l in str(card.get("why_for_you") or "").splitlines() if l.strip()):
+            fields.append((f"cards[{index}].why_for_you line {line_index + 1}", line))
+        fields.append((f"cards[{index}].action", card.get("action") or ""))
+        for position, hook in enumerate(card.get("hooks") or []):
+            hook = hook if isinstance(hook, dict) else {}
+            for key in ("purpose", "visual_direction"):
+                fields.append((f"cards[{index}].hooks[{position}].{key}", hook.get(key) or ""))
+    fields += [(f"next_actions[{index}]", str(action or "")) for index, action in enumerate(view.get("next_actions") or [])]
+    statements = []
+    for where, text in fields:
+        for statement in re.split(_STATEMENT_BOUNDARIES, unicodedata.normalize("NFKC", str(text))):
+            unit = normalise(statement)
+            if width(unit) >= REPEAT_MIN_COLUMNS:
+                statements.append((where, unit))
+    return statements
+
+
+def _contains(whole: str, part: str) -> bool:
+    """Whether a normalised statement holds another as whole words ("the product" is not inside "the production");
+    a script written without spaces between words has no such edge, so there any substring counts."""
+    if part in whole and any(unicodedata.east_asian_width(character) in ("W", "F") for character in part):
+        return True
+    return f" {part} " in f" {whole} "
+
+
+def repeated_statement_errors(view: dict) -> list[str]:
+    """A sentence the report already said, said again in another place. Each limit, and each point, is stated once:
+    real reports put the same missing-data caveat in the summary, card 2 and the next steps. This catches the same
+    sentence (or one wholly inside another), not a paraphrase; the brief's rule covers paraphrases."""
+    errors: list[str] = []
+    statements = authored_statements(view)
+    flagged: set[str] = set()
+    for later in range(len(statements)):
+        where, unit = statements[later]
+        if where in flagged:
+            continue
+        for earlier in range(later):
+            first_where, first = statements[earlier]
+            if first_where == where and first != unit:
+                continue
+            if unit == first or _contains(first, unit) or _contains(unit, first):
+                shown = unit if len(unit) <= 60 else unit[:57] + "..."
+                errors.append(
+                    f"creator_view.{where} repeats what {first_where} already says ({shown!r}). State each point, and "
+                    "each limit, once in the whole report, where it weakens or supports the claim most; cut the other")
+                flagged.add(where)
+                break
+    return errors
+
+
+# The renderer's labels in every language it writes, the ones a model copies into its own text.
+LEAK_LABEL_KEYS = ACTION_LABEL_KEYS + ("why", "say", "on_screen", "shot")
+
+
+def label_leak_errors(view: dict) -> list[str]:
+    """A line that starts with a label the renderer adds, a heading that is another card's label, and a headline that
+    is a card's heading. Each printed a label twice in a real report ("**Comment l'éviter** : Comment l’éviter : ...", a card
+    headed "What to do in yours" over "**What to do in yours**:") or the same heading twice in a row."""
+    errors: list[str] = []
+    labels = sorted({str(words[key]) for words in STRINGS.values() for key in LEAK_LABEL_KEYS if words.get(key)},
+                    key=len, reverse=True)
+    # A finding may fairly open on "On screen:" or "Shot:" to quote what is there; only the action labels and the
+    # card label stutter when a line starts with them.
+    line_labels = [label for label in labels if label in {str(words.get(key)) for words in STRINGS.values()
+                                                          for key in (*ACTION_LABEL_KEYS, "why")}]
+    action_labels = {str(words[key]) for words in STRINGS.values() for key in ACTION_LABEL_KEYS if words.get(key)}
+    cards = [card if isinstance(card, dict) else {} for card in view.get("cards") or []]
+    headline = str(view.get("headline") or "")
+    for index, card in enumerate(cards):
+        # An action that starts with a label is not checked here: the renderer strips it (curly quotes and dashes
+        # included), and asking for a correction cost a pre-release run its report. A line has no label to strip.
+        for line_index, line in enumerate(l for l in str(card.get("why_for_you") or "").splitlines() if l.strip()):
+            found = leading_label(line.lstrip("-*\u2022 ").strip(), line_labels)
+            if found:
+                errors.append(f"creator_view.cards[{index}].why_for_you line {line_index + 1} starts with the label "
+                              f"{found!r}: start with the finding itself")
+        title = str(card.get("title") or "")
+        # A heading that is exactly this card's own label is fine: the renderer then prints the label once. A heading
+        # that is another card's label reads as the wrong answer ("## How to avoid it" over the strengths). Near
+        # matches are not checked: "Was funktioniert" is a fair heading, not the label "Warum es funktioniert".
+        own = {str(words[ACTION_LABELS[frame][min(index, 2)]]) for words in STRINGS.values()
+               for frame in ACTION_LABELS if words.get(ACTION_LABELS[frame][min(index, 2)])}
+        match = next((label for label in action_labels if same_words(title, label)), None)
+        if title.strip() and match and not any(same_words(title, label) for label in own):
+            errors.append(f"creator_view.cards[{index}].title {title!r} is the report's own label {match!r}: head the "
+                          "card with what it answers in this video")
+        if title.strip() and same_words(headline, title):
+            errors.append(f"creator_view.headline repeats cards[{index}].title {title!r}: the headline answers the "
+                          "question; each card heading says what that card answers")
+    return errors
+
+
+# Scores, only when the creator asked for one: the scales a creator names, and at most this many dimensions.
+SCORE_SCALES = (5, 10, 100)
+SCORE_ITEMS_MAX = 8
+SCORE_DIMENSION_COLUMNS = 40
+
+
+# What a score may stand on: what was seen, heard or read in the video and its post, never how it performed.
+WATCHED_BASES = {"frame", "transcript", "caption", "media_probe", "audio_probe", "image", "viewer_observation"}
+
+
+def watched(observation: dict) -> bool:
+    """An observation of the video itself: its basis is the picture, the words or the sound, and it is not a
+    statement about the post's numbers (`performance`)."""
+    observation = observation if isinstance(observation, dict) else {}
+    return observation.get("basis") in WATCHED_BASES and observation.get("dimension") != "performance"
+
+
+def score_errors(view: dict, observations: dict, limits: dict[str, int]) -> list[str]:
+    """`creator_view.scores`: each scored dimension carries its score on the scale, a one-sentence basis and an
+    observation it stands on; an overall score carries its own basis. Whether a score was asked for is the rule's to
+    judge, not this check's."""
+    scores = view.get("scores")
+    if scores is None:
+        return []
+    if not isinstance(scores, dict):
+        return ["creator_view.scores is an object {scale, items, overall}; leave it out when no score was asked for"]
+    errors: list[str] = []
+    scale = scores.get("scale", 10)
+    if scale not in SCORE_SCALES:
+        errors.append(f"creator_view.scores.scale is {scale!r}; it is one of {', '.join(map(str, SCORE_SCALES))}")
+        scale = 10
+
+    def in_range(value) -> bool:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= scale
+
+    items = scores.get("items")
+    if not isinstance(items, list) or not 1 <= len(items) <= SCORE_ITEMS_MAX:
+        errors.append(f"creator_view.scores.items holds one to {SCORE_ITEMS_MAX} scored dimensions")
+        items = items if isinstance(items, list) else []
+    for index, item in enumerate(items):
+        where = f"creator_view.scores.items[{index}]"
+        item = item if isinstance(item, dict) else {}
+        dimension = str(item.get("dimension") or "").strip()
+        if not dimension or width(dimension) > SCORE_DIMENSION_COLUMNS:
+            errors.append(f"{where}.dimension names the dimension in a few words (at most {SCORE_DIMENSION_COLUMNS} "
+                          "columns)")
+        if not in_range(item.get("score")):
+            errors.append(f"{where}.score is a number from 0 to {scale}")
+        basis = str(item.get("basis") or "").strip()
+        if not basis:
+            errors.append(f"{where} has no basis: say in one sentence what the score rests on and where")
+        elif width(basis) > limits["score.basis"]:
+            errors.append(f"{where}.basis runs {width(basis)} columns against a {limits['score.basis']} limit")
+        refs = [ref for ref in item.get("evidence_refs") or [] if isinstance(ref, str)]
+        cited = [observations[match.group(1)] for match in map(OBSERVATION_REF.match, refs)
+                 if match and match.group(1) in observations]
+        if not cited:
+            errors.append(f"{where} cites no observation of this analysis in evidence_refs: a score stands on what "
+                          "was observed, or it is not given")
+        elif not any(watched(observation) for observation in cited):
+            errors.append(f"{where} cites only observations of the post's numbers (views, likes, comments, account "
+                          "metrics): a score rates what the video shows and says, so cite an observation of its "
+                          "frames, speech or sound, or give no score")
+    overall = scores.get("overall")
+    if overall is not None:
+        overall = overall if isinstance(overall, dict) else {}
+        if not in_range(overall.get("score")):
+            errors.append(f"creator_view.scores.overall.score is a number from 0 to {scale}")
+        basis = str(overall.get("basis") or "").strip()
+        if not basis:
+            errors.append("creator_view.scores.overall has no basis: an overall score comes with one line saying "
+                          "what it weighs")
+        elif width(basis) > limits["score.basis"]:
+            errors.append(f"creator_view.scores.overall.basis runs {width(basis)} columns against a "
+                          f"{limits['score.basis']} limit")
+    return errors
+
+
+def prose_strings(node):
+    """Every string the creator reads that the model wrote: ids, the language tag and the derived lines left out."""
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for key, child in node.items():
+            if key not in NOT_PROSE:
+                yield from prose_strings(child)
+    elif isinstance(node, list):
+        for child in node:
+            yield from prose_strings(child)
+
+
+def length_errors(view: dict, limits: dict[str, int], report_limit: int) -> list[str]:
+    errors: list[str] = []
+    for field in ("headline", "summary", "data_note"):
+        if width(view.get(field) or "") > limits[field]:
+            errors.append(f"{field} runs {width(view.get(field) or '')} columns against a {limits[field]} limit")
+    for index, action in enumerate(view.get("next_actions") or []):
+        if width(str(action or "")) > limits["next_action"]:
+            errors.append(f"next_actions[{index}] runs {width(str(action))} columns against a "
+                          f"{limits['next_action']} limit")
+    total = sum(width(text) for text in prose_strings(view))
+    if total > report_limit:
+        errors.append(
+            f"the report's own text runs {total} columns against a {report_limit} limit for the whole report (about "
+            f"{report_limit // 2} Chinese characters). Cut whole points that add least, and any limit or point said "
+            "twice; do not trim sentence ends")
+    return errors
 
 
 def quotes_the_video(line: str, cues: list[dict]) -> str | None:
@@ -452,6 +702,8 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
         )
 
     observations = {o["observation_id"]: o for o in analysis.get("observations") or []}
+    errors.extend(score_errors(view, observations, limits_for((result.get("details") or {}).get("length"))[0]))
+    # A line for the creator to say is never lifted from a video that may not be theirs, whatever the framing.
     borrowed_mechanisms_only = subject in {"third_party", "unknown"}
     if subject == "unknown":
         from compute_deterministic import compute, public_only_evidence_errors
@@ -465,17 +717,17 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
             errors.append("unknown ownership carries no source revisions")
     cues = ((evidence.get("transcript") or {}).get("cues")) or []
 
-    decision = (result.get("details") or {}).get("decision")
+    details = result.get("details") or {}
+    decision = details.get("decision")
     if decision is not None and decision not in decisions_for(subject):
         errors.append(
             f"details.decision is {decision!r}; for this video it is one of "
             f"{', '.join(decisions_for(subject))}")
-
-    for field in ("summary", "data_note"):
-        limit = FIELD_LIMITS[field]
-        if width(view.get(field) or "") > limit:
-            errors.append(
-                f"{field} runs {width(view.get(field) or '')} columns against a {limit} limit")
+    length = details.get("length")
+    if length is not None and length not in LENGTHS:
+        errors.append(f"details.length is {length!r}; it is one of {', '.join(LENGTHS)}")
+    limits, report_limit = limits_for(length)
+    errors.extend(length_errors(view, limits, report_limit))
 
     # This line is mechanically derived. Extraction and citation cannot attest pixel viewing.
     images = evidence.get("images") or {}
@@ -493,19 +745,23 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
         errors.append("creator_view.listen_note is derived from the evidence's sound measurement; omit it and let "
                       "the builder write it")
 
-    # The one line saying how far to trust the report must not repeat the report.
+    # The one line saying how far to trust the report must not repeat the report, and the report must not say one
+    # thing twice: each limit is stated once in the whole report.
     note = view.get("data_note") or ""
     if len(normalise(note)) >= 12:
         elsewhere = [("summary", view.get("summary") or "")]
-        elsewhere += [(f"cards[{i}].why_for_you", c.get("why_for_you") or "")
-                      for i, c in enumerate(cards)]
+        elsewhere += [(f"cards[{i}].{key}", c.get(key) or "")
+                      for i, c in enumerate(cards) for key in ("why_for_you", "action")]
+        elsewhere += [(f"next_actions[{i}]", str(a or "")) for i, a in enumerate(view.get("next_actions") or [])]
         for where, text in elsewhere:
             if repeated_note_statement(note, text):
                 errors.append(
-                    f"data_note repeats what {where} already says. A caveat belongs beside the "
-                    "claim it weakens, once"
+                    f"data_note repeats what {where} already says. The line under the summary already states it: "
+                    "say it nowhere else"
                 )
                 break
+    errors.extend(repeated_statement_errors(view))
+    errors.extend(label_leak_errors(view))
 
     seen_titles: dict = {}
     for index, card in enumerate(cards):
@@ -536,7 +792,7 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
             )
         hooks = card.get("hooks") or []
         for field in ("why_for_you", "action"):
-            limit = FIELD_LIMITS[f"card.{field}"]
+            limit = limits[f"card.{field}"]
             if width(card.get(field) or "") > limit:
                 errors.append(
                     f"{label}: {field} runs {width(card.get(field) or '')} columns against a "
@@ -578,7 +834,7 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
         for position, hook in enumerate(hooks):
             where = f"{label} hooks[{position}]"
             for field in ("purpose", "visual_direction"):
-                limit = FIELD_LIMITS[f"hook.{field}"]
+                limit = limits[f"hook.{field}"]
                 if width(hook.get(field) or "") > limit:
                     errors.append(
                         f"{where}: {field} runs {width(hook.get(field) or '')} columns against a "
@@ -610,17 +866,33 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
     return errors
 
 
+# Violations of length and style, not of correctness: a field or the whole report over its cap, and a sentence said
+# twice. After the view's one correction they no longer stop the report (finish_diagnosis.py passes --allow-soft): a
+# long report is better than none. Numbers, references, internal names and labels in the wrong place always count.
+SOFT = re.compile(r"\bruns \d+ columns against a \d+ limit\b|\brepeats what .+ already says\b")
+
+
+def is_soft(error: str) -> bool:
+    return bool(SOFT.search(error))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("result", type=Path)
     parser.add_argument("analysis", type=Path)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--allow-soft", action="store_true",
+                        help="after the view's one correction: report length and style violations as warnings")
     args = parser.parse_args()
 
     # The promise-payoff gap is computed beside the evidence (compute_promise_payoff.py): a figure taken from it is
     # computed, not invented.
     computed = [load(path) for path in (args.evidence.parent / "promise_payoff.json",) if path.is_file()]
     errors = check(load(args.result), load(args.analysis), load(args.evidence), computed)
+    if args.allow_soft:
+        for warning in [error for error in errors if is_soft(error)]:
+            print(f"WARNING: {warning}", file=sys.stderr)
+        errors = [error for error in errors if not is_soft(error)]
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)

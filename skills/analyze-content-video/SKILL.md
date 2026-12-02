@@ -24,9 +24,8 @@ main thread.
 `report/VIDEO_DIAGNOSIS.md`. Relay it once, complete. A report in Chinese, English, Spanish,
 Portuguese, German, French, Japanese, Korean, Indonesian, Vietnamese, Arabic or Hindi already comes
 out in the creator's language: relay it unchanged, with at most one short sentence of your own before it. The italic
-line under the summary is the report's measurement basis, which the creator needs to judge how far
-to trust it, and a second one, for a local file whose sound was measured but not heard, asks them to
-listen: keep both, they are not run diagnostics. Only for another language, localize every heading, label, unit and conclusion while
+lines under the summary say what the report rests on (and, for a local file measured but not heard,
+ask the creator to listen): keep them, they are not run diagnostics. Only for another language, localize every heading, label, unit and conclusion while
 keeping structure, numbers, facts and limitations; a quoted post or video title stays in its
 original wording. Never summarize, retype numbers, append a
 second paraphrased report or narrate artifact writing, validation, file paths, call counts, credits
@@ -47,7 +46,8 @@ unconfirmed.
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. Reserve exactly one run per request.
+`<skill directory>` is the folder holding this `SKILL.md`. Reserve exactly one run per request; a
+request for the detailed version of a report just delivered reuses its run (`references/diagnosis-report.md`).
 On every host the first command, `begin_analysis.py --workspace` (analysis step 2), reserves it; a
 local file reserves it with:
 

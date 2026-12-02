@@ -523,9 +523,10 @@ def quick_lines(evidence: dict[str, Any], mode: str | None) -> list[str]:
                  "Never state the whole video's pacing, structure, cut rhythm or retention shape from it, and never "
                  "spread a count from the measured opening over the full length.")
     if quick is not None and mode == "diagnosis":
-        lines.append("- The final step closes the report with one paragraph saying this was a quick first read and "
-                     "offering the full analysis, its time and its one more video credit: do not write that offer "
-                     "yourself, in the summary, the cards or the next actions.")
+        lines.append("- The final step puts one line saying this is a quick first read, and what it rests on, under "
+                     "the measurement line, and closes the report with the offer of the full analysis, its time and "
+                     "its one more video credit: write neither yourself, in the summary, the cards or the next "
+                     "actions.")
     elif quick is not None:
         where = ("End the report with this paragraph, after its line on what it rests on"
                  if mode == "craft_teardown" else "End your answer with this paragraph, after any other offer")

@@ -55,8 +55,39 @@ FORBIDDEN = {
 }
 
 
+# A bold label whose text starts with the same label again: "**Comment l'éviter** : Comment l’éviter : ...". The
+# renderer strips a label the model already wrote, and a variant it did not recognise reached a creator.
+_LABELLED = re.compile(r"\*\*([^*\n]{2,80}?)\*\*\s*[:\uff1a]?\s*(.*)")
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "\uff07": "'", "`": "'"})
+
+
+def _bare(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", text.translate(_APOSTROPHES)).casefold().strip()
+
+
+def repeated_labels(text: str) -> list[str]:
+    """Each bold label whose own text starts with that label again, ignoring case, quotes, emphasis and punctuation."""
+    found = []
+    for line in text.splitlines():
+        match = _LABELLED.search(line)
+        # A bold timecode ("**[0:03]** — ...") is a position, not a label.
+        if not match or match.group(1).lstrip().startswith("["):
+            continue
+        label, rest = _bare(match.group(1)), _bare(match.group(2))
+        if not label or not rest.startswith(label):
+            continue
+        # A word must end where the label ends ("Shot: Shotgun" is not a repeat); scripts written without spaces
+        # between words have no such edge.
+        if len(rest) == len(label) or rest[len(label)] == " " or ord(label[-1]) >= 0x2E80:
+            found.append(match.group(1).strip())
+    return found
+
+
 def validate(text: str) -> list[str]:
-    return [label for label, pattern in FORBIDDEN.items() if pattern.search(text)]
+    errors = [label for label, pattern in FORBIDDEN.items() if pattern.search(text)]
+    errors += [f"the label {label!r} printed twice in a row (\"**{label}**: {label} ...\"); start the text after a "
+               "label with the point itself" for label in dict.fromkeys(repeated_labels(text))]
+    return errors
 
 
 def delivery(report: Path) -> str:
