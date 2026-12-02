@@ -15,6 +15,8 @@ Judge sound only from what was heard or measured for this video:
   came from, on by default: `speech_kind` (foreground speech, music only, silent, unclear) and a
   short note on the speech, the music and its character and energy, sound effects, and how they
   change from the beginning through the middle to the end, with times where it was sure of them.
+  `silent` means no speech and no music; the note says what other sound (handling noise, room
+  tone, effects) was heard, and the note decides.
   Whole-video viewer observations about sound are heard notes too. Notes, not verdicts: use what
   was heard, not adjectives of quality. When `media.heard` is unavailable, the sound was not heard,
   which is not the same as silent.

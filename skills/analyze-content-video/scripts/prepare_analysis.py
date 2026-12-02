@@ -680,7 +680,8 @@ def sound_lines(evidence: dict[str, Any]) -> list[str]:
 
 
 HEARD_KIND_TEXT = {"spoken": "foreground speech", "music_only": "music only; any vocals are sung, not spoken",
-                   "silent": "no audible content", "uncertain": "unclear whether anyone speaks over the sound"}
+                   "silent": "no speech or music; the note says what other sound, if any, was heard",
+                   "uncertain": "unclear whether anyone speaks over the sound"}
 
 
 def heard_lines(heard: dict[str, Any] | None) -> list[str]:
