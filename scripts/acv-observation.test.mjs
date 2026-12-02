@@ -1776,13 +1776,13 @@ test("heard evidence: the keyframes job listens by default, and its notes reach 
   assert.match(sound, /Heard \(`media\.heard`, a model listened to the audio track over 0s–30s; notes, not measurements\)/);
   assert.match(sound, /`media\.heard\.speech_kind`: music_only \(music only/);
   assert.match(sound, /`media\.heard\.note`: Upbeat electronic music/);
-  assert.match(sound, /Music and mix evidence: `media\.heard`/);
+  assert.match(sound, /Music and mix evidence: `media\.heard\.note`/);
   assert.doesNotMatch(sound, /neither measured nor heard/);
   const listed = shell(`cd '${run}' && python3 -B -c "import json, sys; sys.path.insert(0, '${scripts}'); import validate_video_analysis as v; `
     + `print(json.dumps(sorted(v.evidence_handles(json.load(open('analysis/content_evidence.json'))))))"`);
   assert.equal(listed.code, 0, listed.out);
   const handles = JSON.parse(listed.out);
-  assert.ok(handles.includes("media.heard.note") && handles.includes("media.heard.speech_kind"));
+  assert.ok(["media.heard", "media.heard.note", "media.heard.speech_kind"].every((ref) => handles.includes(ref)));
 });
 
 test("heard evidence: a listening that failed says unheard, not silent; a server that did not listen adds nothing", async (t) => {

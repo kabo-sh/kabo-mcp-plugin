@@ -669,7 +669,7 @@ def sound_lines(evidence: dict[str, Any]) -> list[str]:
     heard_ok = bool(heard and heard.get("status") == "available")
     if measured or notes or audio or heard_ok:
         lines.append("- Music and mix evidence: " + ", ".join(
-            (["`media.heard`"] if heard_ok else [])
+            (["`media.heard.note`"] if heard_ok else [])
             + [f"`media.probed.{name}`" for name in measured] + (["`media.audio`"] if audio else [])
             + [f"whole-video sound note `{item['id']}`" for item in notes]))
     else:

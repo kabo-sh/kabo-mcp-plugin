@@ -121,10 +121,14 @@ def evidence_handles(evidence: dict, analysis: dict | None = None) -> set[str]:
         "media.probed.mean_volume_db",
         "deterministic.hook_stage", "deterministic.sustain_stage", "deterministic.cohort",
     }
-    # What the server heard (media.heard) is citable only when the listening came back.
+    # What the server heard: the block itself whenever the server listened (an unavailable listening is citable as
+    # the reason the sound went unheard), its note and speech kind only when the listening came back. The brief names
+    # `media.heard`, so a judgment citing it must resolve: on pre an unresolved `media.heard` failed the final step.
     heard = (evidence.get("media") or {}).get("heard")
-    if isinstance(heard, dict) and heard.get("status") == "available":
-        handles |= {"media.heard.note", "media.heard.speech_kind"}
+    if isinstance(heard, dict):
+        handles.add("media.heard")
+        if heard.get("status") == "available":
+            handles |= {"media.heard.note", "media.heard.speech_kind"}
     # Sound attribution is citable only when the evidence carries it.
     if isinstance(evidence.get("audio_attribution"), dict):
         handles.add("audio_attribution.uses_original_audio")
