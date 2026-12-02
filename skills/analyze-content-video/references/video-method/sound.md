@@ -120,6 +120,9 @@ creator needs them, list them as things to listen for, separate from the finding
 
 - **A song, artist or remix identified by ear.** A title comes from metadata, on-screen text or
   speech, and is cited as that.
+- **Instruments, a genre, or a voice's language, gender or accent, from a heard note.** They are
+  the listener's impression; where they matter, say "heard as" and name what to listen for. A bed
+  under speech that the note calls music is "a bed under the voice (heard as music)".
 - **Lyrics**, quoted or paraphrased, anywhere in the answer. Sung words are not the video's
   message.
 - **That cuts do or do not land on the beat**, unless a beat measurement exists for this video

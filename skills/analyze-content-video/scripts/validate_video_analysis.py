@@ -121,10 +121,14 @@ def evidence_handles(evidence: dict, analysis: dict | None = None) -> set[str]:
         "media.probed.mean_volume_db",
         "deterministic.hook_stage", "deterministic.sustain_stage", "deterministic.cohort",
     }
-    # What the server heard (media.heard) is citable only when the listening came back.
+    # What the server heard: the block itself whenever the server listened (an unavailable listening is citable as
+    # the reason the sound went unheard), its note and speech kind only when the listening came back. The brief names
+    # `media.heard`, so a judgment citing it must resolve: on pre an unresolved `media.heard` failed the final step.
     heard = (evidence.get("media") or {}).get("heard")
-    if isinstance(heard, dict) and heard.get("status") == "available":
-        handles |= {"media.heard.note", "media.heard.speech_kind"}
+    if isinstance(heard, dict):
+        handles.add("media.heard")
+        if heard.get("status") == "available":
+            handles |= {"media.heard.note", "media.heard.speech_kind"}
     # Sound attribution is citable only when the evidence carries it.
     if isinstance(evidence.get("audio_attribution"), dict):
         handles.add("audio_attribution.uses_original_audio")
@@ -269,6 +273,10 @@ def validate(analysis: dict, evidence: dict, request: dict | None) -> list[str]:
                         f"{obs['observation_id']} anchors a plain-text transcript to a timestamp", errors)
         if obs.get("basis") == "viewer_observation":
             notes = {i.get("id") for i in (evidence.get("viewer_observations") or {}).get("items") or []}
+            # The server's listening is a heard note too: on pre, judgments filed sound observations resting on
+            # `media.heard.*` under this basis, and the run ended at the final step.
+            if isinstance((evidence.get("media") or {}).get("heard"), dict):
+                notes |= {"media.heard", "media.heard.note", "media.heard.speech_kind"}
             require(bool(notes.intersection(obs.get("evidence_refs") or [])),
                     f"{obs['observation_id']} rests on a whole-video note but cites none", errors)
         if obs.get("dimension") == "spoken_hook":

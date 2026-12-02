@@ -669,7 +669,7 @@ def sound_lines(evidence: dict[str, Any]) -> list[str]:
     heard_ok = bool(heard and heard.get("status") == "available")
     if measured or notes or audio or heard_ok:
         lines.append("- Music and mix evidence: " + ", ".join(
-            (["`media.heard`"] if heard_ok else [])
+            (["`media.heard.note`"] if heard_ok else [])
             + [f"`media.probed.{name}`" for name in measured] + (["`media.audio`"] if audio else [])
             + [f"whole-video sound note `{item['id']}`" for item in notes]))
     else:
@@ -697,7 +697,8 @@ def heard_lines(heard: dict[str, Any] | None) -> list[str]:
     covered = heard.get("covered_s")
     span = (f" over {seconds(covered[0])}–{seconds(covered[1])}"
             if isinstance(covered, list) and len(covered) == 2 else "")
-    lines = [f"- Heard (`media.heard`, a model listened to the audio track{span}; notes, not measurements):",
+    lines = [f"- Heard (`media.heard`, a model listened to the audio track{span}; notes, not measurements; an "
+             "observation resting on it has basis `audio_probe` and cites `media.heard.note`):",
              f"  `media.heard.speech_kind`: {heard.get('speech_kind')} "
              f"({HEARD_KIND_TEXT.get(str(heard.get('speech_kind')), 'unknown')})",
              f"  `media.heard.note`: {one_line(heard.get('note'))}"]
@@ -707,6 +708,9 @@ def heard_lines(heard: dict[str, Any] | None) -> list[str]:
                  "and how the sound changes across the video, at the times it gives when it gives them. Where it "
                  "and the transcript disagree about speech (sung words read as speech), the heard note decides "
                  "whether anyone speaks. Never take exact levels, beat timing, lyrics or the track's name from it.")
+    lines.append("  Its finer details are the listener's impression, not facts: name no instrument, no language, gender "
+                 "or accent of a voice, and no genre from it; where it calls a bed under speech music, say \"a bed "
+                 "under the voice (heard as music)\". State only what the creator needs, with \"heard as\".")
     return lines
 
 
