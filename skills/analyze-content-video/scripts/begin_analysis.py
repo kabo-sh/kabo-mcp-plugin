@@ -43,7 +43,10 @@ refused. The exception is a deep run that stopped waiting (`deep_pending`): the 
 without `--workspace`, continues it.
 
 `--depth deep` is the full analysis of a long video, only once the creator accepted the offer a quick first read
-ended with; it is a new run of its own (observe_video.py's docstring says what changes).
+ended with; it is a new run of its own (observe_video.py's docstring says what changes). A deep run also keeps its own
+arguments, without `--workspace` and with the creator's words inline (`analysis/begin.json`): when its frames cannot
+arrive in time, the `deep_analysis_pending` line carries them, so a host that delivers the result later begins the
+same request again (the same link, ownership, mode, cards and words) instead of having the model choose them anew.
 """
 from __future__ import annotations
 
@@ -68,6 +71,7 @@ import static_host  # noqa: E402
 REQUEST = Path("analysis/video-analysis-request.json")
 QUESTION = Path("analysis/question.txt")
 METHOD = Path("analysis/method.json")
+BEGIN = Path("analysis/begin.json")
 
 
 def request_for(args: argparse.Namespace, run_name: str) -> dict:
@@ -109,6 +113,28 @@ class Parser(argparse.ArgumentParser):
                           "correct the arguments (SKILL.md, analysis step 2) and run the same command again"},
                          ensure_ascii=False))
         raise SystemExit(2)
+
+
+def replay_args(args: argparse.Namespace, question: str) -> list[str]:
+    """This command's arguments without `--workspace`, the creator's words inline: run with `--workspace` added, they
+    begin the same request again in a new run (the same request, words and cards; the deep run key replays its jobs)."""
+    replay = ["--url", args.url] if args.url is not None else ["--file-ref", args.file_ref]
+    if args.platform is not None:
+        replay += ["--platform", args.platform]
+    replay += ["--subject-state", args.subject_state, "--mode", args.mode, "--question", question]
+    if args.focus is not None:
+        replay += ["--focus", args.focus]
+    if args.ask is not None:
+        replay += ["--ask", args.ask]
+    if args.confirmed_by_user:
+        replay.append("--confirmed-by-user")
+    if args.max_connector_calls is not None:
+        replay += ["--max-connector-calls", str(args.max_connector_calls)]
+    if args.duration_s is not None:
+        replay += ["--duration-s", repr(args.duration_s)]
+    if args.depth is not None:
+        replay += ["--depth", args.depth]
+    return replay
 
 
 def credit_line(run: Path) -> str:
@@ -184,6 +210,9 @@ def main(argv: list[str] | None = None) -> int:
                 stream.write(text)
         QUESTION.write_text(question, encoding="utf-8")
         METHOD.write_text(json.dumps(method, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if args.depth == "deep":
+            BEGIN.write_text(json.dumps({"args": replay_args(args, question)}, ensure_ascii=False, indent=2) + "\n",
+                             encoding="utf-8")
         if prepare_analysis.write_rules(run / "analysis", args.mode, select_method.parse_focus(args.focus),
                                         args.ask) is not None:
             print(prepare_analysis.rules_line(prepare_analysis.rules_source(run / "analysis"), now=False), flush=True)

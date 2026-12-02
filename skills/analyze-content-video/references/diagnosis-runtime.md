@@ -408,6 +408,8 @@ that never arrives.
   available: this is the one more credit), with the same link, ownership, mode and the creator's
   original words, `--duration-s` from the first result and `--depth deep`. Its jobs are keyed by
   the link and the day, so running it again replays the jobs already queued, never pays twice.
+  When a host message that says the deep analysis is ready gives that run's `begin_analysis.py`
+  arguments, run it with exactly those: they are the request the creator accepted; choose nothing again.
 - **`deep_pending`.** When the full pass cannot arrive inside the observation deadline, the
   observation stops waiting and prints `status: deep_pending`, a `deep_analysis_pending: {...}` line
   for the host, and what to tell the creator: in their language, in one or two sentences, that the

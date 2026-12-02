@@ -2953,7 +2953,9 @@ test("deep_pending: a deep run whose frames cannot arrive in time names the runn
   assert.equal(status.status, "deep_pending");
   assert.deepEqual(status.pending, [`fetch_transcript=${uuid(2)}`, `extract_keyframes=${uuid(3)}`]);
   assert.equal(status.minutes_left, 8);
-  assert.equal(lines[1], `deep_analysis_pending: ${JSON.stringify({ jobs: [uuid(2), uuid(3)], url: TIKTOK, question })}`);
+  assert.equal(lines[1], `deep_analysis_pending: ${JSON.stringify({ jobs: [uuid(2), uuid(3)], url: TIKTOK, question,
+    begin: ["--url", TIKTOK, "--subject-state", "unknown", "--mode", "diagnosis", "--question", question, "--confirmed-by-user",
+      "--duration-s", "6660.0", "--depth", "deep"] })}`);
   assert.match(lines[2], /^The full analysis is still running on Kabo's side: about 8 more minutes for this 111-minute video\. .*Write no report and no answer about the video in this turn\. Tell the creator, in their language/);
   assert.doesNotMatch(stopped.out, /^(?:Hand-over|call): /m);
   assert.equal(existsSync(path.join(run, "analysis/content_evidence.json")), false);
@@ -2981,6 +2983,50 @@ test("deep_pending: a deep run whose frames cannot arrive in time names the runn
   assert.equal(callLines(rebegun.out)[0].arguments.run_key, deepKey(TIKTOK));
 });
 
+// The Web host's delivery turn after deep_pending: it begins the request again from the `begin` arguments the line
+// carries instead of having the model choose ownership, mode, cards and words anew. Those arguments must give the model
+// exactly what a run begun by hand with the consent turn's command gives it: the same media call (so the finished jobs
+// replay at once), the same frame reads, the same brief and the same rules, byte for byte.
+test("deep_pending's begin arguments begin the same request again: same media call, frame reads, brief and rules as the consent turn's own command", async (t) => {
+  const question = "Is the \"middle\" too slow?\nAnd the ending?";
+  const words = await mkdtemp(path.join(os.tmpdir(), "kabo-acv-words-"));
+  if (!process.env.KEEP) t.after(() => rm(words, { recursive: true, force: true }));
+  await writeFile(path.join(words, "question.txt"), question);
+  const consent = ["--url", TIKTOK, "--subject-state", "third_party", "--mode", "diagnosis", "--focus", "opening,editing-pacing",
+    "--confirmed-by-user", "--duration-s", "6660", "--depth", "deep"];
+  const first = await beginInWorkspace(t, [...consent, "--question-file", path.join(words, "question.txt")]);
+  await writeFile(slotFiles(first.begun.out)[0], mcp(withPending(callLines(first.begun.out)[0].arguments, ["extract_keyframes"])));
+  const stopped = shell(resumeOf(first.begun.out));
+  assert.equal(stopped.code, 0, stopped.out);
+  const line = stopped.out.split("\n").find((item) => item.startsWith("deep_analysis_pending: "));
+  const { begin } = JSON.parse(line.slice("deep_analysis_pending: ".length));
+  // The words inline (never a file the next turn cannot see), no workspace, everything else as given.
+  assert.deepEqual(begin, ["--url", TIKTOK, "--subject-state", "third_party", "--mode", "diagnosis", "--question", question,
+    "--focus", "opening,editing-pacing", "--confirmed-by-user", "--duration-s", "6660.0", "--depth", "deep"]);
+
+  // Today's delivery turn when the model types the consent turn's command again, and the host's replay of `begin`.
+  const finish = async (args) => {
+    const { run, begun } = await beginInWorkspace(t, args);
+    const [call] = callLines(begun.out);
+    const { out } = await driveFrom(run, begun.out, { media: { duration: 6660 } });
+    const local = (text) => text.split(run).join("<run>").split(path.basename(run)).join("<name>");
+    const read = async (file) => local(await readFile(path.join(run, file), "utf8"));
+    return { call, out: local(out), brief: await read("analysis/brief.md"), rules: await read("analysis/rules.md"),
+      method: await read("analysis/method.json"), question: await read("analysis/question.txt"),
+      reads: local(out).split("\n").filter((item) => item.startsWith("read: ")) };
+  };
+  const retyped = await finish([...consent, "--question", question]);
+  const replayed = await finish(begin);
+  assert.deepEqual(replayed.call.arguments, retyped.call.arguments);
+  assert.equal(replayed.call.arguments.run_key, callLines(first.begun.out)[0].arguments.run_key);
+  assert.equal(replayed.call.arguments.run_key, deepKey(TIKTOK));
+  assert.ok(replayed.reads.length > 0, replayed.out);
+  assert.deepEqual(replayed.reads, retyped.reads);
+  assert.equal(replayed.question, question);
+  for (const part of ["brief", "rules", "method", "question", "out"]) assert.equal(replayed[part], retyped[part], part);
+  assert.match(replayed.brief, /## 3\. Evidence index/);
+});
+
 test("deep run: frames that fit keep the normal wait, and frames still running when no wait fits end deep_pending, never timed_out", async (t) => {
   // A 200-second video: the full pass (52 s) fits, so the same call is handed over again.
   const short = await newRun(t);
@@ -2994,6 +3040,8 @@ test("deep run: frames that fit keep the normal wait, and frames still running w
   const late = shell(resumeOf(waiting.out).replace("'--placed'", "'--placed' --poll-sleep-s 0"));
   assert.match(late.out, /^\{"status": "deep_pending"/);
   assert.doesNotMatch(late.out, /timed_out|did not arrive in time/);
+  // Begun without begin_analysis.py: no arguments were kept, so the line carries none.
+  assert.doesNotMatch(late.out, /"begin":/);
   // A quick run in the same situation still ends timed_out, as before.
   const quick = await newRun(t);
   const begun = python("observe_video.py", ["--url", TIKTOK, "--mode", "content_read", "--duration-s", "200"], quick);
