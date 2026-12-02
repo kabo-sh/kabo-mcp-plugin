@@ -899,3 +899,29 @@ print(json.dumps({"en": view("en"), "zh": view("zh-CN"), "de": view("de"), "none
   for (const expected of [/scale is 7/, /items\[0\]\.score is a number from 0 to 10/, /items\[0\] has no basis/,
     /items\[0\] cites no observation/, /overall has no basis/]) assert.match(bad, expected);
 });
+
+// A pre-release report called a clip the creator uploaded in Kabo (kabo-file:<id>) a "YouTube video": the request
+// names a platform for it, but it is a file, not a post. The measurement line says it was uploaded, in every report
+// language, and replay still accepts the older platform wording.
+test("data_note: a video uploaded in Kabo is an uploaded video, not a post on the request's platform", () => {
+  const out = probe(`
+from creator_measurement_basis import canonical_note, note_matches
+from report_locale import LOCALES
+evidence = {"content_ref": {"platform": "youtube", "permalink": "kabo-file:abc123"}, "owner_metrics": {"status": "unavailable"},
+            "transcript": {"status": "available", "origin": "speech_recognition", "cues": [{"start_s": 0, "text": "hi"}]},
+            "frames": {"status": "available", "origin": "extracted_frames", "sampling_plan": {"frames": 4},
+                       "items": [{"frame_id": "f0", "t_seconds": 0}]}}
+analysis = {"observations": [{"observation_id": "o1", "evidence_refs": ["f0"]}]}
+view = lambda language: {"language": language, "cards": [{"evidence_refs": ["observations.o1"]}]}
+notes = {code: canonical_note(evidence, analysis, view(code)) for code in ["en", "zh-CN", *sorted(LOCALES)]}
+older = "YouTube video; 1 extracted frames of 4 requested; 1 cited frame refs; machine transcript (wording unverified) (1 cue); owner metrics unavailable."
+linked = dict(evidence, content_ref={"platform": "youtube", "permalink": "https://youtu.be/abc"})
+print(json.dumps({"notes": notes, "replay": note_matches(older, evidence, analysis, view("en")),
+                  "linked": canonical_note(linked, analysis, view("en"))}, ensure_ascii=False))`);
+  assert.match(out.notes.en, /^Uploaded video; /);
+  assert.match(out.notes["zh-CN"], /^上传的视频；/);
+  assert.match(out.notes.de, /^Hochgeladenes Video; /);
+  for (const note of Object.values(out.notes)) assert.doesNotMatch(note, /YouTube/, note);
+  assert.equal(out.replay, true);
+  assert.match(out.linked, /^YouTube video; /);
+});

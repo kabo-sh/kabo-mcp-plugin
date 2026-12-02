@@ -73,6 +73,7 @@
    "note": {
     "source_platform": "Video de {platform}",
     "source_local": "Archivo de video local",
+    "source_upload": "Video subido",
     "frames_extracted": "{n} fotogramas extraídos",
     "frames_requested": " de {m} solicitados",
     "frames": {
@@ -153,6 +154,7 @@
    "note": {
     "source_platform": "Vídeo do {platform}",
     "source_local": "Arquivo de vídeo local",
+    "source_upload": "Vídeo enviado",
     "frames_extracted": "{n} quadros extraídos",
     "frames_requested": " de {m} solicitados",
     "frames": {
@@ -233,6 +235,7 @@
    "note": {
     "source_platform": "{platform}-Video",
     "source_local": "Lokale Videodatei",
+    "source_upload": "Hochgeladenes Video",
     "frames_extracted": "{n} extrahierte Frames",
     "frames_requested": " von {m} angefragten",
     "frames": {
@@ -313,6 +316,7 @@
    "note": {
     "source_platform": "Vidéo {platform}",
     "source_local": "Fichier vidéo local",
+    "source_upload": "Vidéo importée",
     "frames_extracted": "{n} images extraites",
     "frames_requested": " sur {m} demandées",
     "frames": {
@@ -393,6 +397,7 @@
    "note": {
     "source_platform": "{platform}の動画",
     "source_local": "ローカルの動画ファイル",
+    "source_upload": "アップロードされた動画",
     "frames_extracted": "抽出フレーム {n} 枚",
     "frames_requested": "（要求 {m} 枚）",
     "frames": {
@@ -473,6 +478,7 @@
    "note": {
     "source_platform": "{platform} 영상",
     "source_local": "로컬 영상 파일",
+    "source_upload": "업로드한 영상",
     "frames_extracted": "추출 프레임 {n}개",
     "frames_requested": " (요청 {m}개)",
     "frames": {
@@ -553,6 +559,7 @@
    "note": {
     "source_platform": "Video {platform}",
     "source_local": "File video lokal",
+    "source_upload": "Video yang diunggah",
     "frames_extracted": "{n} frame diekstrak",
     "frames_requested": " dari {m} yang diminta",
     "frames": {
@@ -633,6 +640,7 @@
    "note": {
     "source_platform": "Video {platform}",
     "source_local": "Tệp video trên máy",
+    "source_upload": "Video đã tải lên",
     "frames_extracted": "{n} khung hình đã trích",
     "frames_requested": " trên {m} được yêu cầu",
     "frames": {
@@ -713,6 +721,7 @@
    "note": {
     "source_platform": "فيديو {platform}",
     "source_local": "ملف فيديو محلي",
+    "source_upload": "فيديو مرفوع",
     "frames_extracted": "إطارات مستخرجة: {n}",
     "frames_requested": " من {m} مطلوبة",
     "frames": {
@@ -793,6 +802,7 @@
    "note": {
     "source_platform": "{platform} वीडियो",
     "source_local": "लोकल वीडियो फ़ाइल",
+    "source_upload": "अपलोड किया गया वीडियो",
     "frames_extracted": "{n} फ़्रेम निकाले गए",
     "frames_requested": " ({m} मांगे गए में से)",
     "frames": {
