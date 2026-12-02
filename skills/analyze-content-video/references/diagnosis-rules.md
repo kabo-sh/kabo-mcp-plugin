@@ -815,7 +815,8 @@ Never choose it for a bare link or a short question. When the creator asks for i
 report and this run's `analysis/video_judgment.json` is still there, write the view again from the
 same judgment with `"length": "detailed"` and run the check-and-finish command once more: no new
 run, no fetch and no credit; deliver that report as before. When the run is gone, it is a new
-request from step 1 of *Analysis*.
+request from step 1 of *Analysis*. A quick first read of a long video has no detailed version: a
+request for more depth there is the full analysis it offers, started only as *Long videos* says.
 
 `data_note` is read-only and derived by `build_creator_result.py`, not authored by the model.
 It is one measurement line within 240 columns, in the view's language (see below): recorded extraction, canonical frame references cited by these cards, transcript

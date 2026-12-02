@@ -100,7 +100,8 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
             "length": {"type": "string", "required": False, "allowed": {
                 "standard": "The default: the whole report within the standard limits below.",
                 "detailed": "Only when the creator's own words ask for a detailed, complete or in-depth version: the "
-                            "same shape with the detailed limits."}},
+                            "same shape with detailed_display_column_limits in place of every standard limit, the "
+                            "inline ones included. Never after a quick first read of a long video."}},
             "creator_view": "object described below"},
         "creator_view": {
             "required": [key for key in VIEW_REQUIRED if key != "data_note"],
@@ -115,6 +116,8 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                 "strings": [key for key in CARD_REQUIRED if key != "evidence_refs"],
                 "why_for_you": {"type": "string", "nonempty_lines": LINES_PER_CARD,
                                 "max_display_columns": FIELD_LIMITS["card.why_for_you"],
+                                "limits_note": "Inline limits here are the standard ones; a detailed view uses "
+                                               "detailed_display_column_limits.",
                                 "pairing": "The same line index pairs strength, supported weakness, and next change."},
                 "action": {"type": "string", "max_display_columns": FIELD_LIMITS["card.action"],
                            "label": "The report prints its own label before each action, and a heading over each "

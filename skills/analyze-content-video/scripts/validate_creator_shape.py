@@ -268,6 +268,14 @@ def authored_statements(view: dict) -> list[tuple[str, str]]:
     return statements
 
 
+def _contains(whole: str, part: str) -> bool:
+    """Whether a normalised statement holds another as whole words ("the product" is not inside "the production");
+    a script written without spaces between words has no such edge, so there any substring counts."""
+    if part in whole and any(unicodedata.east_asian_width(character) in ("W", "F") for character in part):
+        return True
+    return f" {part} " in f" {whole} "
+
+
 def repeated_statement_errors(view: dict) -> list[str]:
     """A sentence the report already said, said again in another place. Each limit, and each point, is stated once:
     real reports put the same missing-data caveat in the summary, card 2 and the next steps. This catches the same
@@ -283,7 +291,7 @@ def repeated_statement_errors(view: dict) -> list[str]:
             first_where, first = statements[earlier]
             if first_where == where and first != unit:
                 continue
-            if unit == first or unit in first or first in unit:
+            if unit == first or _contains(first, unit) or _contains(unit, first):
                 shown = unit if len(unit) <= 60 else unit[:57] + "..."
                 errors.append(
                     f"creator_view.{where} repeats what {first_where} already says ({shown!r}). State each point, and "
@@ -307,7 +315,7 @@ def label_leak_errors(view: dict) -> list[str]:
     # A finding may fairly open on "On screen:" or "Shot:" to quote what is there; only the action labels and the
     # card label stutter when a line starts with them.
     line_labels = [label for label in labels if label in {str(words.get(key)) for words in STRINGS.values()
-                                                          for key in ACTION_LABEL_KEYS + ("why",)}]
+                                                          for key in (*ACTION_LABEL_KEYS, "why")}]
     action_labels = {str(words[key]) for words in STRINGS.values() for key in ACTION_LABEL_KEYS if words.get(key)}
     cards = [card if isinstance(card, dict) else {} for card in view.get("cards") or []]
     headline = str(view.get("headline") or "")
