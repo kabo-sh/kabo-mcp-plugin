@@ -670,7 +670,7 @@ def sound_lines(evidence: dict[str, Any]) -> list[str]:
     heard_ok = bool(heard and heard.get("status") == "available")
     if measured or notes or audio or heard_ok:
         lines.append("- Music and mix evidence: " + ", ".join(
-            (["`media.heard`"] if heard_ok else [])
+            (["`media.heard.note`"] if heard_ok else [])
             + [f"`media.probed.{name}`" for name in measured] + (["`media.audio`"] if audio else [])
             + [f"whole-video sound note `{item['id']}`" for item in notes]))
     else:
@@ -698,7 +698,8 @@ def heard_lines(heard: dict[str, Any] | None) -> list[str]:
     covered = heard.get("covered_s")
     span = (f" over {seconds(covered[0])}–{seconds(covered[1])}"
             if isinstance(covered, list) and len(covered) == 2 else "")
-    lines = [f"- Heard (`media.heard`, a model listened to the audio track{span}; notes, not measurements):",
+    lines = [f"- Heard (`media.heard`, a model listened to the audio track{span}; notes, not measurements; an "
+             "observation resting on it has basis `audio_probe` and cites `media.heard.note`):",
              f"  `media.heard.speech_kind`: {heard.get('speech_kind')} "
              f"({HEARD_KIND_TEXT.get(str(heard.get('speech_kind')), 'unknown')})",
              f"  `media.heard.note`: {one_line(heard.get('note'))}"]
