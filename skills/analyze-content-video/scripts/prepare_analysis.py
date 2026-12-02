@@ -707,6 +707,9 @@ def heard_lines(heard: dict[str, Any] | None) -> list[str]:
                  "and how the sound changes across the video, at the times it gives when it gives them. Where it "
                  "and the transcript disagree about speech (sung words read as speech), the heard note decides "
                  "whether anyone speaks. Never take exact levels, beat timing, lyrics or the track's name from it.")
+    lines.append("  Its finer details are the listener's impression, not facts: name no instrument, no language, gender "
+                 "or accent of a voice, and no genre from it; where it calls a bed under speech music, say \"a bed "
+                 "under the voice (heard as music)\". State only what the creator needs, with \"heard as\".")
     return lines
 
 
