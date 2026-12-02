@@ -273,6 +273,10 @@ def validate(analysis: dict, evidence: dict, request: dict | None) -> list[str]:
                         f"{obs['observation_id']} anchors a plain-text transcript to a timestamp", errors)
         if obs.get("basis") == "viewer_observation":
             notes = {i.get("id") for i in (evidence.get("viewer_observations") or {}).get("items") or []}
+            # The server's listening is a heard note too: on pre, judgments filed sound observations resting on
+            # `media.heard.*` under this basis, and the run ended at the final step.
+            if isinstance((evidence.get("media") or {}).get("heard"), dict):
+                notes |= {"media.heard", "media.heard.note", "media.heard.speech_kind"}
             require(bool(notes.intersection(obs.get("evidence_refs") or [])),
                     f"{obs['observation_id']} rests on a whole-video note but cites none", errors)
         if obs.get("dimension") == "spoken_hook":

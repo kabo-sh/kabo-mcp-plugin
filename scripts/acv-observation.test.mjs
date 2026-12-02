@@ -1773,7 +1773,7 @@ test("heard evidence: the keyframes job listens by default, and its notes reach 
   assert.equal((await prepare(run, ["--mode", "content_read"], "does the music fit?")).code, 0);
   const brief = await readBrief(run);
   const sound = brief.slice(brief.indexOf("### Sound"), brief.indexOf("### Frames"));
-  assert.match(sound, /Heard \(`media\.heard`, a model listened to the audio track over 0s–30s; notes, not measurements\)/);
+  assert.match(sound, /Heard \(`media\.heard`, a model listened to the audio track over 0s–30s; notes, not measurements; an observation resting on it has basis `audio_probe`/);
   assert.match(sound, /`media\.heard\.speech_kind`: music_only \(music only/);
   assert.match(sound, /`media\.heard\.note`: Upbeat electronic music/);
   assert.match(sound, /Music and mix evidence: `media\.heard\.note`/);
@@ -1783,6 +1783,17 @@ test("heard evidence: the keyframes job listens by default, and its notes reach 
   assert.equal(listed.code, 0, listed.out);
   const handles = JSON.parse(listed.out);
   assert.ok(["media.heard", "media.heard.note", "media.heard.speech_kind"].every((ref) => handles.includes(ref)));
+  // A sound observation resting on the heard note passes the final checks under either basis a judgment uses for it.
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView()));
+  for (const basis of ["audio_probe", "viewer_observation"]) {
+    await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify({ ...JUDGMENT, observations: [...JUDGMENT.observations,
+      { observation_id: "obs-2", dimension: "audio_mix", t_start_s: 0, t_end_s: 30, basis, confidence: "medium",
+        statement: "Music plays from the first second (heard as upbeat electronic music); no one speaks.",
+        evidence_refs: ["media.heard.note", "media.heard.speech_kind"] }] }));
+    const checked = python("finish_diagnosis.py", ["--run-dir", run, "--check"], run);
+    assert.equal(checked.code, 0, `${basis}: ${checked.out}`);
+  }
 });
 
 test("heard evidence: a listening that failed says unheard, not silent; a server that did not listen adds nothing", async (t) => {
