@@ -960,7 +960,7 @@ test("begin --workspace, default diagnosis: the observation ends with the eviden
   assert.equal(long.status, 0, long.stderr);
   const [status, note, last] = long.stdout.trimEnd().split("\n");
   assert.equal(JSON.parse(status).status, "ready");
-  assert.match(note, /^The brief is too long to print with the observation: read analysis\/brief\.md whole now\. Sections 5-7 are references\/diagnosis-rules\.md/);
+  assert.match(note, /^The brief is too long to print with the observation: read analysis\/brief\.md whole now\. It is [\d,]+ characters in [\d,]+ lines: make every read it takes in this one turn, all at once, never one after another \(with a reader that returns at most 32,000 characters a call: limit 32000 at offsets 0\)\. Sections 5-7 are references\/diagnosis-rules\.md/);
   assert.equal(last, "Make the frame reads above before writing anything.");
   assert.doesNotMatch(long.stdout, /# Analysis brief/);
 
@@ -1008,7 +1008,8 @@ test("begin --workspace, diagnosis with the two largest topic cards: the brief e
     + "o.PRINTED[0] = o.PRINT_LIMIT; sys.exit(o.next_step({'mode': 'diagnosis'}, True))", scripts], { cwd: run, encoding: "utf8", env });
   assert.equal(long.status, 0, long.stderr);
   const note = long.stdout.trimEnd().split("\n")[1];
-  assert.ok(note.startsWith("The brief is too long to print with the observation: read analysis/brief.md whole now. " + cardsLine("now")), note);
+  assert.ok(note.startsWith("The brief is too long to print with the observation: read analysis/brief.md whole now. It is "), note);
+  assert.ok(note.includes(" limit 32000 at offsets 0 and 32000). " + cardsLine("now")), note);
 });
 
 // The opening on every host: where start_skill_run exists, the model calls it after begin_analysis.py printed the run
