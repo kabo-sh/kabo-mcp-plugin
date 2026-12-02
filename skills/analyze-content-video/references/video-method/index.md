@@ -14,7 +14,7 @@ evidence that makes it stronger.
 | `opening` | the hook, the first seconds, scroll-past, new openings | hook, opening, first seconds, intro; 开头, 钩子, 黄金三秒, 划走 | needs none; best with opening frames, first cues, loudness lead-in |
 | `narrative-structure` | story, script, flow, a dragging middle, the ending or payoff | story, structure, script, ending; 结构, 叙事, 脚本, 结尾, 反转 | needs none; best with the whole transcript and body frames |
 | `editing-pacing` | the edit, rhythm, cuts, transitions, what to trim | pacing, rhythm, edit, too slow, transitions; 节奏, 剪辑, 太拖, 转场 | needs measure; best with transcript |
-| `sound` | music, voice, mix, sound effects, whether the sound fits | music, sound, audio, voice, BGM; 音乐, 配乐, 声音, 音效 | needs none (with no heard or measured sound the card says so); best with viewer observations and measure |
+| `sound` | music, voice, mix, sound effects, whether the sound fits | music, sound, audio, voice, BGM; 音乐, 配乐, 声音, 音效 | needs none (with no heard or measured sound the card says so); best with heard notes (`media.heard`, on by default) and measure |
 | `captions-type` | captions, burned-in subtitles, headline text, fonts, readability | captions, subtitles, text, font; 字幕, 花字, 字体, 看不清 | needs frames; best with transcript |
 | `visual-color` | the look, framing, lighting, colour, grade | look, framing, lighting, color, grade; 画面, 构图, 打光, 调色, 质感 | needs frames; best with measure |
 | `packaging` | title, caption, cover, hashtags, why nobody clicked | title, caption, cover, thumbnail, hashtags; 标题, 文案, 封面, 话题, 没人点 | needs metadata; best with opening frames |

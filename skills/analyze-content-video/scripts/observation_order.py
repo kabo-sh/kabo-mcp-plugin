@@ -7,7 +7,9 @@ whole-video viewing, which hears the audio: server frames plus a viewing is `com
 `audience-response` card adds the comment summary), `add_when_asks` what a kind of request adds beside it (a
 find-the-song request adds the song identification), `add_when_modes` what an analysis mode adds beside it (a
 diagnosis of a link adds the song identification, so the report can name the track in one closing line), and
-`whole_video_max_ms` caps the length a viewing takes.
+`whole_video_max_ms` caps the length a viewing takes, and `listen_with_server_frames` has the server frames call
+also listen to the audio track (`data.heard`, notes from a model that heard the sound: speech or not, music, effects
+and how they change), so every run that reads server frames has heard evidence beside the measurements.
 
 A side call (`SIDE_CALLS`) is not an observation source: it is one bounded call made in the observation's first
 hand-over, read once, never polled and never repeated. A file attached in Kabo has no public link for it, so it
@@ -189,6 +191,8 @@ def load_order(path: Path | None = None) -> dict[str, Any]:
         raise ValueError("observation order: fallback maps a known source to a list of known public sources")
     if type(document.get("whole_video_max_ms")) is not int or document["whole_video_max_ms"] <= 0:
         raise ValueError("observation order: whole_video_max_ms must be a positive integer")
+    if type(document.get("listen_with_server_frames", False)) is not bool:
+        raise ValueError("observation order: listen_with_server_frames must be true or false")
     added = document.get("add_when_cards")
     if not isinstance(added, dict) or any(not isinstance(key, str) or not isinstance(value, list)
                                           or any(item not in ADDABLE + tuple(SIDE_CALLS) for item in value)
@@ -217,6 +221,11 @@ def load_order(path: Path | None = None) -> dict[str, Any]:
         # The viewing is not limited by platform here: the tool answers for the sources it cannot read.
         raise ValueError("observation order: whole_video_platforms is no longer part of the table")
     return document
+
+
+def listen_with_server_frames(order: dict[str, Any] | None = None) -> bool:
+    """Whether the server frames call also asks the server to listen to the audio track."""
+    return bool((order if order is not None else load_order()).get("listen_with_server_frames", False))
 
 
 def whole_video_available(order: dict[str, Any], platform: str | None, duration_s: float | None) -> tuple[bool, str]:

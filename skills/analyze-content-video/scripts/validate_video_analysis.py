@@ -121,6 +121,10 @@ def evidence_handles(evidence: dict, analysis: dict | None = None) -> set[str]:
         "media.probed.mean_volume_db",
         "deterministic.hook_stage", "deterministic.sustain_stage", "deterministic.cohort",
     }
+    # What the server heard (media.heard) is citable only when the listening came back.
+    heard = (evidence.get("media") or {}).get("heard")
+    if isinstance(heard, dict) and heard.get("status") == "available":
+        handles |= {"media.heard.note", "media.heard.speech_kind"}
     # Sound attribution is citable only when the evidence carries it.
     if isinstance(evidence.get("audio_attribution"), dict):
         handles.add("audio_attribution.uses_original_audio")

@@ -42,7 +42,7 @@ const TOOLS = { collect_public_metadata: "public_video_collect_public_metadata",
 
 // One fixed job id per operation, so a second media call in the same run (after a fallback) never reuses one.
 const JOB_NUMBER = { collect_public_metadata: 1, fetch_transcript: 2, extract_keyframes: 3, measure_media_signals: 4 };
-function mediaEnvelope(operation, jobId, { failed = false, duration = 30, emptyTranscript = false, frameTimes = [0, 0.5, 1, 12, 25], measuredDuration, cues, signals } = {}) {
+function mediaEnvelope(operation, jobId, { failed = false, duration = 30, emptyTranscript = false, frameTimes = [0, 0.5, 1, 12, 25], measuredDuration, cues, signals, heard } = {}) {
   const base = {
     schema_version: "1.0", connector_id: "public-video-media", operation, provider: "fixture", status: failed ? "failed" : "completed",
     summary: "ok", limitations: failed ? ["the platform refused the download"] : [], credential_values_recorded: false, job_id: jobId,
@@ -67,7 +67,7 @@ function mediaEnvelope(operation, jobId, { failed = false, duration = 30, emptyT
   const frames = frameTimes.map((t, i) => ({ bytes: 100, sha256: "c".repeat(64), frame_id: `frame-${String(i + 1).padStart(4, "0")}`, t_seconds: t,
     object_ref: `creator-media/${jobId}/epoch-1/frame-${String(i + 1).padStart(4, "0")}.jpg` }));
   return { ...base, data: { frames, artifacts: frames.map((f) => ({ kind: "keyframes", bytes: 100, sha256: f.sha256, object_ref: f.object_ref })),
-    selection: "duration_scaled_v1", duration_s: 30, frame_count: frames.length } };
+    selection: "duration_scaled_v1", duration_s: 30, frame_count: frames.length, ...(heard ? { heard } : {}) } };
 }
 // Every signal the measurement returns for a typical 30-second video of six shots: the momentary loudness every 0.1 s,
 // brightness per shot, a silence span, framing, and what was and was not measured.
@@ -84,7 +84,7 @@ const FULL_SIGNALS = {
     momentary_lufs: i < 3 ? -120.7 : +(-15 + 3 * Math.sin(i / 7)).toFixed(1) })) },
   measured: ["shots", "brightness", "silence", "loudness", "freeze", "framing"], unavailable: [],
 };
-function composite(args, { failed = false, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals } = {}) {
+function composite(args, { failed = false, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals, heard } = {}) {
   const jobs = [], list = [];
   args.requests.forEach((request) => {
     const group = `${request.content_id}/${request.operation}`;
@@ -94,7 +94,9 @@ function composite(args, { failed = false, duration, emptyTranscript, frameTimes
     const lost = failed === "all" || (failed && request.operation !== "collect_public_metadata");
     jobs.push({ group, content_id: request.content_id, operation: request.operation, attempt: 1, job_id: jobId, status: lost ? "failed" : "completed" });
     list.push({ tool: TOOLS[request.operation], parameters: request.parameters, group, attempts: 1,
-      result: mediaEnvelope(request.operation, jobId, { failed: lost, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals }) });
+      // The server listens only when asked (`listen` on the keyframes request), as the connector does.
+      result: mediaEnvelope(request.operation, jobId, { failed: lost, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals,
+        heard: request.parameters.listen ? heard : undefined }) });
   });
   return { schema_version: "kabo-composite-fetch.v1", tool: "collect_video_media", status: "completed", calls: list,
     summary: { requests: jobs.length, pending: 0, jobs }, coverage: { deadline_reached: false, unfinished: [], provider_calls: 0, pending: 0 }, limitations: [] };
@@ -146,7 +148,7 @@ const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 // media call's number in this run); `afterRound` runs after each round's results are saved, before the resume.
 const OBSERVED = /"status": "(?:observed|timed_out|metadata_only|source_unavailable)"/;
 async function observe(t, source, { viewerSteps = [viewerFixture], mediaFailed = false, mode = "diagnosis", duration,
-  emptyTranscript, afterRound, frameTimes, args = [], cues, url = TIKTOK, measuredDuration, youtube = youtubeVideo() } = {}) {
+  emptyTranscript, afterRound, frameTimes, args = [], cues, url = TIKTOK, measuredDuration, youtube = youtubeVideo(), heard } = {}) {
   const run = await newRun(t);
   let out = python("observe_video.py", ["--url", url, "--mode", mode, ...(source ? ["--observe-source", source] : []), ...args], run).out;
   const steps = [...viewerSteps];
@@ -160,7 +162,7 @@ async function observe(t, source, { viewerSteps = [viewerFixture], mediaFailed =
       if (call.tool === "collect_video_media") {
         const failed = typeof mediaFailed === "function" ? mediaFailed(mediaCalls) : mediaFailed;
         mediaCalls += 1;
-        await writeFile(files[index], mcp(composite(call.arguments, { failed, duration, emptyTranscript, frameTimes, cues, measuredDuration })));
+        await writeFile(files[index], mcp(composite(call.arguments, { failed, duration, emptyTranscript, frameTimes, cues, measuredDuration, heard })));
       } else if (call.tool === "youtube_get_video") {
         // The post's metadata rides in the first hand-over; null saves nothing, as a host without the tool does.
         if (youtube !== null) await writeFile(files[index], typeof youtube === "string" ? youtube : mcp(youtube));
@@ -181,7 +183,7 @@ test("observation-order.json is the agreed table, and the next source follows it
     schema_version: "observation-order/v2", default: ["server_frames"], fallback: { server_frames: ["whole_video"], whole_video: ["server_frames"] },
     add_when_cards: { sound: ["whole_video"], "audience-response": ["comment_summary"] },
     add_when_asks: { identify_track: ["song"] }, add_when_modes: { diagnosis: ["song"] }, whole_video_max_ms: 600000,
-    side_call_max_ms: { song: { youtube: 600000 } } });
+    side_call_max_ms: { song: { youtube: 600000 } }, listen_with_server_frames: true });
   const pick = (...args) => { const r = python("observation_order.py", args, root); return { code: r.code, ...JSON.parse(r.out) }; };
   assert.equal(pick("--platform", "tiktok").source, "server_frames");
   assert.equal(pick("--platform", "tiktok", "--failed", "server_frames").source, "whole_video");
@@ -1752,6 +1754,59 @@ test("the brief's Sound lines: attribution unavailable, sound markers in the cue
   assert.match(section(brief, 5), /a transcript says nothing about them/);
 });
 
+const HEARD = { status: "completed", origin: "model_listening", speech_kind: "music_only", has_audio: true, covered_s: [0, 30],
+  duration_s: 30, elapsed_ms: 4200, note: "Upbeat electronic music from the start; a whoosh near 12s; the beat drops out for the last second.",
+  limitations: [{ code: "partial_provider_response", message: "These are notes from a model that listened to the audio track, not measurements." }] };
+
+test("heard evidence: the keyframes job listens by default, and its notes reach media.heard, the brief and the citable references", async (t) => {
+  const { run, out, handed } = await observe(t, null, { heard: HEARD });
+  const keyframes = handed.find((call) => call.tool === "collect_video_media").arguments.requests
+    .find((request) => request.operation === "extract_keyframes");
+  assert.equal(keyframes.parameters.listen, true);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  const evidence = await readJson(path.join(run, "analysis/content_evidence.json"));
+  assertValidEvidence(evidence);
+  assert.deepEqual(evidence.media.heard, { status: "available", origin: "model_listening", speech_kind: "music_only",
+    note: HEARD.note, has_audio: true, covered_s: [0, 30], limitations: [HEARD.limitations[0].message] });
+  assert.equal(evidence.media.has_audio, true);
+  assert.equal((await prepare(run, ["--mode", "content_read"], "does the music fit?")).code, 0);
+  const brief = await readBrief(run);
+  const sound = brief.slice(brief.indexOf("### Sound"), brief.indexOf("### Frames"));
+  assert.match(sound, /Heard \(`media\.heard`, a model listened to the audio track over 0s–30s; notes, not measurements\)/);
+  assert.match(sound, /`media\.heard\.speech_kind`: music_only \(music only/);
+  assert.match(sound, /`media\.heard\.note`: Upbeat electronic music/);
+  assert.match(sound, /Music and mix evidence: `media\.heard`/);
+  assert.doesNotMatch(sound, /neither measured nor heard/);
+  const listed = shell(`cd '${run}' && python3 -B -c "import json, sys; sys.path.insert(0, '${scripts}'); import validate_video_analysis as v; `
+    + `print(json.dumps(sorted(v.evidence_handles(json.load(open('analysis/content_evidence.json'))))))"`);
+  assert.equal(listed.code, 0, listed.out);
+  const handles = JSON.parse(listed.out);
+  assert.ok(handles.includes("media.heard.note") && handles.includes("media.heard.speech_kind"));
+});
+
+test("heard evidence: a listening that failed says unheard, not silent; a server that did not listen adds nothing", async (t) => {
+  const failed = { ...HEARD, status: "unavailable", speech_kind: null, note: null, covered_s: null, has_audio: undefined,
+    limitations: [{ code: "partial_provider_response", message: "Nobody listened to the audio this run (listening did not finish within its time budget). Treat music, voice, sound effects and the mix as unheard rather than absent." }] };
+  const { run, out } = await observe(t, null, { heard: failed });
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  const evidence = await readJson(path.join(run, "analysis/content_evidence.json"));
+  assertValidEvidence(evidence);
+  assert.equal(evidence.media.heard.status, "unavailable");
+  assert.equal(evidence.media.heard.note, null);
+  assert.equal(evidence.media.has_audio, null);
+  assert.equal((await prepare(run, ["--mode", "content_read"], "does the music fit?")).code, 0);
+  const sound = (await readBrief(run)).split("### Sound")[1];
+  assert.match(sound, /Heard \(`media\.heard`\): unavailable \(Nobody listened/);
+  assert.match(sound, /not the same as silent/);
+
+  const old = await observe(t, null);
+  await writeRequest(old.run);
+  assert.equal(build(old.run, flagsOf(old.out)).code, 0);
+  assert.equal((await readJson(path.join(old.run, "analysis/content_evidence.json"))).media.heard, undefined);
+});
+
 test("content read and craft teardown close the judge stage and record the answer's length", async (t) => {
   const { run, out } = await observe(t, null, { mode: "content_read" });
   await writeRequest(run);
@@ -2052,7 +2107,7 @@ test("keyframes request: the contract's max_frames, shot starts and the default 
   const first = python("observe_video.py", ["--url", TIKTOK, "--mode", "diagnosis"], plain);
   assert.deepEqual(keyframesOf(callLines(first.out)[0]),
     { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, include_shot_starts: true, dense_windows: [DEFAULT_WINDOW],
-      overview: true, quick_above_s: 600 });
+      overview: true, listen: true, quick_above_s: 600 });
 
   const run = await newRun(t);
   const method = await selectFirst(run, "opening,editing-pacing");
@@ -2061,7 +2116,7 @@ test("keyframes request: the contract's max_frames, shot starts and the default 
   const call = callLines(out)[0];
   // The card's window first, then the default one.
   assert.deepEqual(keyframesOf(call), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, include_shot_starts: true,
-    dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true, quick_above_s: 600 });
+    dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true, listen: true, quick_above_s: 600 });
   // The options are fixed at the first hand-over, so a repeated call while jobs run sends the same arguments.
   assert.deepEqual((await readJson(path.join(run, "collect-media.json"))).frame_options,
     { include_shot_starts: true, dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true });
@@ -2118,7 +2173,7 @@ test("a server refusing the frame options (keyframes item validation_error, or -
   assert.equal(retriedAgain.code, 0, retriedAgain.out);
   const [again] = callLines(retriedAgain.out);
   assert.equal(again.tool, "collect_video_media");
-  assert.deepEqual(keyframesOf(again), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, quick_above_s: 600 });
+  assert.deepEqual(keyframesOf(again), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, quick_above_s: 600 });
   assert.equal(again.arguments.run_key, call.arguments.run_key);
   assert.equal((await readJson(path.join(run, "collect-media.json"))).frame_options_refused, true);
   const { out } = await driveFrom(run, retriedAgain.out);
@@ -2138,7 +2193,7 @@ test("a server refusing the frame options (keyframes item validation_error, or -
   const repeated = shell(resumeOf(repeatedOnce.out));
   assert.equal(repeated.code, 0, repeated.out);
   assert.match(repeated.out, /did not accept include_shot_starts \/ dense_windows/);
-  assert.deepEqual(keyframesOf(callLines(repeated.out)[0]), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, quick_above_s: 600 });
+  assert.deepEqual(keyframesOf(callLines(repeated.out)[0]), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, quick_above_s: 600 });
   // Inside collect_video_media a bad option fails only the keyframes item (validation_error) while the other items
   // run: that too repeats the call once without the options, and the newer keyframes result is the one used.
   const itemRun = await newRun(t);
