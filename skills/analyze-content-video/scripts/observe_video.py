@@ -41,7 +41,8 @@ The paid viewing starts only once the video's duration is known to be within the
 `--duration-s`, the media results (metadata, frames, measurement or transcript, in a call already being made or the
 viewing's own media call, which measures the file while the duration is unknown) or the YouTube metadata envelope
 the run persisted. A run where every source came back empty prints `source_unavailable` and no build arguments. Until then it waits
-in the rounds the media call already takes; when the duration stays unknown or is over the limit, no viewing
+in the rounds the media call already takes, the first `DURATION_WAITS` of them short (`DURATION_WAIT_S`), so the
+viewing starts in the round after a result reports the duration, not after the last media job; when the duration stays unknown or is over the limit, no viewing
 starts, a limitation says why, and the other source carries on (or, with nothing left, the run ends with that gap).
 
 `--url` is the public link, or `kabo-file:<uuid>` for a video the creator attached in Kabo (frames, transcript and
@@ -143,6 +144,13 @@ BRIEF_MODES = ("diagnosis", "content_read", "craft_teardown")
 # Hosts keep at most 64 KiB of one command's output: past this much, the brief is left in analysis/brief.md.
 PRINT_LIMIT = 56 * 1024
 PRINTED = [0]
+# A brief left in its file is read in pages: a host's file reader returns at most this many characters a call (the
+# Web host's, counted in UTF-16 code units as it counts them). Read one after another, every page costs one more
+# model turn over the frames already in context (production 2026-11-26..12-01: about 5-10 seconds each, two or three
+# per mid-length or long video), so the output names every page to read at once. Past READ_AT_ONCE_PAGES (a
+# transcript of an hour or more) it names none and the sentence stays as it was.
+READ_PAGE_CHARS = 32000
+READ_AT_ONCE_PAGES = 8
 # A reading waits inside the call for a final status (`wait_s`), the way collect_video_media waits for its jobs.
 # 45 seconds (observation_order.CALL_WAIT_S), the same budget as collect_media.py: it keeps the call inside the
 # 60-second tool timeout some hosts (Codex) apply. Near the observation deadline it is shortened to what is left. The submission itself does not wait (docs/skills-spec.md KS8, decision of 2026-10-20). Where a reading still comes back sooner (a host or server that does not
@@ -150,6 +158,12 @@ PRINTED = [0]
 # under the hosts' one-minute command limit), so a poll costs one model turn per interval, not one per second.
 VIEWER_WAIT_S = observation_order.CALL_WAIT_S
 POLL_INTERVAL_S = 40
+# While a viewing the cards need waits only for the video's duration (none given, no result reported it yet), the
+# media call waits this long instead of the full CALL_WAIT_S, at most DURATION_WAITS times: the duration comes from
+# the metadata or measurement within seconds, the frames much later, and the viewing starts in the round after it.
+# Production 2026-11-26..12-01: such a viewing started only when every media job was final, 20-37 seconds late.
+DURATION_WAIT_S = observation_order.MIN_CALL_WAIT_S
+DURATION_WAITS = 2
 # A completed result whose download expired or could not be read is asked for again with get_analysis_run (it only
 # reads; nothing is re-run or charged): with a new link after an expiry, inline otherwise. At most this many times.
 MAX_REDELIVERIES = 2
@@ -473,6 +487,8 @@ def begin(current: dict[str, Any], note: str = "") -> int:
     # A media call started now waits inside the tool too: never past what the deadline covers (time_for already
     # kept a fallback from starting without a full wait).
     media_wait = (observation_order.round_waits(deadline_left(current), 1) or [None])[0] if start_media else None
+    if start_media:
+        media_wait = duration_wait(current, media_wait)
     hand_over_calls(current, start_viewer=start_viewer, poll_viewer=False, media=start_media, note=note, side=side,
                     metadata=metadata, media_wait_s=media_wait)
     return 0
@@ -737,6 +753,16 @@ def known_duration(current: dict[str, Any]) -> float | None:
                 current["duration_s"] = found
                 return found
     return None
+
+
+def duration_wait(current: dict[str, Any], wait: int | None) -> int | None:
+    """The media call's wait while the viewing waits only for the video's duration: short, at most DURATION_WAITS
+    times, so the round that reports the duration (the metadata or measurement, done within seconds) ends then
+    instead of when the last job is final. The same jobs and the same calls; only the viewing starts sooner."""
+    if not current.get("viewer_deferred") or int(current.get("duration_waits") or 0) >= DURATION_WAITS:
+        return wait
+    current["duration_waits"] = int(current.get("duration_waits") or 0) + 1
+    return min(observation_order.CALL_WAIT_S if wait is None else wait, DURATION_WAIT_S)
 
 
 def viewer_gate(current: dict[str, Any], *, media_in_flight: bool) -> tuple[str, str]:
@@ -1128,6 +1154,29 @@ def prepare_argv(current: dict[str, Any]) -> list[str]:
     return ["--run", str(static_host.run_dir()), "--mode", current["mode"], "--question-file", QUESTION]
 
 
+def page_offsets(text: str) -> list[int]:
+    """Where each READ_PAGE_CHARS page of `text` starts, in UTF-16 code units (how the Web host's reader counts)."""
+    units = len(text.encode("utf-16-le")) // 2
+    return list(range(0, units, READ_PAGE_CHARS)) or [0]
+
+
+def brief_pages(path: Path) -> str:
+    """The sentence that sizes a brief left in its file and names its pages, so every read goes out in one turn."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    offsets = page_offsets(text)
+    if len(offsets) > READ_AT_ONCE_PAGES:
+        return ""
+    units = len(text.encode("utf-16-le")) // 2
+    lines = text.count("\n") + (0 if text.endswith("\n") else 1)
+    named = (", ".join(map(str, offsets[:-1])) + " and " + str(offsets[-1])) if len(offsets) > 1 else str(offsets[0])
+    return (f"It is {units:,} characters in {lines:,} lines: make every read it takes in this one turn, all at once, "
+            f"never one after another (with a reader that returns at most {READ_PAGE_CHARS:,} characters a call: "
+            f"limit {READ_PAGE_CHARS} at offsets {named}). ")
+
+
 def next_step(current: dict[str, Any], reads: bool) -> int:
     """Step 5, run here: the brief, printed as prepare_analysis.py prints it (a transcript export has none)."""
     if current["mode"] not in BRIEF_MODES:
@@ -1142,7 +1191,8 @@ def next_step(current: dict[str, Any], reads: bool) -> int:
         # Too long to print beside the observation: the brief stays in its file.
         tail = lines[-1].split(") ", 1)[1] if lines[-1].startswith("(End of") else lines[-1]
         say(lines[0])
-        say("The brief is too long to print with the observation: read analysis/brief.md whole now. " + tail)
+        say("The brief is too long to print with the observation: read analysis/brief.md whole now. "
+            + brief_pages(static_host.run_dir() / "analysis" / "brief.md") + tail)
     else:
         say(out)
     if code == 1:
@@ -1330,6 +1380,9 @@ def resume(args: argparse.Namespace) -> int:
             start_viewer = True
         elif verdict == "refuse":
             refuse_viewer(current, code)
+        if media_waiting:
+            # Still waiting for the duration: the next media reading is short too (DURATION_WAITS in all).
+            media_wait = duration_wait(current, media_wait)
         save_state(current)
     if start_viewer:
         note = ("This server does not take wait_s / delivery yet: starting the viewing with the original arguments."
