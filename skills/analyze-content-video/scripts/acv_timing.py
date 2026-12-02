@@ -217,6 +217,17 @@ def record_reply(analysis: Path, file: str, chars: int, ended_at: str | None = N
         return None
 
 
+def note(analysis: Path, key: str, value: Any) -> None:
+    """Record one fact about how the run finished (`length_overrun`: the length or style violations a report was
+    delivered with after its one correction); a later call replaces it. Measures only, decides nothing."""
+    try:
+        document = load(analysis)
+        document.setdefault("notes", {})[key] = value
+        _write(Path(analysis) / FILE, document)
+    except (OSError, ValueError):
+        return
+
+
 # ---- Frame timing: the overview plan (see the module docstring). Mirrors the connector's arithmetic exactly. ----
 
 OVERVIEW_ABOVE_S = 50.0

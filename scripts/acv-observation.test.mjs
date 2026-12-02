@@ -1845,6 +1845,34 @@ test("finish_diagnosis --check lists every view violation and writes nothing; a 
   assert.equal(timing.reply.chars, report.trim().length);
 });
 
+// A lost report is worse than a long one: once the view has had its one correction, a field over its cap no longer
+// stops the report. It is delivered as written and the overrun is recorded; correctness gates still hold.
+test("finish_diagnosis: after the one correction, length violations are recorded, not fatal; correctness still is", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(JUDGMENT));
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView({ long: true })));
+  const first = python("finish_diagnosis.py", ["--run-dir", run, "--check"], run);
+  assert.equal(first.code, 3, first.out);
+  assert.match(first.out, /why_for_you runs \d+ columns against a 480 limit/);
+  // The correction left one field long: the report goes out and the overrun is on record.
+  const finished = python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run);
+  assert.equal(finished.code, 0, finished.out);
+  assert.ok(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")));
+  assert.doesNotMatch(finished.out, /WARNING:/);
+  const timing = await readJson(path.join(run, "analysis/timing.json"));
+  assert.ok(timing.notes.length_overrun.some((line) => /why_for_you runs \d+ columns against a 480 limit/.test(line)),
+    JSON.stringify(timing.notes));
+  // A correctness violation still stops it, however many corrections came before.
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView({ long: true, decision: "recut" })));
+  const wrong = python("finish_diagnosis.py", ["--run-dir", run, "--check"], run);
+  assert.equal(wrong.code, 3, wrong.out);
+  assert.match(wrong.out, /details\.decision is 'recut'/);
+  assert.doesNotMatch(wrong.out, /why_for_you runs/);
+});
+
 test("the report keeps a non-zero tenth of a second: a measured 0.4s is not printed as 0:00", () => {
   const probe = `
 import json, sys

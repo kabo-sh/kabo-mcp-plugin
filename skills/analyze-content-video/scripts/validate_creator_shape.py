@@ -866,17 +866,33 @@ def check(result: dict, analysis: dict, evidence: dict, computed: list | None = 
     return errors
 
 
+# Violations of length and style, not of correctness: a field or the whole report over its cap, and a sentence said
+# twice. After the view's one correction they no longer stop the report (finish_diagnosis.py passes --allow-soft): a
+# long report is better than none. Numbers, references, internal names and labels in the wrong place always count.
+SOFT = re.compile(r"\bruns \d+ columns against a \d+ limit\b|\brepeats what .+ already says\b")
+
+
+def is_soft(error: str) -> bool:
+    return bool(SOFT.search(error))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("result", type=Path)
     parser.add_argument("analysis", type=Path)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--allow-soft", action="store_true",
+                        help="after the view's one correction: report length and style violations as warnings")
     args = parser.parse_args()
 
     # The promise-payoff gap is computed beside the evidence (compute_promise_payoff.py): a figure taken from it is
     # computed, not invented.
     computed = [load(path) for path in (args.evidence.parent / "promise_payoff.json",) if path.is_file()]
     errors = check(load(args.result), load(args.analysis), load(args.evidence), computed)
+    if args.allow_soft:
+        for warning in [error for error in errors if is_soft(error)]:
+            print(f"WARNING: {warning}", file=sys.stderr)
+        errors = [error for error in errors if not is_soft(error)]
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
