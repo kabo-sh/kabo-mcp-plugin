@@ -30,10 +30,13 @@ These rules hold in every mode, whatever the method cards above say.
   name only the missing source, never a blanket "No data was retrieved". A dimension cannot be both
   unavailable and scored. A method card skipped for missing evidence (section 3) is answered from
   the base card, saying which evidence was missing.
-- **Limits sit beside the claim.** Unavailable fields, media coverage and causal limits stay in the
-  structured output. If a missing transcript, frame set, owner metric or baseline changes a
-  recommendation, say so in one sentence next to that claim, never as a preamble or a closing
-  caveat block.
+- **Each limit once.** Unavailable fields, media coverage and causal limits stay in the structured
+  output. If a missing transcript, frame set, owner metric or baseline changes a conclusion, say so
+  once in the whole answer, in one sentence beside the claim it weakens most: never again in another
+  card, the summary or the next steps, never as a preamble or a closing caveat block, and never
+  when the measurement line under the summary already says it.
+- **Answer first.** The first sentence the creator reads answers their question in section 1: yes
+  or no, the reason, or a one-line verdict in words; a bare link gets the strongest finding.
 - **No score.** No 0–100 rating, grade or single virality verdict anywhere: the stages of a video
   can rank two posts in opposite orders, and one number hides that.
 - **Answer language.** Write in the language of the creator's own messages in this conversation,

@@ -255,10 +255,10 @@ mix were not analysed, and still use the words.
 
 ## 7. What comes first in the answer
 
-- **Lead with the strongest insight.** Connect the viewer's desire, the creative device and the
-  payoff into a plausible reason someone would watch or act. Then name the main opportunity. Do
-  not lead with a fact-check, a plot retelling or a feature list. A question about why it
-  performed leads with the public data instead, as `performance` says.
+- **Answer the question, then the strongest insight.** Connect the viewer's desire, the creative
+  device and the payoff into a plausible reason someone would watch or act. Do not lead with a
+  fact-check, a plot retelling or a feature list. A question about why it performed leads with
+  the public data instead, as `performance` says.
 - **A strength says what to keep and why.** The moment, the mechanism, and what an edit must not
   break. Write strengths plainly; put a needed caveat once, where it matters, not after each one.
 - **A fix says where, why, and exactly how.** Where: time and what is on screen or said. Why: where
@@ -269,9 +269,9 @@ mix were not analysed, and still use the words.
   bottleneck.
 - **Never invent a problem to fill space.** Two real fixes beat three. Never recommend cutting the
   strongest existing hook; improve its bridge instead.
-- **Someone else's video.** Their post is not yours to repair: say what transfers as a mechanism
-  and what depends on their audience, and turn fixes into what to do in your own next video.
-  Borrow the structure, never the wording.
+- **Someone else's video** is not the creator's to repair. Only when they asked to learn from or
+  copy it, say what transfers and what depends on its audience, as moves for their next video;
+  otherwise read it neutrally. Borrow the structure, never the wording.
 - Times in prose as m:ss.
 
 **Weak and useful, from other videos (reasoning only, never their facts):**

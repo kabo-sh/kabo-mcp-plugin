@@ -263,10 +263,10 @@ mix were not analysed, and still use the words.
 
 #### 7. What comes first in the answer
 
-- **Lead with the strongest insight.** Connect the viewer's desire, the creative device and the
-  payoff into a plausible reason someone would watch or act. Then name the main opportunity. Do
-  not lead with a fact-check, a plot retelling or a feature list. A question about why it
-  performed leads with the public data instead, as `performance` says.
+- **Answer the question, then the strongest insight.** Connect the viewer's desire, the creative
+  device and the payoff into a plausible reason someone would watch or act. Do not lead with a
+  fact-check, a plot retelling or a feature list. A question about why it performed leads with
+  the public data instead, as `performance` says.
 - **A strength says what to keep and why.** The moment, the mechanism, and what an edit must not
   break. Write strengths plainly; put a needed caveat once, where it matters, not after each one.
 - **A fix says where, why, and exactly how.** Where: time and what is on screen or said. Why: where
@@ -277,9 +277,9 @@ mix were not analysed, and still use the words.
   bottleneck.
 - **Never invent a problem to fill space.** Two real fixes beat three. Never recommend cutting the
   strongest existing hook; improve its bridge instead.
-- **Someone else's video.** Their post is not yours to repair: say what transfers as a mechanism
-  and what depends on their audience, and turn fixes into what to do in your own next video.
-  Borrow the structure, never the wording.
+- **Someone else's video** is not the creator's to repair. Only when they asked to learn from or
+  copy it, say what transfers and what depends on its audience, as moves for their next video;
+  otherwise read it neutrally. Borrow the structure, never the wording.
 - Times in prose as m:ss.
 
 **Weak and useful, from other videos (reasoning only, never their facts):**
@@ -331,10 +331,13 @@ These rules hold in every mode, whatever the method cards above say.
   name only the missing source, never a blanket "No data was retrieved". A dimension cannot be both
   unavailable and scored. A method card skipped for missing evidence (section 3) is answered from
   the base card, saying which evidence was missing.
-- **Limits sit beside the claim.** Unavailable fields, media coverage and causal limits stay in the
-  structured output. If a missing transcript, frame set, owner metric or baseline changes a
-  recommendation, say so in one sentence next to that claim, never as a preamble or a closing
-  caveat block.
+- **Each limit once.** Unavailable fields, media coverage and causal limits stay in the structured
+  output. If a missing transcript, frame set, owner metric or baseline changes a conclusion, say so
+  once in the whole answer, in one sentence beside the claim it weakens most: never again in another
+  card, the summary or the next steps, never as a preamble or a closing caveat block, and never
+  when the measurement line under the summary already says it.
+- **Answer first.** The first sentence the creator reads answers their question in section 1: yes
+  or no, the reason, or a one-line verdict in words; a bare link gets the strongest finding.
 - **No score.** No 0–100 rating, grade or single virality verdict anywhere: the stages of a video
   can rank two posts in opposite orders, and one number hides that.
 - **Answer language.** Write in the language of the creator's own messages in this conversation,
@@ -703,10 +706,10 @@ lives before they start reading.
 
 | Position | What it answers | What it holds |
 |---|---|---|
-| summary | — | The judgement, in a sentence or two, before anything else |
+| summary | the creator's question | The answer, in its first sentence, then the reason in one or two more |
 | Card 1 | what is working | The mechanisms that are working |
 | Card 2 | what holds it back | What holds each of them back |
-| Card 3 | what to do about it | What to do about each, with the line to say |
+| Card 3 | what to do about it | What to do about each, with the line to say; in a neutral analysis, what to take from each |
 
 **The order is fixed; the headings are yours to write.** Give each card a heading in the creator's
 language that says what it answers, and do not give two cards the same one. A validator checks the
@@ -719,19 +722,40 @@ change across the three cards. Missing evidence remains unknown: do not invent a
 fill the shape, or prescribe a change that depends on an unconfirmed weakness. A problem with
 no change belongs in the structured observations; a change answering no stated problem is a guess.
 
-**When the video is somebody else's**, the sequence stays but the subject moves. This is still a
-diagnosis — it is the case the description calls a teardown of someone else's video, and it is not
-the craft teardown mode. Their published video is not the creator's to repair, so card 2 reads as
-what they would inherit by copying it (its action, labelled "How to avoid it", says how not to
-inherit it), and card 3 is what they do differently in their own next video (labelled "What to do in
-yours") — never a repair order for a post that is already out. On the creator's own video the three
-actions are labelled "How to reuse it", "How to fix it" and "What to change". The renderer adds each
-label: start no `action` with one.
+**Answer first.** The headline and the summary's first sentence answer the creator's own question
+(section 1 of the brief) directly, before any context: a yes-or-no question gets yes or no and the
+main reason ("No: the first 3 seconds never say what the video is about"); "why did it flop / take
+off" gets the reason; "how do I make it better" gets the one change that matters most; a request to
+review it gets a one-line verdict in words on what holds and what fails. A bare link gets the
+strongest finding. A verdict in words is not a score: no rating, grade or virality call (below).
+Never open on a plot retelling, the data the run had or a caveat.
 
-`decision` is one word for the editing decision the report stands on. Own video: `keep` (it works;
-the changes are small), `recut` (re-edit the footage already shot) or `replace` (needs new footage
-or a new version). Someone else's or unknown: `borrow` (use the mechanism in their own next video)
-or `skip` (nothing transfers). The view contract prints the values allowed for this run.
+**Framing follows whose video it is and what the creator said they want.** The sequence stays; the
+labels and the subject of cards 2 and 3 move.
+
+- **Their own video** (`own_published`, `own_unpublished`): a diagnosis with fixes. The actions are
+  labelled "How to reuse it", "How to fix it" and "What to change".
+- **Not their own, and they said they want to learn from it or copy it** ("what can I learn from
+  this", "I want to make one like this", "how do I copy this"): card 2 reads as what they would
+  inherit by copying it (labelled "How to avoid it") and card 3 is what they do differently in their
+  own next video (labelled "What to do in yours") — never a repair order for a post that is already
+  out. Decision `borrow` or `skip`.
+- **Not their own, or not known to be, with no such wish stated** (a bare link, "analyze this",
+  "why did this go viral"): a neutral analysis, the way a critic would write it. Card 1 says why each
+  strength works (labelled "Why it works"), card 2 where it falls short and what that costs the video
+  (labelled "Why it matters"), card 3 what is worth taking from it (labelled "Takeaway"), its hooks
+  pointing at the moments in this video that show it. Do not tell the creator what to do in "your
+  video" or "your next one", and do not frame anything as copying. Decision `neutral`.
+
+This is still a diagnosis, not the craft teardown mode. The renderer adds each label: start no
+`action`, and no line, with one, and never use one as a card heading. The headline is not a card
+heading either.
+
+`decision` is one word for the decision the report stands on, and it sets the framing above. Own
+video: `keep` (it works; the changes are small), `recut` (re-edit the footage already shot) or
+`replace` (needs new footage or a new version). Someone else's or unknown, with a stated wish to
+learn from or copy it: `borrow` (use the mechanism in their own next video) or `skip` (nothing
+transfers). Otherwise `neutral`. The view contract prints the values allowed for this run.
 
 Two of that six-section layout's sections are deliberately not reproduced. A single virality verdict is
 refused for the reason `composite_score` is fixed to null — hook stage and sustain stage were
@@ -749,7 +773,9 @@ the dimension, the basis and the confidence behind the card.
 
 A report the creator has to read twice has not saved them anything. Each field is capped, because
 length pools: three runs of this shape put a median of 613 characters into a single `why_for_you`
-— three times the whole report's thesis — while every other field stayed short on its own.
+— three times the whole report's thesis — while every other field stayed short on its own. The
+whole report is capped too: a default report is at most about 2,000 Chinese characters, or the same
+reading length in another script, measurement line and labels included.
 
 The caps are in **display columns**, not characters: a full-width character counts as two and
 everything else as one. A cap counted in characters is a different cap in every script — these
@@ -760,18 +786,36 @@ Run `finish_diagnosis.py --check --finish-if-ready` after writing the view: it r
 over its cap and exits 3 (`needs_correction`) until the view passes; once it is `ready` it finishes
 the report in the same call.
 
-| Field | Columns |
-|---|---:|
-| `summary` | 480 |
-| `cards[].why_for_you` | 480 |
-| `cards[].action` | 320 |
-| `hooks[].visual_direction` | 240 |
-| `data_note` | 240 |
-| `hooks[].purpose` | 160 |
+| Field | Columns | Detailed |
+|---|---:|---:|
+| `headline` | 100 | 100 |
+| `summary` | 480 | 720 |
+| `cards[].why_for_you` | 480 | 960 |
+| `cards[].action` | 320 | 480 |
+| `hooks[].visual_direction` | 240 | 360 |
+| `data_note` | 240 | 240 |
+| `hooks[].purpose` | 160 | 240 |
+| each `next_actions[]` item | 160 | 240 |
+| everything the view says but `data_note` | 3,600 | 7,200 |
 
 These are not a style preference. The tested six-section and four-card layouts
 read quickly because each part is one or two sentences; the reason to cap a field rather than cut a card is
 that the sequence is what carries the analysis, and dropping a card would drop a reading.
+
+**Say each thing once.** Each point, and each limit of the evidence (no view counts, no account
+baseline, comments not read, the sound not heard), appears once in the whole report: beside the one
+claim it weakens most, never again in the summary, another card or the next steps, and never when
+the measurement line already says it. The check rejects a sentence said twice; a paraphrase is
+the same repeat.
+
+**The detailed version** is for a creator who asks for one in their own words: a detailed,
+complete or in-depth analysis, "everything", "the long version" (any language). Set `"length":
+"detailed"` beside `decision` in the view document: the same shape and rules with the detailed caps.
+Never choose it for a bare link or a short question. When the creator asks for it after a standard
+report and this run's `analysis/video_judgment.json` is still there, write the view again from the
+same judgment with `"length": "detailed"` and run the check-and-finish command once more: no new
+run, no fetch and no credit; deliver that report as before. When the run is gone, it is a new
+request from step 1 of *Analysis*.
 
 `data_note` is read-only and derived by `build_creator_result.py`, not authored by the model.
 It is one measurement line within 240 columns, in the view's language (see below): recorded extraction, canonical frame references cited by these cards, transcript
@@ -783,7 +827,8 @@ about viewing, so never add that the frames were not looked at when you opened a
 builder writes it in Chinese, English, Spanish, Portuguese, German, French, Japanese, Korean,
 Indonesian, Vietnamese, Arabic or Hindi by the view's `language`; for any other language, the host translates the complete line
 for delivery without changing its quantities or uncertainty.
-Put claim-specific uncertainty once beside the claim it weakens, not in this measurement line.
+Put claim-specific uncertainty once beside the claim it weakens, not in this measurement line, and
+never restate what the line already says.
 
 #### What a change instruction contains
 
@@ -796,7 +841,8 @@ Put claim-specific uncertainty once beside the claim it weakens, not in this mea
   useful form it takes. On somebody else's video it must be a new line that demonstrates the
   borrowed mechanism, never that creator's own sentence: what transfers is the structure, and the
   wording is bound to a person the audience already knows. The gate compares every line against
-  the analysed video's transcript cues and rejects a match.
+  the analysed video's transcript cues and rejects a match. In a neutral analysis leave it out
+  unless a line shows the mechanism better than a description does.
 - To point at footage worth reusing, put that frame's `frame_id` in the card's `evidence_refs`.
   Saying "open on the frame you already have at 4.017s" is only actionable if the frame is named.
 

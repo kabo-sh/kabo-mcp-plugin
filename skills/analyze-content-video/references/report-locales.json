@@ -1,5 +1,5 @@
 {
- "_comment": "Report strings by BCP 47 primary language subtag, read by scripts/report_locale.py. `labels` and `note` cover the languages the renderer and the data_note localize beyond zh and en (those two stay in code); `listen` covers every language: the listen line's frame, with `{items}` replaced by the phrases for the items that apply, joined by `sep` and, before the last, `last_sep`. A language not listed renders in English. `quick` covers every language too: the closing paragraph of a quick first read of a long video, with `{minutes}`, `{frames}`, `{speech}` (one of `speech`, where `{heard}` is the minutes of speech heard) and `{eta}` replaced.",
+ "_comment": "Report strings by BCP 47 primary language subtag, read by scripts/report_locale.py. `labels` and `note` cover the languages the renderer and the data_note localize beyond zh and en (those two stay in code); `listen` covers every language: the listen line's frame, with `{items}` replaced by the phrases for the items that apply, joined by `sep` and, before the last, `last_sep`. A language not listed renders in English. `quick` covers every language too: a quick first read of a long video states its `basis` under the measurement line, with `{minutes}`, `{frames}` and `{speech}` (one of `speech`, where `{heard}` is the minutes of speech heard) replaced, and closes with the `offer`, with `{eta}` replaced. Kabo Web finds the offer by the basis's opening words and the reply word in the offer, so keep both when rewording.",
  "languages": {
   "zh": {
    "listen": {
@@ -15,7 +15,8 @@
     }
    },
    "quick": {
-    "line": "这是对这条 {minutes} 分钟视频的快速初看：全片抽看了 {frames} 张画面，{speech}。完整分析大约需要 {eta} 分钟，会再用一次视频额度；回复“深度分析”即可开始。",
+    "basis": "这是对这条 {minutes} 分钟视频的快速初看：全片抽看了 {frames} 张画面，{speech}。",
+    "offer": "完整分析大约需要 {eta} 分钟，会再用一次视频额度；回复“深度分析”即可开始。",
     "speech": {
      "captions": "台词用的是平台字幕",
      "full": "台词全片都听了",
@@ -38,7 +39,8 @@
     }
    },
    "quick": {
-    "line": "This is a quick first read of this {minutes}-minute video: {frames} frames sampled across it, {speech}. A full analysis takes about {eta} minutes and uses one more video credit; reply \"full analysis\" to start it.",
+    "basis": "This is a quick first read of this {minutes}-minute video: {frames} frames sampled across it, {speech}.",
+    "offer": "A full analysis takes about {eta} minutes and uses one more video credit; reply \"full analysis\" to start it.",
     "speech": {
      "captions": "the speech from the platform's captions",
      "full": "the speech heard in full",
@@ -55,6 +57,9 @@
     "avoid": "Cómo evitarlo",
     "fix": "Cómo corregirlo",
     "yours": "Qué hacer en tu video",
+    "works": "Por qué funciona",
+    "matters": "Por qué importa",
+    "takeaway": "Qué llevarte",
     "say": "Di esto",
     "at": "Dónde",
     "on_screen": "En pantalla",
@@ -112,7 +117,8 @@
     }
    },
    "quick": {
-    "line": "Esta es una primera lectura rápida de este video de {minutes} minutos: {frames} fotogramas tomados a lo largo del video, {speech}. Un análisis completo tarda unos {eta} minutos y usa un crédito de video más; responde \"análisis completo\" para empezarlo.",
+    "basis": "Esta es una primera lectura rápida de este video de {minutes} minutos: {frames} fotogramas tomados a lo largo del video, {speech}.",
+    "offer": "Un análisis completo tarda unos {eta} minutos y usa un crédito de video más; responde \"análisis completo\" para empezarlo.",
     "speech": {
      "captions": "la voz sale de los subtítulos de la plataforma",
      "full": "la voz se escuchó completa",
@@ -129,6 +135,9 @@
     "avoid": "Como evitar",
     "fix": "Como corrigir",
     "yours": "O que fazer no seu vídeo",
+    "works": "Por que funciona",
+    "matters": "Por que importa",
+    "takeaway": "O que levar disso",
     "say": "Diga isto",
     "at": "Onde",
     "on_screen": "Na tela",
@@ -186,7 +195,8 @@
     }
    },
    "quick": {
-    "line": "Esta é uma primeira leitura rápida deste vídeo de {minutes} minutos: {frames} quadros amostrados ao longo dele, {speech}. Uma análise completa leva cerca de {eta} minutos e usa mais um crédito de vídeo; responda \"análise completa\" para começar.",
+    "basis": "Esta é uma primeira leitura rápida deste vídeo de {minutes} minutos: {frames} quadros amostrados ao longo dele, {speech}.",
+    "offer": "Uma análise completa leva cerca de {eta} minutos e usa mais um crédito de vídeo; responda \"análise completa\" para começar.",
     "speech": {
      "captions": "a fala veio das legendas da plataforma",
      "full": "a fala foi ouvida por inteiro",
@@ -203,6 +213,9 @@
     "avoid": "So vermeidest du es",
     "fix": "So behebst du es",
     "yours": "Was du in deinem Video machst",
+    "works": "Warum es funktioniert",
+    "matters": "Warum das zählt",
+    "takeaway": "Was du mitnimmst",
     "say": "Sag das",
     "at": "Wo",
     "on_screen": "Texteinblendung",
@@ -260,7 +273,8 @@
     }
    },
    "quick": {
-    "line": "Das ist ein schneller erster Blick auf dieses {minutes}-minütige Video: {frames} Bilder über das ganze Video verteilt, {speech}. Eine vollständige Analyse dauert etwa {eta} Minuten und verbraucht ein weiteres Video-Guthaben; antworte mit „vollständige Analyse“, um sie zu starten.",
+    "basis": "Das ist ein schneller erster Blick auf dieses {minutes}-minütige Video: {frames} Bilder über das ganze Video verteilt, {speech}.",
+    "offer": "Eine vollständige Analyse dauert etwa {eta} Minuten und verbraucht ein weiteres Video-Guthaben; antworte mit „vollständige Analyse“, um sie zu starten.",
     "speech": {
      "captions": "der gesprochene Text aus den Untertiteln der Plattform",
      "full": "der Ton vollständig angehört",
@@ -277,6 +291,9 @@
     "avoid": "Comment l'éviter",
     "fix": "Comment le corriger",
     "yours": "Quoi faire dans ta vidéo",
+    "works": "Pourquoi ça marche",
+    "matters": "Pourquoi ça compte",
+    "takeaway": "Ce qu'on en retient",
     "say": "Dis ceci",
     "at": "Où",
     "on_screen": "À l'écran",
@@ -334,7 +351,8 @@
     }
    },
    "quick": {
-    "line": "Ceci est une première lecture rapide de cette vidéo de {minutes} minutes : {frames} images prises sur toute sa durée, {speech}. Une analyse complète prend environ {eta} minutes et utilise un crédit vidéo de plus ; réponds « analyse complète » pour la lancer.",
+    "basis": "Ceci est une première lecture rapide de cette vidéo de {minutes} minutes : {frames} images prises sur toute sa durée, {speech}.",
+    "offer": "Une analyse complète prend environ {eta} minutes et utilise un crédit vidéo de plus ; réponds « analyse complète » pour la lancer.",
     "speech": {
      "captions": "les paroles tirées des sous-titres de la plateforme",
      "full": "les paroles écoutées en entier",
@@ -351,6 +369,9 @@
     "avoid": "避け方",
     "fix": "直し方",
     "yours": "自分の動画でやること",
+    "works": "効いている理由",
+    "matters": "その影響",
+    "takeaway": "学べること",
     "say": "こう言う",
     "at": "位置",
     "on_screen": "画面テキスト",
@@ -408,7 +429,8 @@
     }
    },
    "quick": {
-    "line": "これは {minutes} 分の動画をざっと見た最初の結果です：全体から {frames} 枚の画面を抜き出し、{speech}。完全な分析には約 {eta} 分かかり、動画クレジットをもう1回分使います。「詳しく分析」と返信すると始まります。",
+    "basis": "これは {minutes} 分の動画をざっと見た最初の結果です：全体から {frames} 枚の画面を抜き出し、{speech}。",
+    "offer": "完全な分析には約 {eta} 分かかり、動画クレジットをもう1回分使います。「詳しく分析」と返信すると始まります。",
     "speech": {
      "captions": "セリフはプラットフォームの字幕を使いました",
      "full": "セリフは最後まで聞き取りました",
@@ -425,6 +447,9 @@
     "avoid": "피하는 법",
     "fix": "고치는 법",
     "yours": "내 영상에서 할 일",
+    "works": "효과가 있는 이유",
+    "matters": "그 영향",
+    "takeaway": "가져갈 점",
     "say": "이렇게 말하기",
     "at": "위치",
     "on_screen": "화면 자막",
@@ -482,7 +507,8 @@
     }
    },
    "quick": {
-    "line": "이 {minutes}분짜리 영상을 빠르게 먼저 훑어본 결과입니다: 영상 전체에서 화면 {frames}장을 뽑아 봤고, {speech}. 전체 분석은 약 {eta}분 걸리고 영상 크레딧을 한 번 더 사용합니다. \"전체 분석\"이라고 답하면 시작합니다.",
+    "basis": "이 {minutes}분짜리 영상을 빠르게 먼저 훑어본 결과입니다: 영상 전체에서 화면 {frames}장을 뽑아 봤고, {speech}.",
+    "offer": "전체 분석은 약 {eta}분 걸리고 영상 크레딧을 한 번 더 사용합니다. \"전체 분석\"이라고 답하면 시작합니다.",
     "speech": {
      "captions": "대사는 플랫폼 자막을 사용했습니다",
      "full": "대사는 끝까지 들었습니다",
@@ -499,6 +525,9 @@
     "avoid": "Cara menghindarinya",
     "fix": "Cara memperbaikinya",
     "yours": "Yang dilakukan di videomu",
+    "works": "Kenapa ini berhasil",
+    "matters": "Kenapa ini penting",
+    "takeaway": "Yang bisa diambil",
     "say": "Ucapkan ini",
     "at": "Posisi",
     "on_screen": "Teks di layar",
@@ -556,7 +585,8 @@
     }
    },
    "quick": {
-    "line": "Ini adalah tinjauan cepat pertama untuk video {minutes} menit ini: {frames} frame diambil di sepanjang video, {speech}. Analisis lengkap memakan sekitar {eta} menit dan memakai satu kredit video lagi; balas \"analisis lengkap\" untuk memulainya.",
+    "basis": "Ini adalah tinjauan cepat pertama untuk video {minutes} menit ini: {frames} frame diambil di sepanjang video, {speech}.",
+    "offer": "Analisis lengkap memakan sekitar {eta} menit dan memakai satu kredit video lagi; balas \"analisis lengkap\" untuk memulainya.",
     "speech": {
      "captions": "ucapan diambil dari teks bawaan platform",
      "full": "ucapan didengar sampai habis",
@@ -573,6 +603,9 @@
     "avoid": "Cách tránh",
     "fix": "Cách sửa",
     "yours": "Làm gì trong video của bạn",
+    "works": "Vì sao hiệu quả",
+    "matters": "Vì sao quan trọng",
+    "takeaway": "Điều rút ra",
     "say": "Hãy nói",
     "at": "Vị trí",
     "on_screen": "Chữ trên màn hình",
@@ -630,7 +663,8 @@
     }
    },
    "quick": {
-    "line": "Đây là bản xem nhanh đầu tiên của video dài {minutes} phút này: lấy {frames} khung hình trải khắp video, {speech}. Phân tích đầy đủ mất khoảng {eta} phút và dùng thêm một lượt video; trả lời \"phân tích đầy đủ\" để bắt đầu.",
+    "basis": "Đây là bản xem nhanh đầu tiên của video dài {minutes} phút này: lấy {frames} khung hình trải khắp video, {speech}.",
+    "offer": "Phân tích đầy đủ mất khoảng {eta} phút và dùng thêm một lượt video; trả lời \"phân tích đầy đủ\" để bắt đầu.",
     "speech": {
      "captions": "lời thoại lấy từ phụ đề của nền tảng",
      "full": "lời thoại được nghe hết",
@@ -647,6 +681,9 @@
     "avoid": "كيف تتجنّبه",
     "fix": "كيف تصلحه",
     "yours": "ما تفعله في فيديوك",
+    "works": "لماذا ينجح",
+    "matters": "لماذا يهم",
+    "takeaway": "ما تستخلصه",
     "say": "قل هذا",
     "at": "الموضع",
     "on_screen": "النص على الشاشة",
@@ -704,7 +741,8 @@
     }
    },
    "quick": {
-    "line": "هذه قراءة أولى سريعة لهذا الفيديو الذي مدته {minutes} دقيقة: {frames} لقطة مأخوذة على امتداده، {speech}. يستغرق التحليل الكامل نحو {eta} دقيقة ويستخدم رصيد فيديو إضافيًا واحدًا؛ ردّ بـ\"تحليل كامل\" لبدئه.",
+    "basis": "هذه قراءة أولى سريعة لهذا الفيديو الذي مدته {minutes} دقيقة: {frames} لقطة مأخوذة على امتداده، {speech}.",
+    "offer": "يستغرق التحليل الكامل نحو {eta} دقيقة ويستخدم رصيد فيديو إضافيًا واحدًا؛ ردّ بـ\"تحليل كامل\" لبدئه.",
     "speech": {
      "captions": "والكلام من ترجمة المنصة النصية",
      "full": "والكلام مسموع بالكامل",
@@ -721,6 +759,9 @@
     "avoid": "इससे कैसे बचें",
     "fix": "इसे कैसे ठीक करें",
     "yours": "अपने वीडियो में क्या करें",
+    "works": "यह क्यों काम करता है",
+    "matters": "इसका असर",
+    "takeaway": "क्या सीखें",
     "say": "यह कहें",
     "at": "जगह",
     "on_screen": "स्क्रीन पर टेक्स्ट",
@@ -778,7 +819,8 @@
     }
    },
    "quick": {
-    "line": "यह इस {minutes} मिनट के वीडियो की एक त्वरित पहली झलक है: पूरे वीडियो से {frames} फ़्रेम लिए गए, {speech}। पूरा विश्लेषण लगभग {eta} मिनट लेता है और एक और वीडियो क्रेडिट इस्तेमाल करता है; शुरू करने के लिए \"पूरा विश्लेषण\" लिखकर जवाब दें।",
+    "basis": "यह इस {minutes} मिनट के वीडियो की एक त्वरित पहली झलक है: पूरे वीडियो से {frames} फ़्रेम लिए गए, {speech}।",
+    "offer": "पूरा विश्लेषण लगभग {eta} मिनट लेता है और एक और वीडियो क्रेडिट इस्तेमाल करता है; शुरू करने के लिए \"पूरा विश्लेषण\" लिखकर जवाब दें।",
     "speech": {
      "captions": "बोली गई बातें प्लेटफ़ॉर्म के कैप्शन से ली गईं",
      "full": "बोली गई बातें पूरी सुनी गईं",

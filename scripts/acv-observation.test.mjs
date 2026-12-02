@@ -1772,14 +1772,14 @@ const JUDGMENT = { observations: [{ observation_id: "obs-1", dimension: "first_f
   statement: "The burnt pan is in the first frame.", basis: "frame", evidence_refs: ["frame-0001"], confidence: "medium" }],
   evidence_completeness: { account_baseline: "unavailable" } };
 function creatorView({ long = false, decision = "borrow" } = {}) {
-  const card = (title) => ({ title, why_for_you: "First line\nSecond line\nThird line", action: "Keep the result first.",
+  const card = (title, action) => ({ title, why_for_you: "First line\nSecond line\nThird line", action,
     evidence_refs: ["observations.obs-1"] });
-  const second = card("What you would inherit");
+  const second = card("What you would inherit", "Keep the result first.");
   if (long) second.why_for_you = `${"x".repeat(479)}\nSecond line\nThird line`;
-  const third = { ...card("What to do in yours"), hooks: [{ purpose: "Open on the result", visual_direction: "The burnt pan, close up",
+  const third = { ...card("Your next video", "Film your own burnt pan."), hooks: [{ purpose: "Open on the result", visual_direction: "The burnt pan, close up",
     on_screen_text: "Why does this keep happening?" }] };
   return { decision, creator_view: { language: "en", headline: "The result comes first", summary: "The pan opens the video.",
-    cards: [card("What works"), second, third], next_actions: ["Film your own result shot."] } };
+    cards: [card("What works", "Show the result before the reason."), second, third], next_actions: ["Film your own result shot."] } };
 }
 
 test("finish_diagnosis --check lists every view violation and writes nothing; a failed finish leaves no report", async (t) => {
@@ -1789,7 +1789,11 @@ test("finish_diagnosis --check lists every view violation and writes nothing; a 
   assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
   await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(JUDGMENT));
   const contract = JSON.parse(python("build_creator_result.py", ["--print-view-contract", "--observations-from", "analysis/video_judgment.json"], run).out);
-  assert.deepEqual(Object.keys(contract.document.decision.allowed), ["borrow", "skip"]);
+  assert.deepEqual(Object.keys(contract.document.decision.allowed), ["borrow", "skip", "neutral"]);
+  assert.match(contract.document.decision.meaning, /otherwise choose neutral/);
+  assert.deepEqual(Object.keys(contract.document.length.allowed), ["standard", "detailed"]);
+  assert.equal(contract.display_column_limits["whole report"], 3600);
+  assert.equal(contract.detailed_display_column_limits["whole report"], 7200);
   assert.equal(contract.display_column_limits["cards[].why_for_you"], 480);
   assert.equal(contract.creator_view.cards.why_for_you.max_display_columns, 480);
   assert.match(contract.creator_view.cards.hooks.fields.time_range, /"4\.03–6\.13s"/);
@@ -1802,7 +1806,7 @@ test("finish_diagnosis --check lists every view violation and writes nothing; a 
   const verdict = JSON.parse(checked.out.slice(0, checked.out.lastIndexOf("}") + 1));
   assert.equal(verdict.status, "needs_correction");
   assert.ok(verdict.violations.some((line) => /why_for_you runs \d+ columns against a 480 limit/.test(line)), checked.out);
-  assert.ok(verdict.violations.some((line) => /details\.decision is 'recut'; for this video it is one of borrow, skip/.test(line)), checked.out);
+  assert.ok(verdict.violations.some((line) => /details\.decision is 'recut'; for this video it is one of borrow, skip, neutral/.test(line)), checked.out);
   assert.equal(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")), false);
   assert.equal(existsSync(path.join(run, "analysis/creator-task-result.json")), false);
   assert.ok(!(await readJson(path.join(run, "analysis/timing.json"))).stages.some((stage) => stage.stage === "validate"));
@@ -2961,7 +2965,7 @@ test("quick first read: the sample, the speech heard and the measured opening re
   assert.match(index, /- Speech: heard only for 0s–180s \(`transcript\.coverage`\); nothing said after that was heard\./);
   assert.match(index, /- Measurements \(cuts, silence, freezes, framing, brightness, loudness\): the first 60s only \(`media\.probed\.coverage`\), not the whole 1080\.2s\./);
   assert.match(index, /- Rule: frame any judgment about a stretch that was not sampled as not observed in this quick read\./);
-  assert.match(index, /The final step closes the report with one paragraph saying this was a quick first read/);
+  assert.match(index, /The final step puts one line saying this is a quick first read, and what it rests on, under the measurement line, and closes the report with the offer/);
   assert.doesNotMatch(index, /with this paragraph/);
   // The report's closing paragraph comes from the same facts.
   const quick = JSON.parse(spawnSync("python3", ["-I", "-B", "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); "
@@ -3003,8 +3007,12 @@ test("quick first read, diagnosis end to end: the finished report ends with the 
   const finished = python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run);
   assert.equal(finished.code, 0, finished.out);
   const report = await readFile(path.join(run, "report/VIDEO_DIAGNOSIS.md"), "utf8");
-  assert.equal(report.trimEnd().split("\n\n").at(-1), "This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard "
-    + "for the first 3 minutes only. A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it.");
+  const paragraphs = report.trimEnd().split("\n\n");
+  // What the quick read rests on sits right under the measurement line; only the offer closes the report.
+  assert.equal(paragraphs[3], "*This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard "
+    + "for the first 3 minutes only.*");
+  assert.match(paragraphs[2], /^\*TikTok video; 24 extracted frames/);
+  assert.equal(paragraphs.at(-1), "A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it.");
   const result = await readJson(path.join(run, "analysis/creator-task-result.json"));
   assert.deepEqual(result.details.quick_read, { duration_s: 1080.2, minutes: 18, frames: 24, speech: "partial", heard_minutes: 3, eta_minutes: 3 });
   assert.match(result.creator_view.data_note, /^TikTok video; 24 extracted frames; 1 cited frame refs; /);

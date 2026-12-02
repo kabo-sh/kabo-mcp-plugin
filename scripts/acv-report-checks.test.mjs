@@ -21,24 +21,35 @@ function probe(code) {
   return JSON.parse(result.stdout);
 }
 
-test("renderer: each card's action label is right and distinct for whose video it is, and a label the text already starts with is not repeated", () => {
+test("renderer: each card's action label follows the framing (own, learn, neutral), and a label the text already starts with is not repeated", () => {
   const out = probe(`
 from render_video_report import render
-def report(subject, actions, language="en"):
+def report(details, actions, language="en"):
     cards = [{"title": f"T{i}", "why_for_you": "a\\nb\\nc", "action": action} for i, action in enumerate(actions)]
-    return render({"creator_view": {"language": language, "headline": "H", "cards": cards}, "details": {"subject_state": subject}})
+    return render({"creator_view": {"language": language, "headline": "H", "cards": cards}, "details": details})
 print(json.dumps({
-  "own": report("own_published", ["one", "two", "three"]),
-  "borrowed": report("third_party", ["one", "How to avoid it: two", "**What to do in yours**: three"]),
-  "zh": report("unknown", ["one", "two", "three"], "zh-CN"),
+  "own": report({"subject_state": "own_published", "decision": "recut"}, ["one", "two", "three"]),
+  "borrowed": report({"subject_state": "third_party", "decision": "borrow"}, ["one", "How to avoid it: two", "**What to do in yours**: three"]),
+  "neutral": report({"subject_state": "unknown", "decision": "neutral"}, ["one", "Why it matters — two", "three"]),
+  "no decision": report({"subject_state": "third_party"}, ["one", "two", "three"]),
+  "zh": report({"subject_state": "unknown"}, ["one", "two", "three"], "zh-CN"),
+  "fr": report({"subject_state": "third_party", "decision": "borrow"}, ["un", "Comment l’éviter : deux", "trois"], "fr"),
 }))`);
-  const labels = (text) => [...text.matchAll(/\*\*([^*]+)\*\*(?:: |：)/g)].map((match) => match[1]);
+  const labels = (text) => [...text.matchAll(/\*\*([^*]+)\*\*(?: : |: |：)/g)].map((match) => match[1]);
   assert.deepEqual(labels(out.own), ["How to reuse it", "How to fix it", "What to change"]);
   assert.deepEqual(labels(out.borrowed), ["How to reuse it", "How to avoid it", "What to do in yours"]);
   assert.match(out.borrowed, /\*\*How to avoid it\*\*: two\n/);
   assert.match(out.borrowed, /\*\*What to do in yours\*\*: three\n/);
   assert.doesNotMatch(out.borrowed, /How to avoid it\*\*: How to avoid it/);
+  // With no stated wish to learn from or copy it, a video that is not the creator's gets a neutral reading.
+  assert.deepEqual(labels(out.neutral), ["Why it works", "Why it matters", "Takeaway"]);
+  assert.match(out.neutral, /\*\*Why it matters\*\*: two\n/);
+  assert.deepEqual(labels(out["no decision"]), ["Why it works", "Why it matters", "Takeaway"]);
+  assert.doesNotMatch(out.neutral + out["no decision"], /in yours|How to avoid/);
   assert.equal(new Set(labels(out.zh)).size, 3);
+  assert.deepEqual(labels(out.zh), ["为什么有效", "影响", "启示"]);
+  // A curly apostrophe is the same label: "Comment l’éviter : deux" under "**Comment l'éviter** :" printed it twice.
+  assert.match(out.fr, /\*\*Comment l'éviter\*\*\s:\sdeux\n/);
 });
 
 test("renderer: durations stay durations, positions become timecodes rounded to the tenth", () => {
@@ -273,7 +284,8 @@ for tag in ${JSON.stringify(tags)}:
                   {"source": {"acquisition": "public_url"}})["creator_view"]["data_note"]
     out[tag] = {"note": note, "image": image,
                 "own": render({"creator_view": v, "details": {"subject_state": "own_published"}}),
-                "theirs": render({"creator_view": v, "details": {"subject_state": "third_party"}}),
+                "theirs": render({"creator_view": v, "details": {"subject_state": "third_party", "decision": "borrow"}}),
+                "neutral": render({"creator_view": v, "details": {"subject_state": "unknown", "decision": "neutral"}}),
                 "matches": note_matches(note, evidence, analysis, v),
                 "older English line": note_matches(english, evidence, analysis, v),
                 "pre-1.0.32 English line": note_matches(english[:-1] + "; viewing unverified.", evidence, analysis, v),
@@ -288,9 +300,11 @@ print(json.dumps(out, ensure_ascii=False))`);
     const words = catalog[code].labels;
     assert.deepEqual(labels(got.own), [words.reuse, words.fix, words.shot, words.on_screen, words.say, words.action], code);
     assert.deepEqual(labels(got.theirs), [words.reuse, words.avoid, words.shot, words.on_screen, words.say, words.yours], code);
+    assert.deepEqual(labels(got.neutral), [words.works, words.matters, words.shot, words.on_screen, words.say, words.takeaway], code);
+    assert.equal(new Set([words.works, words.matters, words.takeaway, words.reuse, words.avoid, words.fix, words.yours, words.action]).size, 8, code);
     assert.ok(got.own.includes(`**${expected.action}**`), code);
     assert.ok(got.own.includes(`## ${expected.next}`), code);
-    assert.doesNotMatch(got.own + got.theirs, /What to change|How to reuse it|How to avoid it|Say this|On screen|## Next/, code);
+    assert.doesNotMatch(got.own + got.theirs + got.neutral, /What to change|How to reuse it|How to avoid it|Why it works|Takeaway|Say this|On screen|## Next/, code);
     // The data_note: same facts and numbers, in the creator's language, accepted by the measurement-basis check.
     assert.ok(got.note.startsWith(expected.source), `${code}: ${got.note}`);
     for (const figure of ["14", "2", "108"]) assert.ok(got.note.includes(figure), `${code}: ${figure} in ${got.note}`);
@@ -625,7 +639,9 @@ test("renderer: a card whose heading already is its action label does not repeat
 from render_video_report import render
 def report(subject, titles, language):
     cards = [{"title": title, "why_for_you": "a\\nb\\nc", "action": f"act {i}"} for i, title in enumerate(titles)]
-    return render({"creator_view": {"language": language, "headline": "H", "cards": cards}, "details": {"subject_state": subject}})
+    decision = "borrow" if subject == "third_party" else "keep"
+    return render({"creator_view": {"language": language, "headline": "H", "cards": cards},
+                   "details": {"subject_state": subject, "decision": decision}})
 print(json.dumps({
   "zh": report("third_party", ["它为什么能打动人", "照搬会继承的问题", "你的下一条怎么做"], "zh"),
   "en": report("own_published", ["What works", "What holds it back", "What to change:"], "en"),
@@ -731,10 +747,10 @@ print(json.dumps({
   assert.equal(out.badurl.url, null);
 });
 
-// A quick first read of a long video closes the report with one paragraph: what was seen and heard, then the offer of
-// a full analysis with its time and its one more video credit. Derived from the evidence, localized, after the song
-// line, untouched by the timecode rewrite, and accepted by the report gate.
-test("quick first read: one closing paragraph from the evidence, localized, after the song line, and the report gate accepts it", () => {
+// A quick first read of a long video says what it rests on in one line under the measurement line, where the creator
+// judges how far to trust the report, and closes with the offer of a full analysis, its time and its one more video
+// credit. Derived from the evidence, localized, untouched by the timecode rewrite, and accepted by the report gate.
+test("quick first read: the basis under the measurement line, the offer last after the song line, localized, and the report gate accepts it", () => {
   const out = probe(`
 from render_video_report import render
 from report_locale import quick_read, QUICK_LANGUAGES
@@ -749,6 +765,7 @@ quick = quick_read(evidence(partial))
 def report(language, song=None, quick=quick):
     details = {"subject_state": "unknown", **({"song": song} if song else {}), **({"quick_read": quick} if quick else {})}
     return render({"creator_view": {"language": language, "headline": "H", "summary": "S at 12.5s",
+                   "data_note": "Measured 24 frames.",
                    "cards": [{"title": "T", "why_for_you": "a", "action": "b"}]}, "details": details})
 song = {"title": "Night Changes", "artist": "One Direction", "url": "https://open.spotify.com/track/x"}
 print(json.dumps({
@@ -764,14 +781,85 @@ print(json.dumps({
   assert.deepEqual(out.quick, { duration_s: 1080.2, minutes: 18, frames: 24, speech: "partial", heard_minutes: 3, eta_minutes: 3 });
   assert.deepEqual([out.captions, out.full, out.none, out.not_quick], ["captions", "full", "none", null]);
   const zh = out.zh.trimEnd().split("\n\n");
+  assert.deepEqual(zh.slice(1, 4), ["S at 12.5s", "*Measured 24 frames.*", "*这是对这条 18 分钟视频的快速初看：全片抽看了 24 张画面，台词只听了前 3 分钟。*"]);
   assert.equal(zh.at(-2), "**视频里的歌**：[Night Changes – One Direction](https://open.spotify.com/track/x)");
-  assert.equal(zh.at(-1), "这是对这条 18 分钟视频的快速初看：全片抽看了 24 张画面，台词只听了前 3 分钟。完整分析大约需要 3 分钟，会再用一次视频额度；回复“深度分析”即可开始。");
-  assert.ok(out.en.trimEnd().endsWith("\n\nThis is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard for the first 3 minutes only. "
-    + "A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it."));
-  assert.match(out.fr.trimEnd().split("\n\n").at(-1), /^Ceci est une première lecture rapide de cette vidéo de 18 minutes/);
-  // A language the report does not localize gets the English paragraph, translated with the rest as the Skill says.
-  assert.match(out.sw.trimEnd().split("\n\n").at(-1), /^This is a quick first read/);
-  assert.doesNotMatch(out.plain, /quick first read/);
+  assert.equal(zh.at(-1), "完整分析大约需要 3 分钟，会再用一次视频额度；回复“深度分析”即可开始。");
+  const en = out.en.trimEnd().split("\n\n");
+  assert.equal(en[3], "*This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard for the first 3 minutes only.*");
+  assert.equal(en.at(-1), "A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it.");
+  assert.equal(out.en.match(/quick first read/g).length, 1);
+  assert.match(out.fr.trimEnd().split("\n\n")[3], /^\*Ceci est une première lecture rapide de cette vidéo de 18 minutes/);
+  assert.match(out.fr.trimEnd().split("\n\n").at(-1), /^Une analyse complète prend environ 3 minutes/);
+  // A language the report does not localize gets the English lines, translated with the rest as the Skill says.
+  assert.match(out.sw.trimEnd().split("\n\n")[3], /^\*This is a quick first read/);
+  assert.match(out.sw.trimEnd().split("\n\n").at(-1), /^A full analysis takes about/);
+  assert.doesNotMatch(out.plain, /quick first read|full analysis/);
+  // Kabo Web offers the full analysis as a button by finding the basis's opening words and the reply word in the
+  // report: both stay in every language.
+  for (const [code, marker, word] of [["zh-CN", "快速初看", "深度分析"], ["en", "quick first read", "full analysis"], ["fr", "première lecture rapide", "analyse complète"]])
+    assert.ok(out[code === "zh-CN" ? "zh" : code].includes(marker) && out[code === "zh-CN" ? "zh" : code].includes(word), code);
   assert.equal(out.languages.length, 12);
   assert.deepEqual(out.gate, out.languages.map(() => []));
+});
+
+// Real conversations: the same limit ("no view count or account baseline") stated in the summary, card 2 and the next
+// steps; a label written into the text in a variant the renderer missed ("Comment l’éviter : ..."); a card headed by
+// the report's own label; a headline repeated as a card heading; reports past 2,000 Chinese characters. Each is a view
+// correction, never a failed step.
+test("view check: a sentence said twice, a label in the text or as a heading, and the whole-report length need correction", () => {
+  const out = probe(`
+from validate_creator_shape import (repeated_statement_errors, label_leak_errors, length_errors, limits_for,
+                                    decisions_for, REPORT_LIMIT, DETAILED_REPORT_LIMIT)
+from finish_diagnosis import view_can_fix
+import validate_creator_report
+caveat = "公开数据没有播放量和账号基线，不能断言它高于常态"
+def view(**changes):
+    cards = [{"title": "真正有效的机制", "why_for_you": "首帧给结果\\n中段有现场感\\n后段有兑现", "action": "保留顺序",
+              "evidence_refs": ["observations.o1"]},
+             {"title": "限制在哪", "why_for_you": f"{caveat}。\\n文字没有新信息\\n依赖人物知名度", "action": "注意时效"},
+             {"title": "可以带走什么", "why_for_you": "结果先给\\n中段只留动作\\n实体证明后置", "action": "先给结果",
+              "hooks": [{"purpose": "开场", "visual_direction": "第一帧放结果"}]}]
+    base = {"language": "zh-CN", "headline": "结果先给，所以留得住", "summary": "它把夺冠结果放在第一帧。", "cards": cards,
+            "next_actions": ["先测试结果首屏"], "data_note": "Instagram 视频；抽取 47 帧。"}
+    base.update(changes)
+    return base
+clean = view()
+repeated = view(next_actions=[f"先测试结果首屏；{caveat}"])
+leaks = view(cards=[dict(clean["cards"][0], action="**怎么复用**：保留顺序"),
+                    dict(clean["cards"][1], title="Comment l\\u2019\\u00e9viter", why_for_you="How to avoid it — x\\ny\\nz"),
+                    dict(clean["cards"][2], title="结果先给，所以留得住")])
+long_view = view(summary="长" * 1700)
+found = {
+  "clean": repeated_statement_errors(clean) + label_leak_errors(clean) + length_errors(clean, *limits_for(None)),
+  "repeated": repeated_statement_errors(repeated),
+  "leaks": label_leak_errors(leaks),
+  "long": length_errors(long_view, *limits_for("standard")),
+  "long detailed": length_errors(long_view, *limits_for("detailed")),
+  "headline": length_errors(view(headline="H" * 101), *limits_for(None)),
+  "next": length_errors(view(next_actions=["n" * 161]), *limits_for(None)),
+}
+print(json.dumps({"found": found, "limits": [REPORT_LIMIT, DETAILED_REPORT_LIMIT],
+                  "fixable": view_can_fix([line for lines in found.values() for line in lines]),
+                  "unknown": sorted(decisions_for("unknown")), "own": sorted(decisions_for("own_unpublished")),
+                  "report": validate_creator_report.validate("**Comment l'\\u00e9viter** : Comment l\\u2019\\u00e9viter : x\\n**Shot**: Shotgun mic")},
+                 ensure_ascii=False))`);
+  assert.deepEqual(out.found.clean, []);
+  assert.equal(out.found.repeated.length, 1);
+  assert.match(out.found.repeated[0], /^creator_view\.next_actions\[0\] repeats what cards\[1\]\.why_for_you line 1 already says/);
+  const leaks = out.found.leaks.join("\n");
+  assert.match(leaks, /cards\[0\]\.action starts with the label '怎么复用'/);
+  assert.match(leaks, /cards\[1\]\.why_for_you line 1 starts with the label 'How to avoid it'/);
+  assert.match(leaks, /cards\[1\]\.title 'Comment l’éviter' is the report's own label "Comment l'éviter"/);
+  assert.match(leaks, /headline repeats cards\[2\]\.title/);
+  assert.deepEqual(out.limits, [3600, 7200]);
+  assert.ok(out.found.long.some((line) => /the report's own text runs \d+ columns against a 3600 limit/.test(line)), out.found.long.join("\n"));
+  assert.ok(out.found.long.some((line) => /summary runs 3400 columns against a 480 limit/.test(line)));
+  assert.ok(!out.found["long detailed"].some((line) => /report's own text/.test(line)), "the detailed version has twice the room");
+  assert.match(out.found.headline.join(""), /headline runs 101 columns against a 100 limit/);
+  assert.match(out.found.next.join(""), /next_actions\[0\] runs 161 columns against a 160 limit/);
+  assert.equal(out.fixable, true);
+  assert.deepEqual(out.unknown, ["borrow", "neutral", "skip"]);
+  assert.deepEqual(out.own, ["keep", "recut", "replace"]);
+  assert.equal(out.report.length, 1);
+  assert.match(out.report[0], /the label "Comment l'éviter" printed twice in a row/);
 });
