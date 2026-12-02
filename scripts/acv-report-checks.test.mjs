@@ -825,14 +825,18 @@ def view(**changes):
     return base
 clean = view()
 repeated = view(next_actions=[f"先测试结果首屏；{caveat}"])
-leaks = view(cards=[dict(clean["cards"][0], action="**怎么复用**：保留顺序"),
+leaks = view(cards=[dict(clean["cards"][0], action="**怎么复用**：保留顺序", title="What works"),
                     dict(clean["cards"][1], title="Comment l\\u2019\\u00e9viter", why_for_you="How to avoid it — x\\ny\\nz"),
                     dict(clean["cards"][2], title="结果先给，所以留得住")])
+own_labels = view(cards=[dict(clean["cards"][0], title="Was funktioniert"), dict(clean["cards"][1], title="Por qu\\u00e9 importa"),
+                         dict(clean["cards"][2], title="What to do in yours")])
 long_view = view(summary="长" * 1700)
 found = {
   "clean": repeated_statement_errors(clean) + label_leak_errors(clean) + length_errors(clean, *limits_for(None)),
   "repeated": repeated_statement_errors(repeated),
   "leaks": label_leak_errors(leaks),
+  "own labels": label_leak_errors(own_labels),
+  "wrong label": label_leak_errors(view(cards=[clean["cards"][0], clean["cards"][1], dict(clean["cards"][2], title="How to reuse it")])),
   "long": length_errors(long_view, *limits_for("standard")),
   "long detailed": length_errors(long_view, *limits_for("detailed")),
   "headline": length_errors(view(headline="H" * 101), *limits_for(None)),
@@ -847,10 +851,16 @@ print(json.dumps({"found": found, "limits": [REPORT_LIMIT, DETAILED_REPORT_LIMIT
   assert.equal(out.found.repeated.length, 1);
   assert.match(out.found.repeated[0], /^creator_view\.next_actions\[0\] repeats what cards\[1\]\.why_for_you line 1 already says/);
   const leaks = out.found.leaks.join("\n");
-  assert.match(leaks, /cards\[0\]\.action starts with the label '怎么复用'/);
+  // A label at the start of an action is the renderer's to strip, not a correction; a heading near a label is fair.
+  assert.doesNotMatch(leaks, /cards\[0\]/);
   assert.match(leaks, /cards\[1\]\.why_for_you line 1 starts with the label 'How to avoid it'/);
-  assert.match(leaks, /cards\[1\]\.title 'Comment l’éviter' is the report's own label "Comment l'éviter"/);
+  // Card 2's heading is card 2's own label in the learn framing: the renderer prints it once.
+  assert.doesNotMatch(leaks, /cards\[1\]\.title/);
   assert.match(leaks, /headline repeats cards\[2\]\.title/);
+  // A heading that is its own card's label (in any framing) prints once; card 3 headed with card 2's neutral label
+  // would answer the wrong question.
+  assert.deepEqual(out.found["own labels"], []);
+  assert.match(out.found["wrong label"].join(""), /cards\[2\]\.title 'How to reuse it' is the report's own label/);
   assert.deepEqual(out.limits, [3600, 7200]);
   assert.ok(out.found.long.some((line) => /the report's own text runs \d+ columns against a 3600 limit/.test(line)), out.found.long.join("\n"));
   assert.ok(out.found.long.some((line) => /summary runs 3400 columns against a 480 limit/.test(line)));

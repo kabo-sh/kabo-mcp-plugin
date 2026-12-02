@@ -43,7 +43,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from creator_measurement_basis import note_language, note_matches
 from report_locale import listen_note
-from render_video_report import ACTION_LABEL_KEYS, STRINGS, leading_label, similar_words
+from render_video_report import ACTION_LABEL_KEYS, ACTION_LABELS, STRINGS, leading_label, same_words
 
 
 # Strengths, then what holds it back, then what to do — the benchmarked three-card shape, three
@@ -306,8 +306,8 @@ LEAK_LABEL_KEYS = ACTION_LABEL_KEYS + ("why", "say", "on_screen", "shot")
 
 
 def label_leak_errors(view: dict) -> list[str]:
-    """Text that starts with a label the renderer adds, a heading that is only a label, and a headline that is a card's
-    heading. Each printed a label twice in a real report ("**Comment l'éviter** : Comment l’éviter : ...", a card
+    """A line that starts with a label the renderer adds, a heading that is another card's label, and a headline that
+    is a card's heading. Each printed a label twice in a real report ("**Comment l'éviter** : Comment l’éviter : ...", a card
     headed "What to do in yours" over "**What to do in yours**:") or the same heading twice in a row."""
     errors: list[str] = []
     labels = sorted({str(words[key]) for words in STRINGS.values() for key in LEAK_LABEL_KEYS if words.get(key)},
@@ -320,21 +320,24 @@ def label_leak_errors(view: dict) -> list[str]:
     cards = [card if isinstance(card, dict) else {} for card in view.get("cards") or []]
     headline = str(view.get("headline") or "")
     for index, card in enumerate(cards):
-        found = leading_label(str(card.get("action") or ""), labels)
-        if found:
-            errors.append(f"creator_view.cards[{index}].action starts with the label {found!r}, which the report "
-                          "already prints before it: start with the action itself")
+        # An action that starts with a label is not checked here: the renderer strips it (curly quotes and dashes
+        # included), and asking for a correction cost a pre-release run its report. A line has no label to strip.
         for line_index, line in enumerate(l for l in str(card.get("why_for_you") or "").splitlines() if l.strip()):
             found = leading_label(line.lstrip("-*\u2022 ").strip(), line_labels)
             if found:
                 errors.append(f"creator_view.cards[{index}].why_for_you line {line_index + 1} starts with the label "
                               f"{found!r}: start with the finding itself")
         title = str(card.get("title") or "")
-        match = next((label for label in action_labels if similar_words(title, label)), None)
-        if title.strip() and match:
+        # A heading that is exactly this card's own label is fine: the renderer then prints the label once. A heading
+        # that is another card's label reads as the wrong answer ("## How to avoid it" over the strengths). Near
+        # matches are not checked: "Was funktioniert" is a fair heading, not the label "Warum es funktioniert".
+        own = {str(words[ACTION_LABELS[frame][min(index, 2)]]) for words in STRINGS.values()
+               for frame in ACTION_LABELS if words.get(ACTION_LABELS[frame][min(index, 2)])}
+        match = next((label for label in action_labels if same_words(title, label)), None)
+        if title.strip() and match and not any(same_words(title, label) for label in own):
             errors.append(f"creator_view.cards[{index}].title {title!r} is the report's own label {match!r}: head the "
                           "card with what it answers in this video")
-        if title.strip() and similar_words(headline, title, 0.9):
+        if title.strip() and same_words(headline, title):
             errors.append(f"creator_view.headline repeats cards[{index}].title {title!r}: the headline answers the "
                           "question; each card heading says what that card answers")
     return errors
