@@ -41,7 +41,9 @@ These rules hold in every mode, whatever the method cards above say.
   creator asks for one, score each dimension they asked about (or the main ones: hook, pacing,
   clarity, visuals, sound, ending), each with the evidence and moment it rests on, and an overall
   score only with a one-line basis, since the stages of a video can rank two posts in opposite
-  orders. A dimension the evidence cannot see gets no score. Never promise or predict views, reach
+  orders. A score rates what the video shows and says, from its frames, speech and sound, never
+  from how it performed: views, likes, comments, engagement and follower counts are no basis for a
+  score. A dimension the evidence cannot see gets no score. Never promise or predict views, reach
   or virality, with or without a score.
 - **Answer language.** Write in the language of the creator's own messages in this conversation,
   never the video's language. A bare link carries none of their words: use their earlier messages,

@@ -73,8 +73,11 @@ transfers). Otherwise `neutral`. The view contract prints the values allowed for
 ["observations.<id>"]}], "overall": {"score": 6.5, "basis": "..."}}`. `scale` is 10 unless the
 creator named 5 or 100. Each item scores one dimension they asked about (or, for a general request,
 the main ones: hook, pacing, clarity, visuals, sound, ending), at most eight, with a one-sentence
-`basis` that names the moment it rests on and at least one observation reference; a dimension the
-evidence cannot see (sound never heard, retention never measured) gets no score. `overall` is
+`basis` that names the moment it rests on and at least one reference to an observation of the video
+itself (frames, speech, sound, on-screen or caption text). A score never stands on the post's
+numbers: views, likes, comments, engagement and follower counts may be reported, never scored from,
+and the check rejects a score that cites only observations of them. A dimension the evidence
+cannot see (sound never heard, retention never measured) gets no score. `overall` is
 optional and needs its one-line `basis`: the stages of a video can rank two posts in opposite
 orders, so a bare overall number hides more than it says. No score predicts or promises views,
 reach or virality. The renderer prints them as their own short section after the summary.

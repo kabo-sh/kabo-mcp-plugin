@@ -351,6 +351,17 @@ SCORE_ITEMS_MAX = 8
 SCORE_DIMENSION_COLUMNS = 40
 
 
+# What a score may stand on: what was seen, heard or read in the video and its post, never how it performed.
+WATCHED_BASES = {"frame", "transcript", "caption", "media_probe", "audio_probe", "image", "viewer_observation"}
+
+
+def watched(observation: dict) -> bool:
+    """An observation of the video itself: its basis is the picture, the words or the sound, and it is not a
+    statement about the post's numbers (`performance`)."""
+    observation = observation if isinstance(observation, dict) else {}
+    return observation.get("basis") in WATCHED_BASES and observation.get("dimension") != "performance"
+
+
 def score_errors(view: dict, observations: dict, limits: dict[str, int]) -> list[str]:
     """`creator_view.scores`: each scored dimension carries its score on the scale, a one-sentence basis and an
     observation it stands on; an overall score carries its own basis. Whether a score was asked for is the rule's to
@@ -388,10 +399,15 @@ def score_errors(view: dict, observations: dict, limits: dict[str, int]) -> list
         elif width(basis) > limits["score.basis"]:
             errors.append(f"{where}.basis runs {width(basis)} columns against a {limits['score.basis']} limit")
         refs = [ref for ref in item.get("evidence_refs") or [] if isinstance(ref, str)]
-        cited = [OBSERVATION_REF.match(ref) for ref in refs]
-        if not any(match and match.group(1) in observations for match in cited):
+        cited = [observations[match.group(1)] for match in map(OBSERVATION_REF.match, refs)
+                 if match and match.group(1) in observations]
+        if not cited:
             errors.append(f"{where} cites no observation of this analysis in evidence_refs: a score stands on what "
                           "was observed, or it is not given")
+        elif not any(watched(observation) for observation in cited):
+            errors.append(f"{where} cites only observations of the post's numbers (views, likes, comments, account "
+                          "metrics): a score rates what the video shows and says, so cite an observation of its "
+                          "frames, speech or sound, or give no score")
     overall = scores.get("overall")
     if overall is not None:
         overall = overall if isinstance(overall, dict) else {}

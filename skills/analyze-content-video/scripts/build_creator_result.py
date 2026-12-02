@@ -141,8 +141,9 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                                  "items": "1-8 objects {dimension, score, basis, evidence_refs}: each dimension they "
                                           "asked about (or hook, pacing, clarity, visuals, sound, ending), a score "
                                           "from 0 to scale, a one-sentence basis naming the moment, and at least one "
-                                          "canonical observations.<id> reference; no score for what the evidence "
-                                          "cannot see",
+                                          "canonical observations.<id> reference to an observation of the video itself "
+                                          "(frames, speech, sound, on-screen or caption text), never only to the "
+                                          "post's numbers; no score for what the evidence cannot see",
                                  "overall": "optional {score, basis}: one line saying what it weighs"},
                        "never": "a prediction or promise of views, reach or virality"},
             "next_actions": {"type": "array of non-empty strings", "min_items": NEXT_ACTIONS_MIN,

@@ -876,7 +876,7 @@ print(json.dumps({"found": found, "limits": [REPORT_LIMIT, DETAILED_REPORT_LIMIT
 
 // Scores are allowed when the creator asks for one: each scored dimension with its basis and an observation, an
 // overall score only with its basis, rendered as one short section after the summary. No request, no section.
-test("scores: rendered after the summary when present, localized, and each needs a basis and an observation", () => {
+test("scores: rendered after the summary when present, localized, and each needs a basis and an observation of the video itself", () => {
   const out = probe(`
 from render_video_report import render
 from validate_creator_shape import score_errors, limits_for
@@ -892,9 +892,12 @@ def view(language, scores=scores):
         v["scores"] = scores
     return render({"creator_view": v, "details": {"subject_state": "unknown", "decision": "neutral"}})
 bad = {"scale": 7, "items": [{"dimension": "Hook", "score": 12}], "overall": {"score": 6}}
+seen = {"o1": {"basis": "frame", "dimension": "visual_hook"}, "m1": {"basis": "public_metric", "dimension": "performance"}}
+metrics_only = {"items": [{"dimension": "Hook", "score": 8, "basis": "It has 2 million views.", "evidence_refs": ["observations.m1"]}]}
 print(json.dumps({"en": view("en"), "zh": view("zh-CN"), "de": view("de"), "none": view("en", None),
-                  "ok": score_errors({"scores": scores}, {"o1": {}}, limits_for(None)[0]),
-                  "bad": score_errors({"scores": bad}, {"o1": {}}, limits_for(None)[0]),
+                  "ok": score_errors({"scores": scores}, seen, limits_for(None)[0]),
+                  "bad": score_errors({"scores": bad}, seen, limits_for(None)[0]),
+                  "metrics": score_errors({"scores": metrics_only}, seen, limits_for(None)[0]),
                   "absent": score_errors({}, {}, limits_for(None)[0])}, ensure_ascii=False))`);
   const en = out.en.split("\n\n");
   assert.deepEqual(en.slice(1, 5), ["S", "*N*", "## Scores", "- **Hook** 7/10: The result is on screen at 0.5s.\n"
@@ -908,6 +911,9 @@ print(json.dumps({"en": view("en"), "zh": view("zh-CN"), "de": view("de"), "none
   const bad = out.bad.join("\n");
   for (const expected of [/scale is 7/, /items\[0\]\.score is a number from 0 to 10/, /items\[0\] has no basis/,
     /items\[0\] cites no observation/, /overall has no basis/]) assert.match(bad, expected);
+  // A score rates what the video shows and says, never its views or likes.
+  assert.equal(out.metrics.length, 1);
+  assert.match(out.metrics[0], /cites only observations of the post's numbers/);
 });
 
 // A pre-release report called a clip the creator uploaded in Kabo (kabo-file:<id>) a "YouTube video": the request
