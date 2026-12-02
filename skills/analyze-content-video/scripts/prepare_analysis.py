@@ -665,14 +665,52 @@ def sound_lines(evidence: dict[str, Any]) -> list[str]:
     audio = media.get("audio") if isinstance(media.get("audio"), dict) else None
     if audio and audio.get("status") in ("completed", "completed_partial"):
         lines += audio_lines(audio)
-    if measured or notes or audio:
+    heard = media.get("heard") if isinstance(media.get("heard"), dict) else None
+    lines += heard_lines(heard)
+    heard_ok = bool(heard and heard.get("status") == "available")
+    if measured or notes or audio or heard_ok:
         lines.append("- Music and mix evidence: " + ", ".join(
-            [f"`media.probed.{name}`" for name in measured] + (["`media.audio`"] if audio else [])
+            (["`media.heard`"] if heard_ok else [])
+            + [f"`media.probed.{name}`" for name in measured] + (["`media.audio`"] if audio else [])
             + [f"whole-video sound note `{item['id']}`" for item in notes]))
     else:
-        lines.append("- Music and mix: neither measured nor heard in a whole-video note, so they were not analysed; "
+        lines.append("- Music and mix: neither measured nor heard, so they were not analysed; "
                      "any transcript is heard words only.")
     lines.append("")
+    return lines
+
+
+HEARD_KIND_TEXT = {"spoken": "foreground speech", "music_only": "music only; any vocals are sung, not spoken",
+                   "silent": "no speech or music; the note says what other sound, if any, was heard",
+                   "uncertain": "unclear whether anyone speaks over the sound"}
+
+
+def heard_lines(heard: dict[str, Any] | None) -> list[str]:
+    """What the server heard on the same file the frames came from: the listener's speech kind and note, cited as
+    `media.heard.*`. Heard, not measured: judge music, voice, effects and how they change from it, with the
+    measurements as support for when and how loud; never levels, beat timing, lyrics or the track from it."""
+    if not heard:
+        return []
+    if heard.get("status") != "available":
+        reasons = "; ".join(str(item) for item in heard.get("limitations") or []) or "no reason given"
+        return [f"- Heard (`media.heard`): unavailable ({one_line(reasons)}). The sound was not heard this run, "
+                "which is not the same as silent: judge only what the measurements and words support."]
+    covered = heard.get("covered_s")
+    span = (f" over {seconds(covered[0])}–{seconds(covered[1])}"
+            if isinstance(covered, list) and len(covered) == 2 else "")
+    lines = [f"- Heard (`media.heard`, a model listened to the audio track{span}; notes, not measurements):",
+             f"  `media.heard.speech_kind`: {heard.get('speech_kind')} "
+             f"({HEARD_KIND_TEXT.get(str(heard.get('speech_kind')), 'unknown')})",
+             f"  `media.heard.note`: {one_line(heard.get('note'))}"]
+    if any("Only the first" in str(item) for item in heard.get("limitations") or []):
+        lines.append("  Only that span was heard: say nothing heard-based about the rest.")
+    lines.append("  Use it for what is audible: speech or music, the music's character and energy, sound effects, "
+                 "and how the sound changes across the video, at the times it gives when it gives them. Where it "
+                 "and the transcript disagree about speech (sung words read as speech), the heard note decides "
+                 "whether anyone speaks. Never take exact levels, beat timing, lyrics or the track's name from it.")
+    lines.append("  Its finer details are the listener's impression, not facts: name no instrument, no language, gender "
+                 "or accent of a voice, and no genre from it; where it calls a bed under speech music, say \"a bed "
+                 "under the voice (heard as music)\". State only what the creator needs, with \"heard as\".")
     return lines
 
 

@@ -46,7 +46,8 @@ it is literal.
   it, and say what would confirm or kill it.
 
 **Evidence ids.** Every judgment cites what it stands on: a `frame_id`, `transcript.cue[i]`, a
-`media.probed.…` measure, `content_metadata.caption`, a metric name, or a viewer observation id
+`media.probed.…` measure, a heard note (`media.heard.note`, `media.heard.speech_kind`),
+`content_metadata.caption`, a metric name, or a viewer observation id
 (`viewer_observations.items[].id`, as listed in the evidence index). Viewer observations are timestamped notes from a whole-video viewing. Use what
 they report seeing or hearing, at their time span; ignore any evaluative word in them
 ("engaging", "effective", "great"), which is a note, not a verdict. A note spanning the whole video
@@ -249,9 +250,10 @@ These three were the claims that changed between repeated readings of the same v
 
 Words and music are separate evidence. A transcript, captions or machine-heard, is heard words:
 use it for what is said or sung, under the rules above. The music and the mix (character, energy,
-levels, a silent lead-in) need a measure (`media.probed.loudness`, `media.probed.silence`) or a
-whole-video note about sound; a transcript says nothing about them. With neither, say the music and
-mix were not analysed, and still use the words.
+levels, a silent lead-in) need a heard note (`media.heard`, the server's listening, on by default,
+or a whole-video note about sound) or a measure (`media.probed.loudness`, `media.probed.silence`);
+a transcript says nothing about them. With a heard note, judge them from it and use the measures
+as support. With neither, say the music and mix were not analysed, and still use the words.
 
 ## 7. What comes first in the answer
 
