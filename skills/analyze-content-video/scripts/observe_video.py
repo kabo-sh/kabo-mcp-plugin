@@ -88,8 +88,9 @@ analysis, run only after the creator accepted the offer: no threshold, and a run
 date (`collect_media.deep_run_key`), so a deep run begun again, in this run or a new one, replays the jobs already
 queued. When a deep run's keyframes are still running and the full pass (`observation_order.deep_fetch_s`) cannot
 arrive inside the observation deadline, it stops waiting instead of cutting the frames short: it prints status
-`deep_pending`, one `deep_analysis_pending: {...}` line (the running jobs' ids, the link and the creator's question)
-that a host may use to deliver the result by itself, and what to tell the creator. The same command run again
+`deep_pending`, one `deep_analysis_pending: {...}` line (the running jobs' ids, the link, the creator's question and,
+for a run begun with begin_analysis.py, the `begin` arguments that begin the same request again in a new run) that a
+host may use to deliver the result by itself, and what to tell the creator. The same command run again
 (`--depth deep` without `--placed`) hands the same media call over once more and waits on.
 """
 from __future__ import annotations
@@ -1183,6 +1184,19 @@ def deep_remaining_s(current: dict[str, Any], media_waiting: bool) -> float | No
     return None
 
 
+def begun_with() -> list[str] | None:
+    """The arguments begin_analysis.py kept for this deep run (`analysis/begin.json`, without `--workspace`): what a
+    host runs, `--workspace` added, to begin the same request again once the jobs are done. None when there are none."""
+    file = static_host.run_dir() / "analysis" / "begin.json"
+    try:
+        value = json.loads(file.read_text(encoding="utf-8")).get("args") if file.is_file() else None
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(value, list) or not value or not all(isinstance(item, str) for item in value):
+        return None
+    return value
+
+
 def deep_pending(current: dict[str, Any], remaining_s: float) -> int:
     """Stop waiting on a deep run's frames: say how long they still need, name the running jobs for a host that
     delivers the result by itself, and how to continue. Nothing is built and no report is written in this turn."""
@@ -1196,13 +1210,16 @@ def deep_pending(current: dict[str, Any], remaining_s: float) -> int:
     save_state(current)
     question_file = static_host.run_dir() / QUESTION
     question = question_file.read_text(encoding="utf-8") if question_file.is_file() else ""
+    line: dict[str, Any] = {"jobs": jobs, "url": current["url"], "question": question}
+    begin_args = begun_with()
+    if begin_args is not None:
+        line["begin"] = begin_args
     say(json.dumps({"status": "deep_pending", "source": current["source"],
                     "pending": [f"{str(job.get('group') or '').rsplit('/', 1)[-1]}={job['job_id']}" for job in running],
                     "duration_s": duration, "minutes_left": minutes}, ensure_ascii=False))
     if jobs and str(current["url"]).startswith(("https://", "http://")):
         # One whole line a host may act on: it watches these jobs and asks for the analysis once they are done.
-        say("deep_analysis_pending: " + json.dumps({"jobs": jobs, "url": current["url"], "question": question},
-                                                   ensure_ascii=False, separators=(",", ":")))
+        say("deep_analysis_pending: " + json.dumps(line, ensure_ascii=False, separators=(",", ":")))
     length = f"this {round(duration / 60)}-minute video" if duration else "this video"
     again = (f"cd {collect_media.quote(str(static_host.run_dir()))} && python3 "
              + " ".join(collect_media.quote(part) for part in [str(SCRIPTS / "observe_video.py"), "--url",
