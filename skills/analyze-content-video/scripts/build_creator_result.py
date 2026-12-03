@@ -58,8 +58,9 @@ def record(value: Any) -> dict[str, Any]:
 def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[str, Any]:
     """Describe the author input using the same constraints as the delivery gate."""
     from validate_creator_shape import (
-        CARD_REQUIRED, CARD_COUNT, CARD_ROLES, LINES_PER_CARD, FIELD_LIMITS,
-        CHANGE_CARD, CHANGE_HOOK_MIN, CHANGE_HOOK_MAX, OBSERVATION_REF, DECISIONS, decisions_for,
+        CARD_REQUIRED, CARD_COUNT, CARD_ROLES, LINES_PER_CARD, FIELD_LIMITS, REPORT_LIMIT,
+        DETAILED_FIELD_LIMITS, DETAILED_REPORT_LIMIT, CHANGE_CARD, CHANGE_HOOK_MIN, CHANGE_HOOK_MAX,
+        OBSERVATION_REF, DECISIONS, OWN_STATES, decisions_for,
     )
     observations = analysis.get("observations")
     if not isinstance(observations, list) or not observations:
@@ -78,16 +79,30 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
     subject = analysis.get("subject_state") or subject
     allowed = decisions_for(subject) if subject else {key: value for group in DECISIONS.values()
                                                       for key, value in group.items()}
-    columns = {"summary": FIELD_LIMITS["summary"], "cards[].why_for_you": FIELD_LIMITS["card.why_for_you"],
-               "cards[].action": FIELD_LIMITS["card.action"], "cards[].hooks[].purpose": FIELD_LIMITS["hook.purpose"],
-               "cards[].hooks[].visual_direction": FIELD_LIMITS["hook.visual_direction"]}
+    def columns(limits: dict[str, int], whole: int) -> dict[str, int]:
+        return {"headline": limits["headline"], "summary": limits["summary"],
+                "cards[].why_for_you": limits["card.why_for_you"], "cards[].action": limits["card.action"],
+                "cards[].hooks[].purpose": limits["hook.purpose"],
+                "cards[].hooks[].visual_direction": limits["hook.visual_direction"],
+                "next_actions[]": limits["next_action"], "scores basis": limits["score.basis"],
+                "whole report": whole}
+    own = subject in OWN_STATES
+    framing = ("The creator's own video: diagnose it and say what to change." if own else
+               "Not the creator's own video. Choose borrow or skip only when the creator's own words say they want to "
+               "learn from it, copy it or make one like it; otherwise choose neutral (a bare link, \"analyze this\", "
+               "\"why did this go viral\" state no such wish). The choice sets the report's framing and its labels.")
     return {
         "title": "Creator view author contract (not a complete JSON Schema)",
         "document": {
             "decision": {"type": "string", "required": True,
                          "allowed": allowed,
-                         "meaning": "The one editing decision the report stands on, for this ownership state "
-                                    f"({subject or 'see allowed'}); cards 2 and 3 carry the detail."},
+                         "meaning": "The one decision the report stands on, for this ownership state "
+                                    f"({subject or 'see allowed'}); cards 2 and 3 carry the detail. {framing}"},
+            "length": {"type": "string", "required": False, "allowed": {
+                "standard": "The default: the whole report within the standard limits below.",
+                "detailed": "Only when the creator's own words ask for a detailed, complete or in-depth version: the "
+                            "same shape with detailed_display_column_limits in place of every standard limit, the "
+                            "inline ones included. Never after a quick first read of a long video."}},
             "creator_view": "object described below"},
         "creator_view": {
             "required": [key for key in VIEW_REQUIRED if key != "data_note"],
@@ -102,8 +117,13 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                 "strings": [key for key in CARD_REQUIRED if key != "evidence_refs"],
                 "why_for_you": {"type": "string", "nonempty_lines": LINES_PER_CARD,
                                 "max_display_columns": FIELD_LIMITS["card.why_for_you"],
+                                "limits_note": "Inline limits here are the standard ones; a detailed view uses "
+                                               "detailed_display_column_limits.",
                                 "pairing": "The same line index pairs strength, supported weakness, and next change."},
-                "action": {"type": "string", "max_display_columns": FIELD_LIMITS["card.action"]},
+                "action": {"type": "string", "max_display_columns": FIELD_LIMITS["card.action"],
+                           "label": "The report prints its own label before each action, and a heading over each "
+                                    "card is yours: start no action or line with a label, and never use one as a "
+                                    "heading."},
                 "evidence_refs": {"type": "array of strings", "at_least_one_from":
                                   [f"observations.{identifier}" for identifier in identifiers],
                                   "format": "Use these canonical references verbatim, not bare observation IDs."},
@@ -115,10 +135,25 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                                      "spoken_line": "optional string", "on_screen_text": "optional string: the exact words to put on screen",
                                      "time_range": "optional moment in this video, in seconds as the evidence records them: a span \"4.03–6.13s\" (start, en dash, end, then s) or one moment \"5.03s\". The report prints it as m:ss. Name what is there in on_screen_text or visual_direction; never give one for a still image or for a new opening that is not in this cut."}},
             },
+            "scores": {"required": False,
+                       "when": "Only when the creator asked for a score, rating or grade; otherwise leave it out.",
+                       "shape": {"scale": "10, or 5 or 100 when the creator named that scale",
+                                 "items": "1-8 objects {dimension, score, basis, evidence_refs}: each dimension they "
+                                          "asked about (or hook, pacing, clarity, visuals, sound, ending), a score "
+                                          "from 0 to scale, a one-sentence basis naming the moment, and at least one "
+                                          "canonical observations.<id> reference to an observation of the video itself "
+                                          "(frames, speech, sound, on-screen or caption text), never only to the "
+                                          "post's numbers; no score for what the evidence cannot see",
+                                 "overall": "optional {score, basis}: one line saying what it weighs"},
+                       "never": "a prediction or promise of views, reach or virality"},
             "next_actions": {"type": "array of non-empty strings", "min_items": NEXT_ACTIONS_MIN,
-                             "max_items": NEXT_ACTIONS_MAX},
+                             "max_items": NEXT_ACTIONS_MAX, "max_display_columns_each": FIELD_LIMITS["next_action"]},
         },
-        "display_column_limits": columns,
+        "display_column_limits": columns(FIELD_LIMITS, REPORT_LIMIT),
+        "detailed_display_column_limits": columns(DETAILED_FIELD_LIMITS, DETAILED_REPORT_LIMIT),
+        "whole_report": "The whole report counts every string the view carries but data_note and listen_note; the "
+                        "standard limit is about 1,800 Chinese characters. State each point and each limit once in "
+                        "the whole report: the check rejects a sentence said twice.",
         "width_rule": "Count each full-width or wide Unicode character as two display columns, all others as one; count the complete field including line breaks. Stay well under each limit: one column over fails the report.",
         "check": "After writing analysis/creator_view.json, run finish_diagnosis.py --check: it prints every violation with its field and limit and exits 3 on needs_correction, 0 on ready. Correct the view once, check once more, then run the final step.",
         "scope": "Judgment or completed analysis supplies observation IDs only. Read references/diagnosis-report.md whole for evidence-grounded content, localization and hooks.",
@@ -299,6 +334,7 @@ def build(view_document: dict[str, Any], analysis: dict[str, Any], evidence: dic
     # presents a reading of public counters alone as a complete one.
     whole = all(completeness.get(key) == "available" for key in ("media", "transcript", "frames", "owner_metrics"))
     decision = view_document.get("decision") or record(view_document.get("details")).get("decision")
+    length = view_document.get("length") or record(view_document.get("details")).get("length") or "standard"
     return {
         "schema_version": SCHEMA_VERSION,
         "result_id": f"ctr-{run_id}",
@@ -309,8 +345,10 @@ def build(view_document: dict[str, Any], analysis: dict[str, Any], evidence: dic
             "platform": ref.get("platform"),
             "content_id": ref.get("content_id"),
             "decision": decision,
-            # The renderer picks card 2's action label from it (someone else's video: how to avoid it).
+            # With the decision, the renderer picks the report's framing and its action labels from it.
             "subject_state": analysis.get("subject_state"),
+            # Standard, or detailed when the creator asked for detail: the shape gate's limits follow it.
+            "length": length,
             **({"song": song} if (song := matched_song(evidence)) else {}),
             # A quick first read of a long video: the renderer closes the report with what was seen and the offer.
             **({"quick_read": quick} if (quick := quick_read(evidence)) else {}),

@@ -122,7 +122,7 @@ def listen_note(evidence: Any, language: str) -> str | None:
 # What a quick first read heard, by the transcript it kept: the platform's captions (whole), speech recognition over
 # the whole video, over its opening only, or nothing.
 QUICK_SPEECH = ("captions", "full", "partial", "none")
-# Every language the closing paragraph is written in.
+# Every language the quick read's basis line and closing offer are written in.
 QUICK_LANGUAGES = tuple(code for code, entry in _CATALOG.items() if "quick" in entry)
 
 
@@ -153,13 +153,39 @@ def quick_read(evidence: Any) -> dict | None:
             "speech": speech, "heard_minutes": heard, "eta_minutes": observation_order.offer_minutes(duration)}
 
 
-def quick_paragraph(quick: Any, language: str) -> str:
-    """The closing paragraph of a quick first read in a language from references/report-locales.json (English for
-    any other): what was seen and heard, then the offer of a full analysis with its time and its one more credit."""
+def _quick_words(quick: Any, language: str) -> tuple[dict, dict] | None:
     quick = record(quick)
     if quick.get("speech") not in QUICK_SPEECH or not quick.get("minutes"):
+        return None
+    return quick, record(record(_CATALOG.get(language)).get("quick")) or _CATALOG["en"]["quick"]
+
+
+def quick_basis(quick: Any, language: str) -> str:
+    """What a quick first read of a long video rests on, in a language from references/report-locales.json (English
+    for any other): its length, the frames sampled and the speech heard. One line under the measurement line."""
+    found = _quick_words(quick, language)
+    if not found:
         return ""
-    words = record(record(_CATALOG.get(language)).get("quick")) or _CATALOG["en"]["quick"]
+    quick, words = found
     speech = words["speech"][quick["speech"]].replace("{heard}", str(quick.get("heard_minutes") or ""))
-    return (words["line"].replace("{minutes}", str(quick["minutes"])).replace("{frames}", str(quick.get("frames")))
-            .replace("{speech}", speech).replace("{eta}", str(quick.get("eta_minutes"))))
+    return (words["basis"].replace("{minutes}", str(quick["minutes"])).replace("{frames}", str(quick.get("frames")))
+            .replace("{speech}", speech))
+
+
+def quick_offer(quick: Any, language: str) -> str:
+    """The closing line of a quick first read: the offer of a full analysis with its time and its one more credit."""
+    found = _quick_words(quick, language)
+    if not found:
+        return ""
+    quick, words = found
+    return words["offer"].replace("{eta}", str(quick.get("eta_minutes")))
+
+
+def quick_paragraph(quick: Any, language: str) -> str:
+    """The basis and the offer as one paragraph, for an answer the model writes itself (a content read, a craft
+    teardown), which has no measurement line to sit under."""
+    basis, offer = quick_basis(quick, language), quick_offer(quick, language)
+    if not basis or not offer:
+        return ""
+    joiner = "" if basis[-1] in "\u3002\uff01\uff1f" else " "  # a full-width stop takes no space
+    return basis + joiner + offer

@@ -998,6 +998,40 @@ def local_audio_block(audio: Any) -> dict[str, Any] | None:
     return block
 
 
+HEARD_SPEECH_KINDS = ("spoken", "music_only", "silent", "uncertain")
+HEARD_NOTE_MAX_CHARS = 1500
+
+
+def heard_block(frames: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What the server heard when the keyframes job also listened to the audio track (`data.heard`), or None.
+
+    Notes from a model that listened, not measurements: `speech_kind` (spoken, music_only, silent, uncertain) and a
+    short `note` on speech, music, effects and how they change, over `covered_s`. A listening that did not happen
+    keeps its reason, so the brief says the sound was unheard rather than absent."""
+    if not usable(frames):
+        return None
+    heard = as_record(as_record(frames.get("data")).get("heard"))
+    if not heard:
+        return None
+    limitations = [str(item.get("message")) for item in heard.get("limitations") or []
+                   if isinstance(item, dict) and isinstance(item.get("message"), str)]
+    note = heard.get("note")
+    kind = heard.get("speech_kind")
+    covered = heard.get("covered_s")
+    available = (heard.get("status") == "completed" and kind in HEARD_SPEECH_KINDS
+                 and isinstance(note, str) and note.strip())
+    return {
+        "status": "available" if available else "unavailable",
+        "origin": "model_listening",
+        "speech_kind": kind if available else None,
+        "note": note.strip()[:HEARD_NOTE_MAX_CHARS] if available else None,
+        "has_audio": heard.get("has_audio") if isinstance(heard.get("has_audio"), bool) else None,
+        "covered_s": (covered if isinstance(covered, list) and len(covered) == 2
+                      and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in covered) else None),
+        "limitations": limitations,
+    }
+
+
 def media_block(frames: dict[str, Any] | None, metadata: dict[str, Any] | None,
                 local: dict[str, Any] | None = None,
                 measurements: dict[str, Any] | None = None,
@@ -1090,6 +1124,12 @@ def media_block(frames: dict[str, Any] | None, metadata: dict[str, Any] | None,
             value = framing.get(field)
             if isinstance(value, int) and value > 0:
                 block[field] = value
+    heard = heard_block(frames)
+    if heard:
+        block["heard"] = heard
+        # The listening probed the same downloaded file: a missing audio stream is a fact about this copy.
+        if isinstance(heard.get("has_audio"), bool):
+            block["has_audio"] = heard["has_audio"]
     if usable(metadata):
         block["declared"] = {"width": None, "height": None, "duration_s": declared}
         # One second is the precision the platforms declare durations at.

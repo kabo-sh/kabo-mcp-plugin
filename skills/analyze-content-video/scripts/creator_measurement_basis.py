@@ -33,7 +33,12 @@ def measurement_basis(evidence: dict, analysis: dict, view: dict) -> dict:
              or any(record(step).get("step") == "local_extraction" for step in evidence.get("acquisition") or []))
     if not local and platform is None:
         raise ValueError("cannot derive data_note: the video source is not known")
-    facts: dict = {"source": "Local video file" if local else platform}
+    # A video the creator attached in Kabo (kabo-file:<id>) is a file they uploaded, not a post on the platform the
+    # request names for it: a pre-release report called an uploaded clip a "YouTube video".
+    uploaded = str(record(evidence.get("content_ref")).get("permalink") or "").startswith("kabo-file:")
+    facts: dict = {"source": "Local video file" if local else UPLOADED if uploaded else platform}
+    if uploaded and not local:
+        facts["platform_source"] = platform
     frames = record(evidence.get("frames"))
     frame_ids = set()
     status = frames.get("status")
@@ -148,13 +153,14 @@ def measurement_basis(evidence: dict, analysis: dict, view: dict) -> dict:
 # for character, and the validator compares it character by character per view language.
 # Platforms with a common Chinese name are written by that name; the rest use their label (the YouTube,
 # Instagram and TikTok wordings are unchanged).
+UPLOADED = "Uploaded video"
 ZH_PLATFORM_NAMES = {"douyin": "抖音", "xiaohongshu": "小红书", "kuaishou": "快手", "bilibili": "哔哩哔哩"}
 ZH_WORDS = {
     "source": {**{f"{public_video_sources.label(platform)} video":
                   (f"{ZH_PLATFORM_NAMES[platform]}视频" if platform in ZH_PLATFORM_NAMES
                    else f"{public_video_sources.label(platform)} 视频")
                   for platform in public_video_sources.platform_ids()},
-               "Local video file": "本地视频文件"},
+               "Local video file": "本地视频文件", "Uploaded video": "上传的视频"},
     "frames": {"descriptions": "画面来自文字描述，未直接查看像素", "unavailable": "画面帧不可用",
                "not_attempted": "未抽帧", "timed_out": "画面帧未能及时取回"},
     "transcript": {"platform captions": "平台字幕", "external transcript": "外部转写稿",
@@ -242,7 +248,10 @@ def _localized_note(facts: dict, words: dict) -> str:
         if "requested_frames" in facts:
             frames += words["frames_requested"].format(m=facts["requested_frames"])
     platform = source_platform(facts["source"])
-    source = words["source_platform"].format(platform=platform) if platform else words["source_local"]
+    if facts["source"] == UPLOADED:
+        source = words["source_upload"]
+    else:
+        source = words["source_platform"].format(platform=platform) if platform else words["source_local"]
     parts = [source, frames, words["cited"].format(n=facts["cited_frame_refs"])]
     transcript = words["transcript"][facts["transcript"]]
     if "caption_cues" in facts:
@@ -282,4 +291,13 @@ def note_matches(note, evidence: dict, analysis: dict, view: dict) -> bool:
             pass
     before_1_0_32 = older | (current if language in ("zh", "en") else set())
     legacy = {line[:-1] + ("；画面查看未核实。" if line.endswith("。") else "; viewing unverified.") for line in before_1_0_32}
+    if "platform_source" in facts:
+        # Results from before uploads were named as such called them a post on the request's platform.
+        before = dict(facts, source=facts["platform_source"])
+        before.pop("platform_source")
+        for code in {language, "en"}:
+            try:
+                legacy.add(measurement_note(before, code))
+            except ValueError:
+                pass
     return note in current | older | legacy
