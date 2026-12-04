@@ -92,6 +92,10 @@ PLAYS_NOTE = "A play count, which is neither reach nor an owner view figure."
 # A digitally silent sample reads as an extreme negative rather than as an absent one. The floor is
 # what separates "the track has not started" from "the track is quiet here".
 SILENT_LUFS = -100.0
+# A momentary-loudness sample is the energy of the 400 ms ending at its time. Before a full window has
+# passed, ffmpeg's ebur128 meter prints its silence sentinel (-120.7) whatever the track holds, so the
+# samples at 0.1, 0.2 and 0.3 s are the meter warming up, not a silent opening.
+MOMENTARY_WINDOW_S = 0.4
 # A hashtag runs to the next space or hash. Kept in the order the creator wrote them.
 HASHTAG = re.compile(r"#([^\s#]+)")
 # Copied verbatim from the measurement response, less any key it may grow later: the evidence
@@ -800,9 +804,12 @@ def loudness_summary(loudness: dict[str, Any]) -> dict[str, Any] | None:
         at, value = record.get("t_seconds"), record.get("momentary_lufs")
         if isinstance(at, (int, float)) and isinstance(value, (int, float)):
             points.append((float(at), float(value)))
+    points.sort()
+    # Half a step of slack, because a printed time may sit a hair under 0.4 s (0.3999 rather than 0.4).
+    full_window = MOMENTARY_WINDOW_S - 0.05
+    points = [(at, value) for at, value in points if at >= full_window or value > SILENT_LUFS]
     if not points:
         return None
-    points.sort()
     values = [value for _, value in points]
     audible = [(at, value) for at, value in points if value > SILENT_LUFS]
     first_at, first_value = audible[0] if audible else (None, None)
@@ -812,7 +819,11 @@ def loudness_summary(loudness: dict[str, Any]) -> dict[str, Any] | None:
     # silent seconds at the head of a thirty-second clip drag the mean down by about twenty dB.
     interval = loudness.get("interval_s")
     lead_in = None
-    if isinstance(first_at, float) and isinstance(interval, (int, float)):
+    if isinstance(first_at, float) and first_at < MOMENTARY_WINDOW_S + 0.05 and points[0][0] == first_at:
+        # Sound in the first full window, which starts at 0: no measured silence before it. A lead-in
+        # shorter than that window cannot be told apart from none, and reads as none.
+        lead_in = first_at = 0.0
+    elif isinstance(first_at, float) and isinstance(interval, (int, float)):
         lead_in = round(max(0.0, first_at - float(interval)), 3)
     return {
         "interval_s": interval if isinstance(interval, (int, float)) else None,

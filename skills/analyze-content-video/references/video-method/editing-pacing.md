@@ -10,7 +10,10 @@ Put the countable things down before any opinion, each with the measure it came 
 
 - **Cuts and shot lengths**: `media.probed.shots` (cut times, each shot's duration). Compute the
   cut count per section (opening, body, close) rather than one average: a fast opening and a slow
-  middle average out to "fine".
+  middle average out to "fine". The measure finds hard cuts only. A picture that slides, scales,
+  fades or pops in over a still background is not counted, so on a graphics-led edit (pictures on
+  a plain page, slides, screen recordings) the count is a floor and a measured shot can hold several
+  pictures; count those changes from the frames and say they came from the frames.
 - **Dead air**: `media.probed.silence` spans under the speech floor, especially a silent lead-in and
   a trailing silence.
 - **Held pictures**: `media.probed.freeze` spans. A freeze that overlaps a silence at the end is a
@@ -79,5 +82,7 @@ Each fix names the span, what to remove or move, and what stays:
 ## Do not claim
 
 - Exact cut counts or shot lengths without the measure.
+- The measured cut count as every picture change, or a measured shot length as how long one picture
+  holds, on a graphics-led edit: the measure counts hard cuts only.
 - That cuts land on the beat: cut times are not beat times.
 - That pacing caused viewers to leave: no retention curve here.

@@ -101,6 +101,18 @@ DIAGNOSIS_REPORT = SKILL / "references" / "diagnosis-report.md"
 # The measured signals printed whole in the index; every other media.probed group gets a compact line
 # (probed_lines), so the index holds every measured value an analysis cites.
 PROBED_SUMMARY = ("shots", "silence", "freeze", "framing")
+# What a measured group counts, printed beside it where its name invites a wider reading than the measure
+# supports: a shot list read as every picture change, a screen-fill figure read as the footage's own size.
+PROBED_GLOSS = {
+    "shots": ("hard cuts the scene-change detector found and the shots between them; a picture that slides, "
+              "scales, fades or pops in over a still background is not a cut and is not counted, so on a "
+              "graphics-led edit the count is a floor and one shot can hold several pictures: check the frames "
+              "before calling a shot one picture or the count every change"),
+    "framing": ("`content_rect` is the box around every non-black pixel across the read, so captions, titles "
+                "and stickers on the bars count; `vertical_screen_fill` is the share of a full 9:16 phone "
+                "screen's area that box covers. Neither is the footage's own size or height: only the frames "
+                "show that"),
+}
 # The opening of section 3: it lists every citable reference with its value, so neither evidence file needs a read.
 INDEX_NOTE = ("This index lists every citable reference with its value: cite each exactly as written here (any "
               "field of a measured group as `media.probed.<group>.<field>`, a list item by its position, such as "
@@ -395,7 +407,8 @@ def evidence_index(evidence: dict[str, Any], source: str | None, method: dict[st
             value = probed.get(name)
             if isinstance(value, dict):
                 shown = {key: item for key, item in value.items() if key != "shots" or len(json.dumps(item)) < 4000}
-                lines.append(f"- `media.probed.{name}`: {json.dumps(shown, ensure_ascii=False)}")
+                gloss = f" ({PROBED_GLOSS[name]})" if name in PROBED_GLOSS else ""
+                lines.append(f"- `media.probed.{name}`{gloss}: {json.dumps(shown, ensure_ascii=False)}")
         lines += probed_lines(probed)
         lines.append("")
     lines += discrepancy_lines(media) + acquisition_lines(evidence)

@@ -12,6 +12,8 @@ Read only the words and you have written what the video said, not how it was mad
 
 Use the measure for shot boundaries (`media.probed.shots`: cut times and durations) so each shot
 has a start and an end. Without it, bracket each visible change between the two frames around it.
+The measure finds hard cuts only: where the frames show a new picture sliding, scaling or popping in
+inside one measured shot, describe it as a change within that shot, bracketed by its frames.
 
 ## Five aspects per shot
 

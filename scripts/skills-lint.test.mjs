@@ -29,6 +29,13 @@ test("metadata.preload lists existing reference text files, separated by single 
     assert.deepEqual(rules(lintSkill("demo-skill", skill(front(list), "Run.\n", refs), context)), ["KS1.4"], list);
 });
 
+test("metadata.data_results may only be staged", () => {
+  const front = (value) => `name: demo-skill\ndescription: Analyze one public video.\nmetadata:\n  data_results: "${value}"`;
+  assert.deepEqual(rules(lintSkill("demo-skill", skill(front("staged")), context)), []);
+  for (const value of ["inline", "Staged", ""])
+    assert.deepEqual(rules(lintSkill("demo-skill", skill(front(value)), context)), ["KS1.4"], value);
+});
+
 test("errors when frontmatter does not match the open spec", () => {
   assert.deepEqual(rules(lintSkill("demo-skill", skill("name: demo-skill\ndescription: uses search then get: never collect"), context)), ["KS1.1"]);
   assert.deepEqual(rules(lintSkill("demo-skill", skill("name: Demo-Skill\ndescription: x\nexecution: subagent"), context)), ["KS1.1", "KS1.3"]);

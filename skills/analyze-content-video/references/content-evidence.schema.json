@@ -458,6 +458,7 @@
                 "object",
                 "null"
               ],
+              "description": "Hard cuts found by the scene-change detector and the shots between them. A picture that slides, scales, fades or pops in over a still background is not a cut and is not counted, so on a graphics-led edit `count` is a floor and one shot can hold several pictures.",
               "additionalProperties": false,
               "properties": {
                 "count": {
@@ -574,7 +575,7 @@
                 "object",
                 "null"
               ],
-              "description": "How much of a phone screen the delivered frame fills, and what the bars are. A top-of-funnel fact no frame image carries on its own.",
+              "description": "How much of a phone screen the delivered frame fills, and what the bars are. A top-of-funnel fact no frame image carries on its own. `content_rect` is the box around every non-black pixel across the read, so captions, titles and stickers on the bars count, and `vertical_screen_fill` is the share of a full 9:16 screen's area that box covers when the whole frame is shown fit to the screen. Neither is the footage's own size or height; only the frames show that.",
               "additionalProperties": false,
               "properties": {
                 "fps": {
@@ -704,7 +705,7 @@
                 "object",
                 "null"
               ],
-              "description": "A summary of the momentary-loudness series. `lead_in_silence_s` is how long the track is inaudible before the first sample above the floor, which is the difference between a hook that speaks and one that opens on nothing.",
+              "description": "A summary of the momentary-loudness series. `lead_in_silence_s` is how long the track is inaudible before the first sample above the floor, which is the difference between a hook that speaks and one that opens on nothing. Each sample is the loudness of the 400 ms before it; the meter's warm-up samples before its first full window are not counted as silence, so sound inside the first 400 ms reads as a lead-in of 0 and a first audible time of 0.",
               "additionalProperties": false,
               "properties": {
                 "interval_s": {
