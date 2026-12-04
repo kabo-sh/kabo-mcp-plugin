@@ -63,6 +63,11 @@ This repository implements them in Node, so CI does not need Python for this val
     (Kabo Web does), so the model never spends a turn reading them. Each path must be a text file in the
     Skill (`scripts/skills-lint.mjs` checks this). Other hosts ignore the key, so the body still names
     every file to read and says that a listed file already in context needs no read.
+  - `metadata.data_results` (optional) may only be `"staged"`: the procedure never has the model read
+    the rows a data tool returns, because its scripts read the staged complete copies. A host that
+    otherwise puts a data tool's rows in the model's context (Kabo Web does) may then show only the
+    result's header (status, summary, limitations and its reference) and keep the rows for staging.
+    Declare it only when no step reads rows; the body still says the rows are not needed.
   - Put the license in `license`; it must match `plugin.json` (enforced by the package check).
     The skills CLI copies only an individual Skill directory, without the repository-root LICENSE,
     so the license declaration must be distributed with the Skill.

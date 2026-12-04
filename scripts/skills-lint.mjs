@@ -118,6 +118,10 @@ export function lintSkill(id, files, { toolNames, skillIds, toolScopes = new Map
       if (!listed.length || preload !== listed.join(" ") || wrong.length || new Set(listed).size !== listed.length)
         add("KS1.4", "error", "SKILL.md", `metadata.preload must list distinct text files under references/, separated by single spaces${wrong.length ? `; not found: ${wrong.join(", ")}` : ""}.`);
     }
+    // metadata.data_results: "staged" lets a host keep data-tool rows out of the model's context (Kabo Web does).
+    const dataResults = meta.metadata && typeof meta.metadata === "object" ? meta.metadata.data_results : undefined;
+    if (dataResults !== undefined && dataResults !== "staged")
+      add("KS1.4", "error", "SKILL.md", `metadata.data_results may only be "staged", not ${JSON.stringify(dataResults)}.`);
   }
 
   // KS2: the only runtime dependencies are /mcp-pub tools
