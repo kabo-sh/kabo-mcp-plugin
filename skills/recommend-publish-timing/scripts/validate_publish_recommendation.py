@@ -447,6 +447,9 @@ def main() -> int:
     ap.add_argument("history", nargs="?")
     ap.add_argument("request", nargs="?")
     ap.add_argument("--schedule")
+    ap.add_argument("--print", action="store_true", dest="print_recommendation",
+                    help="after OK, print the complete recommendation as compact JSON, so the model reads it "
+                         "from this step instead of opening the file in a step of its own")
     args = ap.parse_args()
 
     load = lambda p: json.loads(Path(p).read_text(encoding="utf-8")) if p else None
@@ -455,6 +458,10 @@ def main() -> int:
     for error in errors:
         print(f"FAIL {error}")
     print("OK" if not errors else f"{len(errors)} problem(s)")
+    if not errors and args.print_recommendation:
+        recommendation = load(args.recommendation)
+        print(f"{args.recommendation}:")
+        print(json.dumps(recommendation, ensure_ascii=False, separators=(",", ":")))
     return 0 if not errors else 1
 
 

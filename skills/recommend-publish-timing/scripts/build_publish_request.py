@@ -129,6 +129,23 @@ def bind_selected_idea(intent: dict[str, Any], history: dict[str, Any], selected
 SCHEMA = Path(__file__).resolve().parent.parent / "references" / "publish-request.schema.json"
 
 
+def history_format(history: dict[str, Any]) -> str:
+    """The format the projection chose for an intent written with `auto` (project_publish_history.py).
+
+    The cohort is one format, so its rows name it; a cohort with no usable row still carries it as the
+    last segment of `history_id` (`ph-<account_ref>-<format>`, and no format word holds a hyphen).
+    """
+    formats = {p.get("product_type") for p in history.get("posts", []) if isinstance(p, dict)}
+    if len(formats) > 1:
+        raise ValueError(f"the history mixes formats {sorted(map(str, formats))}; name one in the intent")
+    if formats:
+        return str(formats.pop())
+    history_id = history.get("history_id")
+    if not isinstance(history_id, str) or "-" not in history_id:
+        raise ValueError("the intent says format 'auto' and the history names no format; name one in the intent")
+    return history_id.rsplit("-", 1)[-1]
+
+
 def check_shape(intent: dict[str, Any]) -> None:
     """Check against publish-request's required structure first, and name what is missing when a block is absent, instead of letting compute_timing.py hit a KeyError.
 
@@ -159,6 +176,8 @@ def build(intent: dict[str, Any], history_path: Path, output: Path,
     history = load(history_path)
     if selected_idea_path is not None:
         intent = bind_selected_idea(intent, history, selected_idea_path, output)
+    elif (intent.get("content") or {}).get("format") == "auto":
+        intent = {**intent, "content": {**intent["content"], "format": history_format(history)}}
     ref = os.path.relpath(history_path.resolve(), output.parent.resolve())
     request = {**intent, "history": history_block(history, ref)}
     platform = (request.get("content") or {}).get("platform")

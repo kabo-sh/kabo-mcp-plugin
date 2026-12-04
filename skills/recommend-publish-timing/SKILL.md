@@ -4,6 +4,9 @@ description: "Answer when to publish from this creator's own history, at the fin
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, read and write access to a local workspace, and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission: data."
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download instagram_resolve_profile instagram_list_posts instagram_list_reels youtube_get_channel youtube_list_channel_uploads tiktok_list_account_posts start_skill_run
+metadata:
+  data_results: "staged"
+  preload: "references/answer-rules.md references/creator-result.md references/creator-view-authoring.md"
 ---
 
 # Recommend Publish Timing
@@ -75,13 +78,9 @@ task carries, or call `get_research_capabilities` once per run. The data tools t
 - Make the account call and the history calls in one response, each as its own individual call —
   never one batch call, because a batch that fails as a whole erases the evidence of every call in
   it.
-- Extract the Instagram handle from the @handle or profile URL. `instagram_resolve_profile` requires
-  `handle`, not `source_url`; `instagram_list_reels` accepts `handle` or the resolved `user_id`, and
-  a next-page call adds only the source-returned `max_id`.
-- On YouTube, only rows with a parseable `published_at` count toward the 50-post sample; never pass a
-  provider cursor. Fewer than 50 usable rows is a thin history, never invented timestamps.
-- Make the account call and the history calls in one response, each as its own individual call.
-  Read a job id with `get_research_data_job` and `wait_s` (up to 30) until terminal.
+- Read a job id with `get_research_data_job` and `wait_s` (up to 30) until terminal.
+- You never read the returned rows yourself: the scripts read the staged complete copies, so a
+  result that shows only its status, summary and reference is complete for this Skill.
 - **Save and fetch.** Never retype or paste returned data. A result holds a download link: never
   download it yourself with a shell command or a browser, and do not save the result: fetch it at once
   by its result id, the 22 characters between `research-export/v1/` and `.json` in its download url
@@ -105,7 +104,8 @@ cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill di
 ```
 
 One `--dest` per response, in fetch order, and one `--handle` per target. It copies the staged
-complete copy, never the rendering you were shown. Never write `envelope-NN.json` yourself.
+complete copy, never the rendering you were shown. Never write `envelope-NN.json` yourself. For
+`timing`, this command is the head of the compute chain below, not a step of its own.
 
 The zone comes from the creator or the conversation, never the machine (`/etc/localtime`, `$TZ` and
 the runtime clock describe the operator): with none supplied, set `timezone_source: not_supplied`
@@ -121,45 +121,55 @@ ref — and never the `history` block, whose hash, window and counts come from t
 "format": "<content_format>"}, "creator": {"account_ref": "<account_ref>", "timezone": "<IANA zone>",
 "timezone_source": "creator_confirmed|profile_confirmed|assumed|not_supplied"}}`. Write it
 **before** the engine runs; nothing in it depends on the projection. If `build_publish_request.py`
-names missing intent fields, fix `analysis/intent.json` once and rerun that step: the one
-exception to the failure rule. Then run these six non-final steps, in this order:
+names missing intent fields, fix `analysis/intent.json` once and rerun the compute command: the
+one exception to the failure rule. Then run the placement command above and this non-final compute
+command as one chain, without stopping between them to read output (where steps run as a stage, the
+intent, the staging, the placement and the compute command are one stage):
 
 ```sh
-cd '<run directory>' && python3 '<skill directory>/scripts/build_history_snapshot.py' --snapshot-dir snapshot --output analysis/snapshot.json --platform <platform> --window <window>
-cd '<run directory>' && python3 '<skill directory>/scripts/project_publish_history.py' --channel-snapshot analysis/snapshot.json --content-format <content_format> --account-ref <account_ref> --profile-envelope snapshot/<profile_envelope> --output analysis/publish_history.json
-cd '<run directory>' && python3 '<skill directory>/scripts/build_publish_request.py' --intent analysis/intent.json --history analysis/publish_history.json --output analysis/publish_request.json
-cd '<run directory>' && python3 '<skill directory>/scripts/compute_timing.py' analysis/publish_request.json analysis/publish_history.json --full --run-id <run_id> --generated-at <now> --output analysis/publish_recommendation.json
-cd '<run directory>' && python3 '<skill directory>/scripts/validate_publish_recommendation.py' analysis/publish_recommendation.json analysis/publish_history.json analysis/publish_request.json
-cd '<run directory>' && python3 '<skill directory>/scripts/build_publish_schedule.py' analysis/publish_recommendation.json --draft-ref <draft_ref> --now <now> --output analysis/publish_schedule.json
+cd '<run directory>' && python3 '<skill directory>/scripts/compute_publish_timing.py' --platform <platform> --window <window> --content-format <content_format> --account-ref <account_ref> --profile-envelope <profile_envelope> --run-id <run_id> --now <now> --draft-ref <draft_ref>
 ```
+
+It runs six steps in this order and prints each one's output under its name, stopping at the first
+that fails: `build_history_snapshot.py` (writes `analysis/snapshot.json`), `project_publish_history.py`
+(`analysis/publish_history.json`), `build_publish_request.py` (`analysis/publish_request.json`),
+`compute_timing.py --full` (`analysis/publish_recommendation.json`),
+`validate_publish_recommendation.py --print` and `build_publish_schedule.py`
+(`analysis/publish_schedule.json`).
 
 - `<platform>` is `instagram`, `youtube` or `tiktok`; `<window>` is `auto` unless the creator asked
   for one; `<account_ref>` is the verified handle; `<draft_ref>` names the draft.
 - `<content_format>` is the format word the snapshot itself uses: `tiktok_video` on TikTok,
   `instagram_reel` or `instagram_feed` on Instagram, `youtube_short` or `youtube_long` on YouTube.
-  The flag's default matches none of them, so pass it every time; a mismatch refuses with a cohort
-  of zero rows and names the formats the account actually posted.
+  Use the format the creator named or the conversation fixes (for example the video they asked
+  about); when nothing fixes it, use `auto` in both the flag and the intent: the projection takes
+  the format this account posted most and prints it with every format's count, and the request
+  takes it from there. The flag's default matches none of them, so pass it every time; a mismatch
+  refuses with a cohort of zero rows and names the formats the account actually posted.
 - `<profile_envelope>` is the file name under `snapshot/` of the Envelope that names the account —
   `resolve_profile` on Instagram, `get_channel` or `list_channel_uploads` on YouTube,
   `list_account_posts` on TikTok. The projection reads the owner id from it; never type the id
   yourself. It splits out collab posts (another account's publishing decision) at projection time
   and records them on `owner_scope`.
 - `build_history_snapshot.py` selects the history Envelopes by the operation each records, so the
-  account Envelope never reaches the assembler. `compute_timing.py` **must** carry `--full`, or
-  both later steps fail on its output. `peer_hour_profile.py` is not a step: `compute_timing.py`
-  imports it when the request carries a `peer_snapshot_ref`.
+  account Envelope never reaches the assembler. `peer_hour_profile.py` is not a step:
+  `compute_timing.py` imports it when the request carries a `peer_snapshot_ref`.
 
 `compute_timing.py` decides the hour, the day, the fallback, the signals, the penalties and the
-outcome; you write none of them.
+outcome; you write none of them. The validator prints the complete
+`analysis/publish_recommendation.json` once it passes: that print is your reading of it, so do not
+open the file again.
 
 For `selected_timing`, read `references/selected-timing.md` whole instead of this section.
 
 ## Write the result and deliver
 
-Read `references/creator-result.md` and `references/creator-view-authoring.md` whole, then write
+Read `references/creator-result.md` and `references/creator-view-authoring.md` whole (a file this
+Skill's `metadata.preload` lists that the host already put in your context needs no read), then write
 `analysis/creator-task-result.json` after reading this run's complete
 `analysis/publish_recommendation.json`, in the same run; never compute different numbers or rerun
-the engine. Then run the second command group, the same for both operations, in this order:
+the engine. Then run the second command group, the same for both operations, in this order, as
+one chain with that file (where steps run as a stage, the file and the three commands are one stage):
 
 ```sh
 cd '<run directory>' && python3 '<skill directory>/scripts/validate_creator_shape.py' analysis/creator-task-result.json analysis/publish_recommendation.json
@@ -173,7 +183,8 @@ never `PUBLISH_TIMING_FULL.md`: the full document is the audit projection and ca
 internal detail that validator exists to reject. Only `report/PUBLISH_TIMING.md` is the Creator
 report; never offer `PUBLISH_TIMING_FULL.md` as the answer.
 
-Read `references/answer-rules.md` whole before writing `analysis/creator-task-result.json`: the
+Read `references/answer-rules.md` whole (unless the host preloaded it) before writing
+`analysis/creator-task-result.json`: the
 outcomes, leading with the time, the signals (name peer accounts whenever they contributed), and the
 rules that hold in every outcome. When the creator asks for a next step outside this Skill, name the
 Skill that fits — for example `review-creator-account` or `develop-content-ideas` — without running

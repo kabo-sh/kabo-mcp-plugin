@@ -209,6 +209,42 @@ def project(snapshot: dict, product_type: str, maturity_days: int) -> dict:
     }
 
 
+AUTO_FORMAT = "auto"
+
+
+def account_rows(snapshot: dict, owner_id: str) -> list[dict]:
+    """Rows this account published or whose author the provider did not return (see below)."""
+    return [row for row in snapshot["items"]
+            if row.get("creator_id") is None or str(row.get("creator_id")).strip() in ("", str(owner_id))]
+
+
+def format_counts(rows: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in rows:
+        if row.get("format"):
+            counts[str(row["format"])] = counts.get(str(row["format"]), 0) + 1
+    return counts
+
+
+def most_posted_format(rows: list[dict]) -> str:
+    """The format this account posted most, for a request that names none.
+
+    The host model no longer reads the history rows before it runs this step (the scripts read the
+    staged copies), so it cannot pick a cohort from them; a creator who asks "when should I post"
+    without naming a format means what they mostly post. A tie goes to the format of the most recent
+    post among the tied ones, then to the name, so a rerun on the same rows picks the same cohort.
+    """
+    counts = format_counts(rows)
+    if not counts:
+        raise ValueError("content format 'auto' found no account rows that carry a format")
+    latest: dict[str, str] = {}
+    for row in rows:
+        name, stamp = row.get("format"), str(row.get("published_at") or "")
+        if name and stamp > latest.get(str(name), ""):
+            latest[str(name)] = stamp
+    return max(counts, key=lambda name: (counts[name], latest.get(name, ""), name))
+
+
 def project_channel_snapshot(snapshot: dict, account_ref: str, content_format: str,
                              maturity_days: int, owner_id: str) -> dict:
     """Project a normalized public-content snapshot into the same contract.
@@ -249,6 +285,8 @@ def project_channel_snapshot(snapshot: dict, account_ref: str, content_format: s
             not_owner.append(row)
 
     scoped_rows = owned + unattributed
+    if content_format == AUTO_FORMAT:
+        content_format = most_posted_format(scoped_rows)
     in_format = [row for row in scoped_rows if row.get("format") == content_format]
     if scoped_rows and not in_format:
         available_formats = sorted({str(row.get("format")) for row in scoped_rows if row.get("format")})
@@ -392,7 +430,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("snapshot", nargs="?", help="normalized_snapshot.json")
     ap.add_argument("--channel-snapshot", help="a normalized public-content snapshot.json")
-    ap.add_argument("--content-format", default="short", help="with --channel-snapshot")
+    ap.add_argument("--content-format", default="short",
+                    help="with --channel-snapshot; `auto` takes the format this account posted most")
     ap.add_argument("--account-ref")
     ap.add_argument("--owner-id", help="numeric id of the account whose publishing decisions this "
                                        "is about; required with --channel-snapshot")
@@ -424,6 +463,9 @@ def main() -> int:
         if args.output:
             Path(args.output).write_text(text, encoding="utf-8")
             print(json.dumps({"ok": True, "history_id": history["history_id"],
+                              "content_format": history["posts"][0]["product_type"] if history["posts"]
+                              else history["history_id"].rsplit("-", 1)[-1],
+                              "formats": format_counts(account_rows(snapshot, args.owner_id)),
                               "mature": history["coverage"]["cohort_mature_with_metric"],
                               "time_of_day_recoverable":
                                   history["timestamps"]["time_of_day_recoverable"],

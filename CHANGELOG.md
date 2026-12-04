@@ -2,6 +2,19 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.69
+
+- recommend-publish-timing: cheaper Web runs with the same engine, inputs and report. The Skill declares
+  `metadata.data_results: "staged"` (new optional key, `docs/skills-spec.md` KS1.4): the model never reads the
+  rows a data tool returns, so a host may show only the result's header and keep the rows for staging (Kabo Web
+  re-sent a 34k-token page of YouTube uploads or 55k tokens of Instagram posts with every later model call). It
+  preloads its three authoring references, runs the Envelope placement and the six compute steps as one chain
+  (`compute_publish_timing.py` runs the same six scripts with the same arguments, so the chain fits an eight-step
+  stage), and `validate_publish_recommendation.py --print` prints the validated recommendation so the model no
+  longer opens it in a step of its own. With the rows out of view, `--content-format auto` (flag and intent) lets the
+  projection take the format the account posted most and print every format's count; a named format is kept.
+  Duplicated retrieval bullets were removed.
+
 ## 1.0.68
 
 - remake-viral-video 1.0.34: cards over the creator's own finished talking video, as a branch of "a re-edit of
