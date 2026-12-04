@@ -42,7 +42,7 @@ const TOOLS = { collect_public_metadata: "public_video_collect_public_metadata",
 
 // One fixed job id per operation, so a second media call in the same run (after a fallback) never reuses one.
 const JOB_NUMBER = { collect_public_metadata: 1, fetch_transcript: 2, extract_keyframes: 3, measure_media_signals: 4 };
-function mediaEnvelope(operation, jobId, { failed = false, duration = 30, emptyTranscript = false, frameTimes = [0, 0.5, 1, 12, 25], measuredDuration, cues, signals } = {}) {
+function mediaEnvelope(operation, jobId, { failed = false, duration = 30, emptyTranscript = false, frameTimes = [0, 0.5, 1, 12, 25], measuredDuration, cues, signals, heard } = {}) {
   const base = {
     schema_version: "1.0", connector_id: "public-video-media", operation, provider: "fixture", status: failed ? "failed" : "completed",
     summary: "ok", limitations: failed ? ["the platform refused the download"] : [], credential_values_recorded: false, job_id: jobId,
@@ -67,7 +67,7 @@ function mediaEnvelope(operation, jobId, { failed = false, duration = 30, emptyT
   const frames = frameTimes.map((t, i) => ({ bytes: 100, sha256: "c".repeat(64), frame_id: `frame-${String(i + 1).padStart(4, "0")}`, t_seconds: t,
     object_ref: `creator-media/${jobId}/epoch-1/frame-${String(i + 1).padStart(4, "0")}.jpg` }));
   return { ...base, data: { frames, artifacts: frames.map((f) => ({ kind: "keyframes", bytes: 100, sha256: f.sha256, object_ref: f.object_ref })),
-    selection: "duration_scaled_v1", duration_s: 30, frame_count: frames.length } };
+    selection: "duration_scaled_v1", duration_s: 30, frame_count: frames.length, ...(heard ? { heard } : {}) } };
 }
 // Every signal the measurement returns for a typical 30-second video of six shots: the momentary loudness every 0.1 s,
 // brightness per shot, a silence span, framing, and what was and was not measured.
@@ -84,7 +84,7 @@ const FULL_SIGNALS = {
     momentary_lufs: i < 3 ? -120.7 : +(-15 + 3 * Math.sin(i / 7)).toFixed(1) })) },
   measured: ["shots", "brightness", "silence", "loudness", "freeze", "framing"], unavailable: [],
 };
-function composite(args, { failed = false, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals } = {}) {
+function composite(args, { failed = false, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals, heard } = {}) {
   const jobs = [], list = [];
   args.requests.forEach((request) => {
     const group = `${request.content_id}/${request.operation}`;
@@ -94,7 +94,9 @@ function composite(args, { failed = false, duration, emptyTranscript, frameTimes
     const lost = failed === "all" || (failed && request.operation !== "collect_public_metadata");
     jobs.push({ group, content_id: request.content_id, operation: request.operation, attempt: 1, job_id: jobId, status: lost ? "failed" : "completed" });
     list.push({ tool: TOOLS[request.operation], parameters: request.parameters, group, attempts: 1,
-      result: mediaEnvelope(request.operation, jobId, { failed: lost, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals }) });
+      // The server listens only when asked (`listen` on the keyframes request), as the connector does.
+      result: mediaEnvelope(request.operation, jobId, { failed: lost, duration, emptyTranscript, frameTimes, measuredDuration, cues, signals,
+        heard: request.parameters.listen ? heard : undefined }) });
   });
   return { schema_version: "kabo-composite-fetch.v1", tool: "collect_video_media", status: "completed", calls: list,
     summary: { requests: jobs.length, pending: 0, jobs }, coverage: { deadline_reached: false, unfinished: [], provider_calls: 0, pending: 0 }, limitations: [] };
@@ -146,7 +148,7 @@ const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 // media call's number in this run); `afterRound` runs after each round's results are saved, before the resume.
 const OBSERVED = /"status": "(?:observed|timed_out|metadata_only|source_unavailable)"/;
 async function observe(t, source, { viewerSteps = [viewerFixture], mediaFailed = false, mode = "diagnosis", duration,
-  emptyTranscript, afterRound, frameTimes, args = [], cues, url = TIKTOK, measuredDuration, youtube = youtubeVideo() } = {}) {
+  emptyTranscript, afterRound, frameTimes, args = [], cues, url = TIKTOK, measuredDuration, youtube = youtubeVideo(), heard } = {}) {
   const run = await newRun(t);
   let out = python("observe_video.py", ["--url", url, "--mode", mode, ...(source ? ["--observe-source", source] : []), ...args], run).out;
   const steps = [...viewerSteps];
@@ -160,7 +162,7 @@ async function observe(t, source, { viewerSteps = [viewerFixture], mediaFailed =
       if (call.tool === "collect_video_media") {
         const failed = typeof mediaFailed === "function" ? mediaFailed(mediaCalls) : mediaFailed;
         mediaCalls += 1;
-        await writeFile(files[index], mcp(composite(call.arguments, { failed, duration, emptyTranscript, frameTimes, cues, measuredDuration })));
+        await writeFile(files[index], mcp(composite(call.arguments, { failed, duration, emptyTranscript, frameTimes, cues, measuredDuration, heard })));
       } else if (call.tool === "youtube_get_video") {
         // The post's metadata rides in the first hand-over; null saves nothing, as a host without the tool does.
         if (youtube !== null) await writeFile(files[index], typeof youtube === "string" ? youtube : mcp(youtube));
@@ -181,7 +183,7 @@ test("observation-order.json is the agreed table, and the next source follows it
     schema_version: "observation-order/v2", default: ["server_frames"], fallback: { server_frames: ["whole_video"], whole_video: ["server_frames"] },
     add_when_cards: { sound: ["whole_video"], "audience-response": ["comment_summary"] },
     add_when_asks: { identify_track: ["song"] }, add_when_modes: { diagnosis: ["song"] }, whole_video_max_ms: 600000,
-    side_call_max_ms: { song: { youtube: 600000 } } });
+    side_call_max_ms: { song: { youtube: 600000 } }, listen_with_server_frames: true });
   const pick = (...args) => { const r = python("observation_order.py", args, root); return { code: r.code, ...JSON.parse(r.out) }; };
   assert.equal(pick("--platform", "tiktok").source, "server_frames");
   assert.equal(pick("--platform", "tiktok", "--failed", "server_frames").source, "whole_video");
@@ -958,7 +960,7 @@ test("begin --workspace, default diagnosis: the observation ends with the eviden
   assert.equal(long.status, 0, long.stderr);
   const [status, note, last] = long.stdout.trimEnd().split("\n");
   assert.equal(JSON.parse(status).status, "ready");
-  assert.match(note, /^The brief is too long to print with the observation: read analysis\/brief\.md whole now\. Sections 5-7 are references\/diagnosis-rules\.md/);
+  assert.match(note, /^The brief is too long to print with the observation: read analysis\/brief\.md whole now\. It is [\d,]+ characters in [\d,]+ lines: make every read it takes in this one turn, all at once, never one after another \(with a reader that returns at most 32,000 characters a call: limit 32000 at offsets 0\)\. Sections 5-7 are references\/diagnosis-rules\.md/);
   assert.equal(last, "Make the frame reads above before writing anything.");
   assert.doesNotMatch(long.stdout, /# Analysis brief/);
 
@@ -1006,7 +1008,8 @@ test("begin --workspace, diagnosis with the two largest topic cards: the brief e
     + "o.PRINTED[0] = o.PRINT_LIMIT; sys.exit(o.next_step({'mode': 'diagnosis'}, True))", scripts], { cwd: run, encoding: "utf8", env });
   assert.equal(long.status, 0, long.stderr);
   const note = long.stdout.trimEnd().split("\n")[1];
-  assert.ok(note.startsWith("The brief is too long to print with the observation: read analysis/brief.md whole now. " + cardsLine("now")), note);
+  assert.ok(note.startsWith("The brief is too long to print with the observation: read analysis/brief.md whole now. It is "), note);
+  assert.ok(note.includes(" limit 32000 at offsets 0 and 32000). " + cardsLine("now")), note);
 });
 
 // The opening on every host: where start_skill_run exists, the model calls it after begin_analysis.py printed the run
@@ -1752,6 +1755,70 @@ test("the brief's Sound lines: attribution unavailable, sound markers in the cue
   assert.match(section(brief, 5), /a transcript says nothing about them/);
 });
 
+const HEARD = { status: "completed", origin: "model_listening", speech_kind: "music_only", has_audio: true, covered_s: [0, 30],
+  duration_s: 30, elapsed_ms: 4200, note: "Upbeat electronic music from the start; a whoosh near 12s; the beat drops out for the last second.",
+  limitations: [{ code: "partial_provider_response", message: "These are notes from a model that listened to the audio track, not measurements." }] };
+
+test("heard evidence: the keyframes job listens by default, and its notes reach media.heard, the brief and the citable references", async (t) => {
+  const { run, out, handed } = await observe(t, null, { heard: HEARD });
+  const keyframes = handed.find((call) => call.tool === "collect_video_media").arguments.requests
+    .find((request) => request.operation === "extract_keyframes");
+  assert.equal(keyframes.parameters.listen, true);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  const evidence = await readJson(path.join(run, "analysis/content_evidence.json"));
+  assertValidEvidence(evidence);
+  assert.deepEqual(evidence.media.heard, { status: "available", origin: "model_listening", speech_kind: "music_only",
+    note: HEARD.note, has_audio: true, covered_s: [0, 30], limitations: [HEARD.limitations[0].message] });
+  assert.equal(evidence.media.has_audio, true);
+  assert.equal((await prepare(run, ["--mode", "content_read"], "does the music fit?")).code, 0);
+  const brief = await readBrief(run);
+  const sound = brief.slice(brief.indexOf("### Sound"), brief.indexOf("### Frames"));
+  assert.match(sound, /Heard \(`media\.heard`, a model listened to the audio track over 0s–30s; notes, not measurements; an observation resting on it has basis `audio_probe`/);
+  assert.match(sound, /`media\.heard\.speech_kind`: music_only \(music only/);
+  assert.match(sound, /`media\.heard\.note`: Upbeat electronic music/);
+  assert.match(sound, /Music and mix evidence: `media\.heard\.note`/);
+  assert.doesNotMatch(sound, /neither measured nor heard/);
+  const listed = shell(`cd '${run}' && python3 -B -c "import json, sys; sys.path.insert(0, '${scripts}'); import validate_video_analysis as v; `
+    + `print(json.dumps(sorted(v.evidence_handles(json.load(open('analysis/content_evidence.json'))))))"`);
+  assert.equal(listed.code, 0, listed.out);
+  const handles = JSON.parse(listed.out);
+  assert.ok(["media.heard", "media.heard.note", "media.heard.speech_kind"].every((ref) => handles.includes(ref)));
+  // A sound observation resting on the heard note passes the final checks under either basis a judgment uses for it.
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView()));
+  for (const basis of ["audio_probe", "viewer_observation"]) {
+    await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify({ ...JUDGMENT, observations: [...JUDGMENT.observations,
+      { observation_id: "obs-2", dimension: "audio_mix", t_start_s: 0, t_end_s: 30, basis, confidence: "medium",
+        statement: "Music plays from the first second (heard as upbeat electronic music); no one speaks.",
+        evidence_refs: ["media.heard.note", "media.heard.speech_kind"] }] }));
+    const checked = python("finish_diagnosis.py", ["--run-dir", run, "--check"], run);
+    assert.equal(checked.code, 0, `${basis}: ${checked.out}`);
+  }
+});
+
+test("heard evidence: a listening that failed says unheard, not silent; a server that did not listen adds nothing", async (t) => {
+  const failed = { ...HEARD, status: "unavailable", speech_kind: null, note: null, covered_s: null, has_audio: undefined,
+    limitations: [{ code: "partial_provider_response", message: "Nobody listened to the audio this run (listening did not finish within its time budget). Treat music, voice, sound effects and the mix as unheard rather than absent." }] };
+  const { run, out } = await observe(t, null, { heard: failed });
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  const evidence = await readJson(path.join(run, "analysis/content_evidence.json"));
+  assertValidEvidence(evidence);
+  assert.equal(evidence.media.heard.status, "unavailable");
+  assert.equal(evidence.media.heard.note, null);
+  assert.equal(evidence.media.has_audio, null);
+  assert.equal((await prepare(run, ["--mode", "content_read"], "does the music fit?")).code, 0);
+  const sound = (await readBrief(run)).split("### Sound")[1];
+  assert.match(sound, /Heard \(`media\.heard`\): unavailable \(Nobody listened/);
+  assert.match(sound, /not the same as silent/);
+
+  const old = await observe(t, null);
+  await writeRequest(old.run);
+  assert.equal(build(old.run, flagsOf(old.out)).code, 0);
+  assert.equal((await readJson(path.join(old.run, "analysis/content_evidence.json"))).media.heard, undefined);
+});
+
 test("content read and craft teardown close the judge stage and record the answer's length", async (t) => {
   const { run, out } = await observe(t, null, { mode: "content_read" });
   await writeRequest(run);
@@ -1772,14 +1839,14 @@ const JUDGMENT = { observations: [{ observation_id: "obs-1", dimension: "first_f
   statement: "The burnt pan is in the first frame.", basis: "frame", evidence_refs: ["frame-0001"], confidence: "medium" }],
   evidence_completeness: { account_baseline: "unavailable" } };
 function creatorView({ long = false, decision = "borrow" } = {}) {
-  const card = (title) => ({ title, why_for_you: "First line\nSecond line\nThird line", action: "Keep the result first.",
+  const card = (title, action) => ({ title, why_for_you: "First line\nSecond line\nThird line", action,
     evidence_refs: ["observations.obs-1"] });
-  const second = card("What you would inherit");
+  const second = card("What you would inherit", "Keep the result first.");
   if (long) second.why_for_you = `${"x".repeat(479)}\nSecond line\nThird line`;
-  const third = { ...card("What to do in yours"), hooks: [{ purpose: "Open on the result", visual_direction: "The burnt pan, close up",
+  const third = { ...card("Your next video", "Film your own burnt pan."), hooks: [{ purpose: "Open on the result", visual_direction: "The burnt pan, close up",
     on_screen_text: "Why does this keep happening?" }] };
   return { decision, creator_view: { language: "en", headline: "The result comes first", summary: "The pan opens the video.",
-    cards: [card("What works"), second, third], next_actions: ["Film your own result shot."] } };
+    cards: [card("What works", "Show the result before the reason."), second, third], next_actions: ["Film your own result shot."] } };
 }
 
 test("finish_diagnosis --check lists every view violation and writes nothing; a failed finish leaves no report", async (t) => {
@@ -1789,7 +1856,11 @@ test("finish_diagnosis --check lists every view violation and writes nothing; a 
   assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
   await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(JUDGMENT));
   const contract = JSON.parse(python("build_creator_result.py", ["--print-view-contract", "--observations-from", "analysis/video_judgment.json"], run).out);
-  assert.deepEqual(Object.keys(contract.document.decision.allowed), ["borrow", "skip"]);
+  assert.deepEqual(Object.keys(contract.document.decision.allowed), ["borrow", "skip", "neutral"]);
+  assert.match(contract.document.decision.meaning, /otherwise choose neutral/);
+  assert.deepEqual(Object.keys(contract.document.length.allowed), ["standard", "detailed"]);
+  assert.equal(contract.display_column_limits["whole report"], 3600);
+  assert.equal(contract.detailed_display_column_limits["whole report"], 7200);
   assert.equal(contract.display_column_limits["cards[].why_for_you"], 480);
   assert.equal(contract.creator_view.cards.why_for_you.max_display_columns, 480);
   assert.match(contract.creator_view.cards.hooks.fields.time_range, /"4\.03–6\.13s"/);
@@ -1802,7 +1873,7 @@ test("finish_diagnosis --check lists every view violation and writes nothing; a 
   const verdict = JSON.parse(checked.out.slice(0, checked.out.lastIndexOf("}") + 1));
   assert.equal(verdict.status, "needs_correction");
   assert.ok(verdict.violations.some((line) => /why_for_you runs \d+ columns against a 480 limit/.test(line)), checked.out);
-  assert.ok(verdict.violations.some((line) => /details\.decision is 'recut'; for this video it is one of borrow, skip/.test(line)), checked.out);
+  assert.ok(verdict.violations.some((line) => /details\.decision is 'recut'; for this video it is one of borrow, skip, neutral/.test(line)), checked.out);
   assert.equal(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")), false);
   assert.equal(existsSync(path.join(run, "analysis/creator-task-result.json")), false);
   assert.ok(!(await readJson(path.join(run, "analysis/timing.json"))).stages.some((stage) => stage.stage === "validate"));
@@ -1839,6 +1910,34 @@ test("finish_diagnosis --check lists every view violation and writes nothing; a 
   const timing = await readJson(path.join(run, "analysis/timing.json"));
   assert.equal(timing.reply.file, "report/VIDEO_DIAGNOSIS.md");
   assert.equal(timing.reply.chars, report.trim().length);
+});
+
+// A lost report is worse than a long one: once the view has had its one correction, a field over its cap no longer
+// stops the report. It is delivered as written and the overrun is recorded; correctness gates still hold.
+test("finish_diagnosis: after the one correction, length violations are recorded, not fatal; correctness still is", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(JUDGMENT));
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView({ long: true })));
+  const first = python("finish_diagnosis.py", ["--run-dir", run, "--check"], run);
+  assert.equal(first.code, 3, first.out);
+  assert.match(first.out, /why_for_you runs \d+ columns against a 480 limit/);
+  // The correction left one field long: the report goes out and the overrun is on record.
+  const finished = python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run);
+  assert.equal(finished.code, 0, finished.out);
+  assert.ok(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")));
+  assert.doesNotMatch(finished.out, /WARNING:/);
+  const timing = await readJson(path.join(run, "analysis/timing.json"));
+  assert.ok(timing.notes.length_overrun.some((line) => /why_for_you runs \d+ columns against a 480 limit/.test(line)),
+    JSON.stringify(timing.notes));
+  // A correctness violation still stops it, however many corrections came before.
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView({ long: true, decision: "recut" })));
+  const wrong = python("finish_diagnosis.py", ["--run-dir", run, "--check"], run);
+  assert.equal(wrong.code, 3, wrong.out);
+  assert.match(wrong.out, /details\.decision is 'recut'/);
+  assert.doesNotMatch(wrong.out, /why_for_you runs/);
 });
 
 test("the report keeps a non-zero tenth of a second: a measured 0.4s is not printed as 0:00", () => {
@@ -2052,7 +2151,7 @@ test("keyframes request: the contract's max_frames, shot starts and the default 
   const first = python("observe_video.py", ["--url", TIKTOK, "--mode", "diagnosis"], plain);
   assert.deepEqual(keyframesOf(callLines(first.out)[0]),
     { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, include_shot_starts: true, dense_windows: [DEFAULT_WINDOW],
-      overview: true, quick_above_s: 600 });
+      overview: true, listen: true, quick_above_s: 600 });
 
   const run = await newRun(t);
   const method = await selectFirst(run, "opening,editing-pacing");
@@ -2061,7 +2160,7 @@ test("keyframes request: the contract's max_frames, shot starts and the default 
   const call = callLines(out)[0];
   // The card's window first, then the default one.
   assert.deepEqual(keyframesOf(call), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, include_shot_starts: true,
-    dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true, quick_above_s: 600 });
+    dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true, listen: true, quick_above_s: 600 });
   // The options are fixed at the first hand-over, so a repeated call while jobs run sends the same arguments.
   assert.deepEqual((await readJson(path.join(run, "collect-media.json"))).frame_options,
     { include_shot_starts: true, dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true });
@@ -2118,7 +2217,7 @@ test("a server refusing the frame options (keyframes item validation_error, or -
   assert.equal(retriedAgain.code, 0, retriedAgain.out);
   const [again] = callLines(retriedAgain.out);
   assert.equal(again.tool, "collect_video_media");
-  assert.deepEqual(keyframesOf(again), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, quick_above_s: 600 });
+  assert.deepEqual(keyframesOf(again), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, quick_above_s: 600 });
   assert.equal(again.arguments.run_key, call.arguments.run_key);
   assert.equal((await readJson(path.join(run, "collect-media.json"))).frame_options_refused, true);
   const { out } = await driveFrom(run, retriedAgain.out);
@@ -2138,7 +2237,7 @@ test("a server refusing the frame options (keyframes item validation_error, or -
   const repeated = shell(resumeOf(repeatedOnce.out));
   assert.equal(repeated.code, 0, repeated.out);
   assert.match(repeated.out, /did not accept include_shot_starts \/ dense_windows/);
-  assert.deepEqual(keyframesOf(callLines(repeated.out)[0]), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, quick_above_s: 600 });
+  assert.deepEqual(keyframesOf(callLines(repeated.out)[0]), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, quick_above_s: 600 });
   // Inside collect_video_media a bad option fails only the keyframes item (validation_error) while the other items
   // run: that too repeats the call once without the options, and the newer keyframes result is the one used.
   const itemRun = await newRun(t);
@@ -2865,7 +2964,9 @@ test("deep_pending: a deep run whose frames cannot arrive in time names the runn
   assert.equal(status.status, "deep_pending");
   assert.deepEqual(status.pending, [`fetch_transcript=${uuid(2)}`, `extract_keyframes=${uuid(3)}`]);
   assert.equal(status.minutes_left, 8);
-  assert.equal(lines[1], `deep_analysis_pending: ${JSON.stringify({ jobs: [uuid(2), uuid(3)], url: TIKTOK, question })}`);
+  assert.equal(lines[1], `deep_analysis_pending: ${JSON.stringify({ jobs: [uuid(2), uuid(3)], url: TIKTOK, question,
+    begin: ["--url", TIKTOK, "--subject-state", "unknown", "--mode", "diagnosis", "--question", question, "--confirmed-by-user",
+      "--duration-s", "6660.0", "--depth", "deep"] })}`);
   assert.match(lines[2], /^The full analysis is still running on Kabo's side: about 8 more minutes for this 111-minute video\. .*Write no report and no answer about the video in this turn\. Tell the creator, in their language/);
   assert.doesNotMatch(stopped.out, /^(?:Hand-over|call): /m);
   assert.equal(existsSync(path.join(run, "analysis/content_evidence.json")), false);
@@ -2893,6 +2994,50 @@ test("deep_pending: a deep run whose frames cannot arrive in time names the runn
   assert.equal(callLines(rebegun.out)[0].arguments.run_key, deepKey(TIKTOK));
 });
 
+// The Web host's delivery turn after deep_pending: it begins the request again from the `begin` arguments the line
+// carries instead of having the model choose ownership, mode, cards and words anew. Those arguments must give the model
+// exactly what a run begun by hand with the consent turn's command gives it: the same media call (so the finished jobs
+// replay at once), the same frame reads, the same brief and the same rules, byte for byte.
+test("deep_pending's begin arguments begin the same request again: same media call, frame reads, brief and rules as the consent turn's own command", async (t) => {
+  const question = "Is the \"middle\" too slow?\nAnd the ending?";
+  const words = await mkdtemp(path.join(os.tmpdir(), "kabo-acv-words-"));
+  if (!process.env.KEEP) t.after(() => rm(words, { recursive: true, force: true }));
+  await writeFile(path.join(words, "question.txt"), question);
+  const consent = ["--url", TIKTOK, "--subject-state", "third_party", "--mode", "diagnosis", "--focus", "opening,editing-pacing",
+    "--confirmed-by-user", "--duration-s", "6660", "--depth", "deep"];
+  const first = await beginInWorkspace(t, [...consent, "--question-file", path.join(words, "question.txt")]);
+  await writeFile(slotFiles(first.begun.out)[0], mcp(withPending(callLines(first.begun.out)[0].arguments, ["extract_keyframes"])));
+  const stopped = shell(resumeOf(first.begun.out));
+  assert.equal(stopped.code, 0, stopped.out);
+  const line = stopped.out.split("\n").find((item) => item.startsWith("deep_analysis_pending: "));
+  const { begin } = JSON.parse(line.slice("deep_analysis_pending: ".length));
+  // The words inline (never a file the next turn cannot see), no workspace, everything else as given.
+  assert.deepEqual(begin, ["--url", TIKTOK, "--subject-state", "third_party", "--mode", "diagnosis", "--question", question,
+    "--focus", "opening,editing-pacing", "--confirmed-by-user", "--duration-s", "6660.0", "--depth", "deep"]);
+
+  // Today's delivery turn when the model types the consent turn's command again, and the host's replay of `begin`.
+  const finish = async (args) => {
+    const { run, begun } = await beginInWorkspace(t, args);
+    const [call] = callLines(begun.out);
+    const { out } = await driveFrom(run, begun.out, { media: { duration: 6660 } });
+    const local = (text) => text.split(run).join("<run>").split(path.basename(run)).join("<name>");
+    const read = async (file) => local(await readFile(path.join(run, file), "utf8"));
+    return { call, out: local(out), brief: await read("analysis/brief.md"), rules: await read("analysis/rules.md"),
+      method: await read("analysis/method.json"), question: await read("analysis/question.txt"),
+      reads: local(out).split("\n").filter((item) => item.startsWith("read: ")) };
+  };
+  const retyped = await finish([...consent, "--question", question]);
+  const replayed = await finish(begin);
+  assert.deepEqual(replayed.call.arguments, retyped.call.arguments);
+  assert.equal(replayed.call.arguments.run_key, callLines(first.begun.out)[0].arguments.run_key);
+  assert.equal(replayed.call.arguments.run_key, deepKey(TIKTOK));
+  assert.ok(replayed.reads.length > 0, replayed.out);
+  assert.deepEqual(replayed.reads, retyped.reads);
+  assert.equal(replayed.question, question);
+  for (const part of ["brief", "rules", "method", "question", "out"]) assert.equal(replayed[part], retyped[part], part);
+  assert.match(replayed.brief, /## 3\. Evidence index/);
+});
+
 test("deep run: frames that fit keep the normal wait, and frames still running when no wait fits end deep_pending, never timed_out", async (t) => {
   // A 200-second video: the full pass (52 s) fits, so the same call is handed over again.
   const short = await newRun(t);
@@ -2906,6 +3051,8 @@ test("deep run: frames that fit keep the normal wait, and frames still running w
   const late = shell(resumeOf(waiting.out).replace("'--placed'", "'--placed' --poll-sleep-s 0"));
   assert.match(late.out, /^\{"status": "deep_pending"/);
   assert.doesNotMatch(late.out, /timed_out|did not arrive in time/);
+  // Begun without begin_analysis.py: no arguments were kept, so the line carries none.
+  assert.doesNotMatch(late.out, /"begin":/);
   // A quick run in the same situation still ends timed_out, as before.
   const quick = await newRun(t);
   const begun = python("observe_video.py", ["--url", TIKTOK, "--mode", "content_read", "--duration-s", "200"], quick);
@@ -2961,7 +3108,7 @@ test("quick first read: the sample, the speech heard and the measured opening re
   assert.match(index, /- Speech: heard only for 0s–180s \(`transcript\.coverage`\); nothing said after that was heard\./);
   assert.match(index, /- Measurements \(cuts, silence, freezes, framing, brightness, loudness\): the first 60s only \(`media\.probed\.coverage`\), not the whole 1080\.2s\./);
   assert.match(index, /- Rule: frame any judgment about a stretch that was not sampled as not observed in this quick read\./);
-  assert.match(index, /The final step closes the report with one paragraph saying this was a quick first read/);
+  assert.match(index, /The final step puts one line saying this is a quick first read, and what it rests on, under the measurement line, and closes the report with the offer/);
   assert.doesNotMatch(index, /with this paragraph/);
   // The report's closing paragraph comes from the same facts.
   const quick = JSON.parse(spawnSync("python3", ["-I", "-B", "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); "
@@ -3003,8 +3150,12 @@ test("quick first read, diagnosis end to end: the finished report ends with the 
   const finished = python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run);
   assert.equal(finished.code, 0, finished.out);
   const report = await readFile(path.join(run, "report/VIDEO_DIAGNOSIS.md"), "utf8");
-  assert.equal(report.trimEnd().split("\n\n").at(-1), "This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard "
-    + "for the first 3 minutes only. A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it.");
+  const paragraphs = report.trimEnd().split("\n\n");
+  // What the quick read rests on sits right under the measurement line; only the offer closes the report.
+  assert.equal(paragraphs[3], "*This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard "
+    + "for the first 3 minutes only.*");
+  assert.match(paragraphs[2], /^\*TikTok video; 24 extracted frames/);
+  assert.equal(paragraphs.at(-1), "A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it.");
   const result = await readJson(path.join(run, "analysis/creator-task-result.json"));
   assert.deepEqual(result.details.quick_read, { duration_s: 1080.2, minutes: 18, frames: 24, speech: "partial", heard_minutes: 3, eta_minutes: 3 });
   assert.match(result.creator_view.data_note, /^TikTok video; 24 extracted frames; 1 cited frame refs; /);

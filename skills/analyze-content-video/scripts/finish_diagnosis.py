@@ -7,9 +7,13 @@ host run or retry a failed step. The host's normal final wrapper owns that one t
 
     python3 finish_diagnosis.py --run-dir <run> [--check [--finish-if-ready]]
 
-`--check` runs the same steps on scratch copies and writes nothing in the run: it prints every
+`--check` runs the same steps on scratch copies and writes no report: it prints every
 violation the creator view has against the delivery gates (field, limit and value), so the one
 correction of `analysis/creator_view.json` happens before the final step instead of ending the run.
+It counts each `needs_correction` in `analysis/view-check.json`. Once the view has had its correction, length and
+style violations (a field or the whole report over its cap, a sentence said twice) no longer stop the report: it is
+delivered as written and `length_overrun` in `analysis/timing.json` records them. A lost report is worse than a long
+one; every correctness gate still has to pass.
 Its exit code carries the verdict, so `--check && finish` never finishes an uncorrected view: 0 is
 `ready`, 3 is `needs_correction` (correct the view; not a failure) and 1 is a failed step.
 `--check --finish-if-ready` saves the separate final command: when the check is `ready` it runs the final step in
@@ -55,7 +59,28 @@ def view_can_fix(found: list[str]) -> bool:
                    and not any(mark in message for mark in VIEW_FIXABLE) for message in found)
 
 
-def commands(run: Path, analysis_out: Path, result_out: Path, report_out: Path) -> list[list[str]]:
+CHECKS = "view-check.json"
+
+
+def corrections(run: Path) -> int:
+    """How many times a check of this run's view answered needs_correction."""
+    try:
+        value = json.loads((run / "analysis" / CHECKS).read_text(encoding="utf-8")).get("needs_correction")
+    except (OSError, ValueError, AttributeError):
+        return 0
+    return value if isinstance(value, int) and value > 0 else 0
+
+
+def count_correction(run: Path) -> None:
+    try:
+        (run / "analysis" / CHECKS).write_text(json.dumps({"needs_correction": corrections(run) + 1}) + "\n",
+                                                encoding="utf-8")
+    except OSError:
+        pass
+
+
+def commands(run: Path, analysis_out: Path, result_out: Path, report_out: Path,
+             soft: bool = False) -> list[list[str]]:
     scripts = Path(__file__).resolve().parent
     analysis = run / "analysis"
     steps = [
@@ -68,7 +93,8 @@ def commands(run: Path, analysis_out: Path, result_out: Path, report_out: Path) 
          "--analysis", analysis_out, "--evidence", analysis / "content_evidence.json",
          "--request", analysis / "video-analysis-request.json", "--output", result_out],
         ["render_video_report.py", result_out, report_out],
-        ["validate_creator_shape.py", result_out, analysis_out, analysis / "content_evidence.json"],
+        ["validate_creator_shape.py", result_out, analysis_out, analysis / "content_evidence.json",
+         *(["--allow-soft"] if soft else [])],
         ["validate_creator_report.py", report_out],
     ]
     return [[sys.executable, "-B", str(scripts / step[0]), *map(str, step[1:])] for step in steps]
@@ -105,10 +131,11 @@ def check(run: Path, *, quiet_ready: bool = False) -> int:
     violations are listed together for the view's one correction instead of one gate at a time."""
     failed_steps: dict[str, list[str]] = {}
     not_run: list[str] = []
+    soft = corrections(run) > 0
     with tempfile.TemporaryDirectory(prefix="acv-check-") as scratch:
         scratch_dir = Path(scratch)
         for command in commands(run, scratch_dir / "video_analysis.json", scratch_dir / "creator-task-result.json",
-                                scratch_dir / REPORT):
+                                scratch_dir / REPORT, soft):
             step = Path(command[2]).name
             if NEEDS.get(step) in failed_steps or NEEDS.get(step) in not_run:
                 not_run.append(step)
@@ -128,6 +155,7 @@ def check(run: Path, *, quiet_ready: bool = False) -> int:
             verdict["gates"] = {step: GATE_TEXT[step] for step in failed_steps}
         if not_run:
             verdict["gates_not_run"] = not_run
+        count_correction(run)
         print(json.dumps(verdict, ensure_ascii=False, indent=1))
         print(CORRECTION_TEXT + (" The gates in gates_not_run could not run until the view builds; they check "
                                  + "; ".join(GATE_TEXT[step] for step in not_run) + ": recheck those against the "
@@ -150,8 +178,20 @@ def finish(run: Path) -> int:
     prepared = acv_timing.last_end(analysis, "prepare")
     if prepared:
         acv_timing.replace(analysis, "judge", prepared, started)
-    for command in commands(run, analysis / "video_analysis.json", analysis / "creator-task-result.json", pending):
-        result = subprocess.run(command, cwd=run)
+    soft = corrections(run) > 0
+    overrun: list[str] = []
+    for command in commands(run, analysis / "video_analysis.json", analysis / "creator-task-result.json", pending,
+                            soft):
+        if soft and Path(command[2]).name == "validate_creator_shape.py":
+            # Its warnings are the record of what the report went out with, not text for the reply.
+            result = subprocess.run(command, cwd=run, capture_output=True, text=True)
+            sys.stdout.write(result.stdout)
+            sys.stderr.write("".join(line + "\n" for line in result.stderr.splitlines()
+                                     if not line.startswith("WARNING:")))
+            overrun = [line[len("WARNING:"):].strip() for line in result.stderr.splitlines()
+                       if line.startswith("WARNING:")]
+        else:
+            result = subprocess.run(command, cwd=run)
         if result.returncode:
             # A failed gate leaves no report file behind: unvalidated output must never be read as the report.
             for leftover in (pending, final):
@@ -160,6 +200,9 @@ def finish(run: Path) -> int:
                   "written.", file=sys.stderr)
             acv_timing.replace(analysis, "validate", started)
             return result.returncode if result.returncode > 0 else 1
+    if overrun:
+        # The length and style violations the report went out with, for the record; nothing here decides anything.
+        acv_timing.note(analysis, "length_overrun", overrun)
     os.replace(pending, final)
     acv_timing.replace(analysis, "validate", started)
     acv_timing.record_reply(analysis, f"report/{REPORT}", len(final.read_text(encoding="utf-8").strip()))

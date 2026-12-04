@@ -339,6 +339,10 @@ def call_arguments(args: argparse.Namespace) -> dict[str, Any]:
             parameters.update({"sampling": "duration_scaled", "max_frames": args.max_frames})
             parameters.update({key: value for key, value in (getattr(args, "frame_options", None) or {}).items()
                                if key in FRAME_OPTION_KEYS and value})
+            # The same job listens to the audio it already downloaded (`data.heard`). Not a frame option: a server
+            # that does not know it ignores it, so it never causes a refusal and survives one.
+            if observation_order.listen_with_server_frames():
+                parameters["listen"] = True
         if quick and name in QUICK_OPERATIONS:
             # Fixed for the run at its first hand-over (fix_depth); a video at or under it gets the full pass.
             parameters["quick_above_s"] = int(quick)

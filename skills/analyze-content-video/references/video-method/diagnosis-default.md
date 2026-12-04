@@ -46,7 +46,8 @@ it is literal.
   it, and say what would confirm or kill it.
 
 **Evidence ids.** Every judgment cites what it stands on: a `frame_id`, `transcript.cue[i]`, a
-`media.probed.…` measure, `content_metadata.caption`, a metric name, or a viewer observation id
+`media.probed.…` measure, a heard note (`media.heard.note`, `media.heard.speech_kind`),
+`content_metadata.caption`, a metric name, or a viewer observation id
 (`viewer_observations.items[].id`, as listed in the evidence index). Viewer observations are timestamped notes from a whole-video viewing. Use what
 they report seeing or hearing, at their time span; ignore any evaluative word in them
 ("engaging", "effective", "great"), which is a note, not a verdict. A note spanning the whole video
@@ -249,16 +250,17 @@ These three were the claims that changed between repeated readings of the same v
 
 Words and music are separate evidence. A transcript, captions or machine-heard, is heard words:
 use it for what is said or sung, under the rules above. The music and the mix (character, energy,
-levels, a silent lead-in) need a measure (`media.probed.loudness`, `media.probed.silence`) or a
-whole-video note about sound; a transcript says nothing about them. With neither, say the music and
-mix were not analysed, and still use the words.
+levels, a silent lead-in) need a heard note (`media.heard`, the server's listening, on by default,
+or a whole-video note about sound) or a measure (`media.probed.loudness`, `media.probed.silence`);
+a transcript says nothing about them. With a heard note, judge them from it and use the measures
+as support. With neither, say the music and mix were not analysed, and still use the words.
 
 ## 7. What comes first in the answer
 
-- **Lead with the strongest insight.** Connect the viewer's desire, the creative device and the
-  payoff into a plausible reason someone would watch or act. Then name the main opportunity. Do
-  not lead with a fact-check, a plot retelling or a feature list. A question about why it
-  performed leads with the public data instead, as `performance` says.
+- **Answer the question, then the strongest insight.** Connect the viewer's desire, the creative
+  device and the payoff into a plausible reason someone would watch or act. Do not lead with a
+  fact-check, a plot retelling or a feature list. A question about why it performed leads with
+  the public data instead, as `performance` says.
 - **A strength says what to keep and why.** The moment, the mechanism, and what an edit must not
   break. Write strengths plainly; put a needed caveat once, where it matters, not after each one.
 - **A fix says where, why, and exactly how.** Where: time and what is on screen or said. Why: where
@@ -269,9 +271,9 @@ mix were not analysed, and still use the words.
   bottleneck.
 - **Never invent a problem to fill space.** Two real fixes beat three. Never recommend cutting the
   strongest existing hook; improve its bridge instead.
-- **Someone else's video.** Their post is not yours to repair: say what transfers as a mechanism
-  and what depends on their audience, and turn fixes into what to do in your own next video.
-  Borrow the structure, never the wording.
+- **Someone else's video** is not the creator's to repair. Only when they asked to learn from or
+  copy it, say what transfers and what depends on its audience, as moves for their next video;
+  otherwise read it neutrally. Borrow the structure, never the wording.
 - Times in prose as m:ss.
 
 **Weak and useful, from other videos (reasoning only, never their facts):**

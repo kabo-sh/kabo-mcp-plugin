@@ -11,8 +11,15 @@ Judge sound only from what was heard or measured for this video:
 - **Measured**: `media.probed.loudness` (lead-in silence, first audible time, mean and range of the
   momentary loudness), `media.probed.silence` spans, and the file's encoding block when present
   (integrated loudness, true peak, loudness over spans). Measures say when and how loud, never what.
-- **Heard**: viewer observations about sound (music present, its character and energy, speech,
-  sound effects). Notes, not verdicts: use what they heard, not their adjectives of quality.
+- **Heard**: `media.heard`, the server's listening to the audio track of the same file the frames
+  came from, on by default: `speech_kind` (foreground speech, music only, silent, unclear) and a
+  short note on the speech, the music and its character and energy, sound effects, and how they
+  change from the beginning through the middle to the end, with times where it was sure of them.
+  `silent` means no speech and no music; the note says what other sound (handling noise, room
+  tone, effects) was heard, and the note decides.
+  Whole-video viewer observations about sound are heard notes too. Notes, not verdicts: use what
+  was heard, not adjectives of quality. When `media.heard` is unavailable, the sound was not heard,
+  which is not the same as silent.
 - **Declared, not heard**: `audio_attribution` (original sound or not, a track's title and artist).
   It says which track was used, never how it sounds or how it sits in the mix.
 - **Transcript origin**: words with `transcript.origin` `speech_recognition` on a video using an
@@ -25,6 +32,18 @@ Judge sound only from what was heard or measured for this video:
 
 A transcript is heard words only. With neither a measure nor a heard note, say the music and mix
 were not analysed and stop there; the words may still be used as words.
+
+## Heard first, measured as support
+
+When `media.heard` is available, judge the music, the voice, the effects and the mix from it: what
+plays, whether a voice carries the video or music does, whether music sits under speech or competes
+with it, which effects mark which moments, and whether the energy builds, drops or stays flat. Then
+support it with the measures: the measured lead-in or first audible time for the opening, silence
+spans for gaps and the ending, loudness for how loud and how much it moves. Where the two agree,
+say both ("music from the first frame, heard as an upbeat bed; measured first sound at 0.0s"). Where
+they seem to disagree, a measure settles when and how loud, the heard note settles what it is. Where
+`speech_kind` is `music_only` and the transcript holds words, those words are sung: treat them as
+lyrics under the rules below, not as the creator speaking.
 
 ## Measurement first, inference second
 
@@ -45,7 +64,8 @@ creator needs them, list them as things to listen for, separate from the finding
    to the picture alone. Check the measured lead-in; on a short, a fraction of a second of silence
    at the start is already noticeable.
 3. **Does energy rise where the video pays off?** A broad match or mismatch between the music's
-   development and the video's turn is judgeable from listening notes. An exact second is not.
+   development and the video's turn is judgeable from the heard note's beginning, middle and end.
+   An exact second is not, unless the note gives one it was sure of; say it is approximate.
 4. **When speech carries the point, does the music stay under it?** Music that competes with words
    is the fix, whatever the track. General practice: music under speech sits well below the voice
    (a common starting point is around 15–20 dB under speech peaks), rising in gaps.
@@ -100,6 +120,9 @@ creator needs them, list them as things to listen for, separate from the finding
 
 - **A song, artist or remix identified by ear.** A title comes from metadata, on-screen text or
   speech, and is cited as that.
+- **Instruments, a genre, or a voice's language, gender or accent, from a heard note.** They are
+  the listener's impression; where they matter, say "heard as" and name what to listen for. A bed
+  under speech that the note calls music is "a bed under the voice (heard as music)".
 - **Lyrics**, quoted or paraphrased, anywhere in the answer. Sung words are not the video's
   message.
 - **That cuts do or do not land on the beat**, unless a beat measurement exists for this video

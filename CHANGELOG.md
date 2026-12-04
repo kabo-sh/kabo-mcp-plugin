@@ -2,6 +2,18 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.69
+
+- analyze-content-video: the answer comes first and frames the video by ownership (own video: what to fix; someone
+  else's or unknown: a neutral reading; an explicit wish to copy: what transfers); limitations are stated once; the
+  report keeps a 1,500-2,000 character budget with a 600-column summary unless the creator asks for detail, and an
+  over-length report falls back instead of being dropped; scores are given only when asked and rest on what the video
+  shows, never on views, likes or engagement rate; label-leak and duplicate checks before delivery.
+- analyze-content-video: uses the server's whole-audio listening note (`media.heard`, needs the backend `listen`
+  option) as citable sound evidence; the brief is read in pages and whole-video viewing starts earlier; the deep
+  analysis of a long video reuses the quick read's first-step arguments.
+- Ships the job-bound Studio animation Skill under `studio/` (#227), which is not a Web Skill.
+
 ## 1.0.68
 
 - remake-viral-video 1.0.34: cards over the creator's own finished talking video, as a branch of "a re-edit of
