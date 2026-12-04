@@ -946,6 +946,9 @@ test("begin --workspace, default diagnosis: the observation ends with the eviden
   assert.match(section3, /^- `media\.probed\.brightness` \(mean luma, 0-255\): 30 samples; whole video mean luma 121\.4 \(`\.whole_video`\); per shot \(`\.per_shot\[i\]` = shot index: mean luma\) \[0\] shot 0: 134\.9, .*\[5\] shot 5: 127\.5$/m);
   assert.match(section3, /^- `media\.probed\.mean_volume_db` = -1[0-9.]+ \(the loudness mean\)$/m);
   assert.match(section3, /^- `media\.probed\.measured`: shots, brightness, silence, loudness, freeze, framing$/m);
+  // The shot list and the screen fill say what they count: hard cuts only, and a non-black box that includes captions.
+  assert.match(section3, /^- `media\.probed\.shots` \(hard cuts the scene-change detector found .*graphics-led edit the count is a floor.*\): \{"count": 6, /m);
+  assert.match(section3, /^- `media\.probed\.framing` \(`content_rect` is the box around every non-black pixel .*Neither is the footage's own size or height: only the frames show that\): \{"fps": 30, /m);
   assert.match(section3, /^- `acquisition\[0\]` collect_public_metadata completed; `acquisition\[1\]` /m);
   const refs = new Set((await readJson(path.join(run, "analysis/content_evidence.references.json"))).evidence_refs);
   const cited = [...section3.matchAll(/`((?:media\.probed|media\.discrepancies|acquisition|owner_metrics)[A-Za-z0-9_.\[\]]*)`/g)].map((match) => match[1]);
