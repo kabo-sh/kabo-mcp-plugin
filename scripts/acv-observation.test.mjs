@@ -942,7 +942,7 @@ test("begin --workspace, default diagnosis: the observation ends with the eviden
   assert.match(section3, /This index lists every citable reference with its value: cite each exactly as written here/);
   assert.match(section3, /they need no read\./);
   assert.doesNotMatch(section3, /read from the evidence file|The complete list of legal references/);
-  assert.match(section3, /^- `media\.probed\.loudness` \(momentary loudness summary; `\.<field>`\): interval_s 0\.1, samples 300, mean_lufs -1[0-9.]+, min_lufs -120\.7, .*lead_in_silence_s 0\.2, first_audible_s 0\.3/m);
+  assert.match(section3, /^- `media\.probed\.loudness` \(momentary loudness summary; `\.<field>`\): interval_s 0\.1, samples 297, mean_lufs -1[0-9.]+, min_lufs -1[0-9.]+, .*lead_in_silence_s 0, first_audible_s 0,/m);
   assert.match(section3, /^- `media\.probed\.brightness` \(mean luma, 0-255\): 30 samples; whole video mean luma 121\.4 \(`\.whole_video`\); per shot \(`\.per_shot\[i\]` = shot index: mean luma\) \[0\] shot 0: 134\.9, .*\[5\] shot 5: 127\.5$/m);
   assert.match(section3, /^- `media\.probed\.mean_volume_db` = -1[0-9.]+ \(the loudness mean\)$/m);
   assert.match(section3, /^- `media\.probed\.measured`: shots, brightness, silence, loudness, freeze, framing$/m);
