@@ -704,7 +704,7 @@
                 "object",
                 "null"
               ],
-              "description": "A summary of the momentary-loudness series. `lead_in_silence_s` is how long the track is inaudible before the first sample above the floor, which is the difference between a hook that speaks and one that opens on nothing.",
+              "description": "A summary of the momentary-loudness series. `lead_in_silence_s` is how long the track is inaudible before the first sample above the floor, which is the difference between a hook that speaks and one that opens on nothing. Each sample is the loudness of the 400 ms before it; the meter's warm-up samples before its first full window are not counted as silence, so sound inside the first 400 ms reads as a lead-in of 0 and a first audible time of 0.",
               "additionalProperties": false,
               "properties": {
                 "interval_s": {
