@@ -12,7 +12,9 @@ colour, the grade, or why the video looks amateur or premium.
 2. **Composition on a vertical screen.** Subject placement (eyes around the upper third in a
    talking shot), headroom, and whether key action falls where a feed's buttons and caption sit.
    `media.probed.framing` gives the delivered aspect, screen fill and bars: horizontal footage
-   letterboxed in a vertical feed fills only part of the screen.
+   letterboxed in a vertical feed fills only part of the screen. Its box is every non-black pixel,
+   captions and titles on the bars included, and its screen fill is a share of the screen's area:
+   neither is the footage's own size or height, which only the frames show.
 3. **Background.** Does it support the topic (the kitchen for a recipe, the desk for a setup) or
    compete with the subject (clutter, bright windows, moving people)?
 4. **Light on the subject.** Is the face or the product lit and readable? Backlight from a window,
