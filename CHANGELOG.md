@@ -2,6 +2,19 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.70
+
+- analyze-content-video: the loudness summary no longer counts the loudness meter's 0.4 s warm-up as a silent
+  lead-in (every video with sound used to report a 0.3 s silent start and a -120.7 LUFS minimum); a real silent
+  lead-in of 0.4 s or more is still reported. The screen-fill figure is described as the non-black area including
+  captions, not the footage size, and detected cuts are described as hard cuts only (a floor on graphics-led edits).
+  Needs the matching kabo screen-fill formula fix, shipped in the same round.
+- recommend-publish-timing: fetched rows are staged for the scripts instead of entering the model's context
+  (`metadata.data_results: "staged"`, needs the matching Web host change); the six computing steps run as one
+  command with the staging step, the writing references are preloaded and the validator prints the recommendation;
+  when no format is named, the most-posted format is analysed. About 28% lower model cost per turn on pre with the
+  same accuracy.
+
 ## 1.0.69
 
 - analyze-content-video: the answer comes first and frames the video by ownership (own video: what to fix; someone
