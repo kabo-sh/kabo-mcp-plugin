@@ -66,6 +66,8 @@ function fixtureFor(t, original) {
   fs.mkdirSync(path.dirname(patch), { recursive: true });
   fs.writeFileSync(patch, original);
   fs.mkdirSync(path.join(fixture, "kabo-mcp-plugin/.git"), { recursive: true });
+  // The installer copies only 2.x Skills (it connects to the V2 address), so the stand-in clone is a 2.x one.
+  fs.writeFileSync(path.join(fixture, "kabo-mcp-plugin/plugin.json"), JSON.stringify({ version: "2.0.0" }));
   const bin = path.join(fixture, "bin");
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, "npx"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_hero">
-    <img src="../readme/hero.gif" alt="Kabo. Descubra quais vídeos estão bombando. Entenda por quê. Faça o seu. Sugestões diárias, análises de conta e remakes de vídeos virais com você na câmera, no assistente de IA que você já usa, no computador ou no celular. 4 assistentes de IA (Claude, ChatGPT, Grok Bot, Muse), 21 skills para criadores, 3 plataformas (YouTube, Instagram, TikTok)." width="100%" />
+    <img src="../readme/hero.gif" alt="Kabo. Descubra quais vídeos estão bombando. Entenda por quê. Faça o seu. Sugestões diárias, análises de conta e vídeos animados inspirados no que bombou, no assistente de IA que você já usa, no computador ou no celular. 4 assistentes de IA (Claude, ChatGPT, Grok Bot, Muse), 22 skills para criadores, 3 plataformas (YouTube, Instagram, TikTok)." width="100%" />
   </a>
 </p>
 
@@ -235,6 +235,9 @@ A conexão fornece as ferramentas de dados. As Skills acrescentam os fluxos de t
 npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
 ```
 
+Conectou o Kabo pela 1.x? Essa conexão aponta para `https://kabo.sh/mcp-pub`, que as Skills da 2.0 não usam.
+Remova-a e conecte primeiro `https://kabo.sh/mcp`; depois adicione as Skills.
+
 Instalação por Git e ZIP, como fixar uma versão, atualizar e desinstalar estão na
 [referência de instalação](../installation.md#skills-only).
 
@@ -303,6 +306,7 @@ para poder vincular a sua conta e salvar seus pilares, roteiros e preferências;
 Novidades da 2.0:
 
 - **Primeiro o storyboard, depois o vídeo.** `kabo-make-video` faz vídeos animados nos estilos do Kabo a partir de uma amostra, um vídeo de referência ou só um tema, com o preço antes e o storyboard para revisar antes do render. Substitui o `remake-viral-video`; o Kabo se conecta em `https://kabo.sh/mcp`.
+- **Se você usou o Kabo 1.x, reconecte uma vez.** O Kabo 2.0 se conecta em `https://kabo.sh/mcp`. Uma conexão adicionada pela 1.x (`https://kabo.sh/mcp-pub`) não funciona com as Skills da 2.0: remova-a, adicione `https://kabo.sh/mcp` e entre de novo ([como atualizar](../installation.md#updating-uninstalling-and-rollback)).
 
 Novidades de novembro de 2026:
 

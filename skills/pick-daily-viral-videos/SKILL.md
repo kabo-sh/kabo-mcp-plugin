@@ -175,8 +175,7 @@ One message in the creator's language. For each pick:
    - **Write my version:** a script and packaging for their platform (`create-script-and-packaging`).
    - **Make a similar video:** an animated video in one of Kabo's styles, modeled on this one
      (`kabo-make-video`, with the link as its reference). Kabo shows the credits before any charge,
-     and nothing is made until they confirm. Ignore the row's `remake` note: it describes the
-     retired talking-head remake, not this one.
+     and nothing is made until they confirm.
    - **When you post it:** Kabo never publishes; they post it themselves, or approve each post in a
      posting tool of their app. Say "I'll review it 24 hours after you post" (`review-new-posts`).
 

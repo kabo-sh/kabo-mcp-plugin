@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kabo",
   "version": "2.0.0-alpha.1",
-  "description": "Creator research and Make Similar video making with bundled workflows on the Kabo V2 MCP.",
+  "description": "Research YouTube, Instagram and TikTok creators, and make animated videos with Kabo.",
   "author": {
     "name": "Dealism",
     "email": "support@kabo.sh",
@@ -37,7 +37,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Kabo 2.0.0-alpha.1 (Plugin V2) connects to https://kabo.sh/mcp. kabo-make-video, a Make Similar video Skill that runs in Kabo's cloud (catalog, quote, storyboard review, frame and shot revisions, render), replaces remake-viral-video and studio/code2video. The other twenty-one creator Skills are unchanged apart from moving off retired tools. Pre-release: real-host acceptance and OpenAI marketplace review remain separate."
+        "release_notes": "Kabo 2.0 adds video making: send a sample, a reference video or just a topic, see the credits up front, review the storyboard, then get a finished animated video in one of Kabo's styles. You can change a single picture or redo a single shot, and the work runs in Kabo's cloud, so you can close the chat and come back. Kabo now connects at https://kabo.sh/mcp: if you connected an earlier version, reconnect Kabo once after updating."
       }
     }
   }

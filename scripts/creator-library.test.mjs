@@ -615,12 +615,10 @@ test("daily picks: the 7-day window takes priority by rank, then 30-day and 24-h
   assert.deepEqual(day1.skipped, { shown_on_earlier_day: 0, own_post: 1, same_author: 1, same_video_in_another_window: 1, no_link: 1, below_views_floor: 0 });
   assert.equal(day1.picks[0].reason, "Popular in your niche (a)");
   assert.equal(day1.picks[0].views, 99000);
-  // No duration: remake only says "will check first" and does not guess.
-  assert.match(day1.picks[0].remake, /checks whether this video qualifies/);
   assert.equal(day1.recorded, true);
   assert.equal(day1.generated_at, "2026-11-11T00:00:00Z");
-  // Evidence is only the basis the backend gives: no multiple, no pillar.
-  for (const key of ["multiple", "author_typical_views", "pillar_id"]) assert.equal(key in day1.picks[0], false);
+  // Evidence is only the basis the backend gives: no multiple, no pillar, and no hint about the retired remake.
+  for (const key of ["multiple", "author_typical_views", "pillar_id", "remake"]) assert.equal(key in day1.picks[0], false);
 
   // Running again the same day: do not reselect or overwrite, even if the backend gives a different result
   // this time.
@@ -657,12 +655,10 @@ test("daily picks: the 7-day window takes priority by rank, then 30-day and 24-h
   const day4 = await forYou(ready({ "7d": [video("f", "phi", 1, { content_id: "" })] }), "2026-11-14");
   assert.deepEqual(day4.picks.map(pick => pick.url), ["https://www.instagram.com/reel/f/"]);
   assert.deepEqual(day4.picks[0].keys, ["url:instagram.com/reel/f"]);
-  // The contract has no duration: remake is always "will check first"; when platform is missing, infer it
-  // from the link; when there is no title, use caption.
+  // When platform is missing, infer it from the link; when there is no title, use caption.
   const day5 = await forYou(ready({ "7d": [video("g", "g1", 1, { platform: null, title: null, caption: "caption g" })] }), "2026-11-15");
   assert.equal(day5.picks[0].platform, "instagram");
   assert.equal(day5.picks[0].title, "caption g");
-  assert.match(day5.picks[0].remake, /checks whether this video qualifies/);
 });
 
 // Codex measured (YouTube account): author_handle is null for all 30 picks, and the links are watch?v=....

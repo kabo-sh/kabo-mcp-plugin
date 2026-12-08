@@ -1573,14 +1573,6 @@ def cmd_evidence(args):
 
 # ---------------------------------------------------------------- daily picks
 
-def remake_note(platform):
-    # Remake accepts only talking-head or voice-over videos under 10 minutes; backend picks give no duration,
-    # and whether one qualifies is checked by remake itself before charging, so nothing is guessed here.
-    if platform is None or platform in ("instagram", "youtube", "tiktok"):
-        return "checked first: before a remake, Kabo checks whether this video qualifies"
-    return "not supported for this platform"
-
-
 # Daily picks take only the get_for_you_videos result from the backend: the backend filters by "same field
 # as the account, matching language" and sorts by public views,
 # and the backend decides the rules. Only display limits are applied here: at most 3 per day; 7 days first,
@@ -1654,8 +1646,7 @@ def video_keys(item):
 
 
 def platform_of(item):
-    # When platform is missing, infer it from the link domain; if it cannot be inferred it is None (the remake
-    # hint falls back to "will check before remaking").
+    # When platform is missing, infer it from the link domain; if it cannot be inferred it is None.
     named = (first_text(item.get("platform")) or "").lower()
     if named:
         return named
@@ -1765,7 +1756,6 @@ def select_picks(payload, shown, own_handle, count):
                     "author_id": str(row["author_id"]) if row.get("author_id") not in (None, "") else None,
                     "published_at": first_text(row.get("published_at")),
                     "content_id": str(row["content_id"]) if row.get("content_id") not in (None, "") else None,
-                    "remake": remake_note(platform_of(row)),
                     "keys": sorted(keys)})
     return chosen, skipped, sizes, floors
 

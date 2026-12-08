@@ -50,7 +50,10 @@ const analysis = {
 };
 
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-function mediaEnvelope(request, jobId) {
+// The operation a frame job is answered under: the server routes hosted media by URL, and collect_video_media names
+// each call after the answering operation (public_video_<operation>), so both namings must be staged.
+const KEYFRAME_OPERATIONS = ["extract_keyframes", "extract_keyframes_hosted_media", "extract_keyframes_hosted_stream"];
+function mediaEnvelope(request, jobId, keyframeOperation = "extract_keyframes_hosted_media") {
   const base = {
     schema_version: "1.0", connector_id: "public-video-media", provider: "fixture", status: "completed", summary: "ok",
     limitations: [], credential_values_recorded: false, job_id: jobId, evidence_ref: `ev-${jobId}`, raw_sha256: "a".repeat(64),
@@ -64,10 +67,10 @@ function mediaEnvelope(request, jobId) {
       artifacts: [{ kind: "transcript", bytes: 10, sha256: "b".repeat(64), object_ref: `creator-media/${jobId}/epoch-1/transcript.json` }] } };
   const frames = [0, 0.5, 1, 1.5, 2, 2.5, 3, 10].map((t, i) => ({ bytes: 100, sha256: "c".repeat(64), frame_id: `frame-${String(i + 1).padStart(4, "0")}`, t_seconds: t,
     object_ref: `creator-media/${jobId}/epoch-1/frame-${String(i + 1).padStart(4, "0")}.jpg` }));
-  return { ...base, operation: "extract_keyframes_hosted_media", data: { frames, artifacts: frames.map((f) => ({ kind: "keyframes", bytes: 100, sha256: f.sha256, object_ref: f.object_ref })),
+  return { ...base, operation: keyframeOperation, data: { frames, artifacts: frames.map((f) => ({ kind: "keyframes", bytes: 100, sha256: f.sha256, object_ref: f.object_ref })),
     selection: "duration_scaled_v1", duration_s: 30, frame_count: frames.length } };
 }
-function composite(args, pendingGroups = new Set()) {
+function composite(args, pendingGroups = new Set(), keyframeOperation = undefined) {
   const jobs = [], list = [], unfinished = [];
   args.requests.forEach((request, index) => {
     const group = `${request.content_id}/${request.operation}`;
@@ -75,8 +78,8 @@ function composite(args, pendingGroups = new Set()) {
     const pending = pendingGroups.has(group);
     jobs.push({ group, content_id: request.content_id, operation: request.operation, attempt: 1, job_id: jobId, status: pending ? "running" : "completed" });
     if (pending) { unfinished.push(group); return; }
-    const result = mediaEnvelope(request, jobId);
-    list.push({ tool: `public_video_${request.operation}`,
+    const result = mediaEnvelope(request, jobId, keyframeOperation);
+    list.push({ tool: `public_video_${result.operation}`,
       parameters: request.parameters, group, attempts: 1, result });
   });
   return { schema_version: "kabo-composite-fetch.v1", tool: "collect_video_media", status: unfinished.length ? "partial" : "completed", calls: list,
@@ -85,7 +88,8 @@ function composite(args, pendingGroups = new Set()) {
 }
 const save = (file, result) => writeFile(file, JSON.stringify({ content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result }));
 
-test("video watch single composite call: hand off one call, resume until a terminal state, write the snapshot by group and print the opening-frame reads and the author pack", async (t) => {
+for (const keyframeOperation of KEYFRAME_OPERATIONS)
+test(`video watch single composite call (keyframes answered as ${keyframeOperation}): hand off one call, resume until a terminal state, write the snapshot by group and print the opening-frame reads and the author pack`, async (t) => {
   const workspace = await mkdtemp(path.join(os.tmpdir(), "kabo-deep-media-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const init = python("static_host.py", ["init", "--workspace", workspace]);
@@ -106,14 +110,15 @@ test("video watch single composite call: hand off one call, resume until a termi
 
   // The first result still has jobs running: the resume hands off the same call again (same run_key, same set
   // of requests).
-  await save(saveOf(first.out), composite(args, new Set([`${ids[0]}/extract_keyframes`])));
+  await save(saveOf(first.out), composite(args, new Set([`${ids[0]}/extract_keyframes`]), keyframeOperation));
   const second = shell(resumeOf(first.out));
   assert.equal(second.code, 0, second.out);
   assert.match(second.out, /1 media job\(s\) are still running/);
   assert.deepEqual(calls(second.out)[0].arguments, args);
   assert.notEqual(saveOf(second.out), saveOf(first.out));
 
-  const final = composite(args);
+  const final = composite(args, new Set(), keyframeOperation);
+  assert.ok(final.calls.some((call) => call.tool === `public_video_${keyframeOperation}`));
   await save(saveOf(second.out), final);
   const third = shell(resumeOf(second.out));
   assert.equal(third.code, 0, third.out);
@@ -410,4 +415,56 @@ test("whole video-watch batch fails upstream: a failed composite result marked i
   const outcomes = JSON.parse(await readFile(path.join(run, "watch_outcomes.json"), "utf8"));
   assert.equal(outcomes.watched_count, 0);
   assert.deepEqual([...new Set(outcomes.videos.map((video) => video.unwatched_reason))], ["jobs_failed"]);
+});
+
+// Inbound vs outbound keyframe names. The Skill only ever calls public_video_extract_keyframes; the server may answer
+// a frame job under a hosted operation, and a composite names that call public_video_extract_keyframes_hosted_media or
+// _hosted_stream. A single result, a job poll and a re-sign answered under any of the three names are all staged;
+// job-call refuses to issue a hosted name, and a "call it again" hint names the tool that is actually called.
+test("keyframes: results answered as extract_keyframes or a hosted variant stage as a single result, a job poll and a re-sign; only the canonical tool is called", async (t) => {
+  const workspace = await mkdtemp(path.join(os.tmpdir(), "kabo-keyframe-names-"));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
+  const host = path.join(scripts, "static_host.py");
+  const run = spawnSync("python3", [host, "init", "--workspace", workspace], { encoding: "utf8", env }).stdout.trim();
+  const stage = async (tool, value, n) => {
+    const file = path.join(workspace, `input-${tool}-${n}.json`);
+    await writeFile(file, JSON.stringify(value));
+    return spawnSync("python3", [host, "stage", "--tool", tool, "--input", file], { cwd: run, encoding: "utf8", env: { ...env, KABO_STATIC_RUN_DIR: run } });
+  };
+  const replies = [["public_video_extract_keyframes", "extract_keyframes"],
+    ["public_video_extract_keyframes_hosted_media", "extract_keyframes_hosted_media"],
+    ["public_video_extract_keyframes_hosted_stream", "extract_keyframes_hosted_stream"]];
+  let n = 0;
+  for (const [tool, operation] of replies) {
+    const envelope = (tag) => ({ schema_version: "1.0", connector_id: "public-video-media", operation, provider: "fixture", status: "completed",
+      summary: "ok", limitations: [], credential_values_recorded: false, job_id: `job-${operation}`, evidence_ref: `ev-${operation}-${tag}`,
+      raw_sha256: `${operation}-${tag}`.padEnd(64, "0").slice(0, 64), data: { frames: [], artifacts: [], frame_count: 0 } });
+    const single = await stage(tool, { structuredContent: { result: envelope("single") } }, n++);
+    assert.equal(single.status, 0, `${tool} single: ${single.stderr}`);
+    const polled = await stage("get_research_data_job", { structuredContent: { job_id: `job-${operation}`, status: "completed", envelope: envelope("job") } }, n++);
+    assert.equal(polled.status, 0, `${operation} poll: ${polled.stderr}`);
+    const resigned = await stage("get_research_data_download", { structuredContent: { download: { status: "unavailable", reason: "too_large" }, result: envelope("resign") } }, n++);
+    assert.equal(resigned.status, 0, `${operation} re-sign: ${resigned.stderr}`);
+  }
+  const probe = String.raw`
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import static_host as h
+env = {"connector_id": "public-video-media", "operation": "extract_keyframes_hosted_stream", "evidence_ref": "ev-1", "status": "completed"}
+print(json.dumps([h.renew_hint("public_video_extract_keyframes_hosted_media", env), h.renew_hint("get_research_data_download", env)]))
+`;
+  const hints = JSON.parse(spawnSync("python3", ["-c", probe, scripts], { encoding: "utf8", env }).stdout);
+  for (const hint of hints) {
+    assert.match(hint, /call public_video_extract_keyframes again/i);
+    assert.doesNotMatch(hint, /hosted/);
+  }
+  const call = (tool) => spawnSync("python3", [host, "job-call", "--tool", tool, "--parameters", JSON.stringify({ url: "https://www.youtube.com/watch?v=abc" })],
+    { cwd: run, encoding: "utf8", env: { ...env, KABO_STATIC_RUN_DIR: run } });
+  assert.equal(call("public_video_extract_keyframes").status, 0);
+  for (const [tool] of replies.slice(1)) {
+    const refused = call(tool);
+    assert.notEqual(refused.status, 0, tool);
+    assert.match(refused.stderr, /Not a deferred media tool of this Skill/);
+  }
 });

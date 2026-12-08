@@ -2,8 +2,8 @@
 name: start-with-kabo
 description: "Start here when a creator is new to Kabo or asks, in any language, to get started, set up, be onboarded or be shown how to use Kabo (for example: first time using Kabo, get me started, set me up, onboard me, what are my content pillars). First session with Kabo: explain what Kabo does, link one public Instagram, TikTok or YouTube account, read its recent posts, propose 2-4 content pillars for the creator to confirm, save them to Kabo once, give today's picks, then offer three daily jobs (picks, new-post review, account review). Not a full account review."
 license: MIT
-compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp, Python 3, a persistent workspace the daily Skills reuse (a fixed folder such as ~/kabo-workspace when the host makes a new working folder for every conversation; without one, picks can repeat), and script access to kabo.sh and the signed storage.googleapis.com links in Kabo results. Kabo permissions: data to read the posts; workspace:read for the linked account, profile and picks; workspace:write only to link the account, start the profile and save the confirmed pillars, when the creator agrees."
-allowed-tools: get_kabo_info list_connected_accounts connect_public_account prepare_creator_profile get_creator_profile update_content_preferences get_for_you_videos collect_account_history collect_video_media get_research_data_download get_research_data_job
+compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp, Python 3, a persistent workspace the daily Skills reuse (a fixed folder such as ~/kabo-workspace if the host starts a new folder per conversation; otherwise picks can repeat), and script access to kabo.sh and the signed storage.googleapis.com links in Kabo results. Kabo permissions: data to read posts; workspace:read for the account, profile and picks; workspace:write only to link the account, start the profile and save confirmed pillars."
+allowed-tools: get_kabo_info get_research_capabilities list_connected_accounts connect_public_account prepare_creator_profile get_creator_profile update_content_preferences get_for_you_videos collect_account_history collect_video_media get_research_data_download get_research_data_job
 ---
 
 # Start With Kabo
@@ -172,55 +172,12 @@ Act on two of its actions only:
 Any other answer (including `wait`): go on now; do not wait for the profile. Whenever a script
 prints `say_to_creator: false`, there is nothing to tell the creator for that step.
 
-**Posts.** Print the request and make one call with it, unchanged:
-
-```sh
-cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' history-request --platform <platform> --handle '<handle>' --depth full
-```
-
-Call `collect_account_history` with the printed arguments. Its result has a download url; the 22
-characters between `research-export/v1/` and `.json` are the result id. Never retype or paste
-returned data:
-
-```sh
-cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/static_host.py' fetch --tool collect_account_history --id=<result id>
-cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' snapshot --platform <platform> --output snapshot/posts.json
-cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' ingest --library '<library directory>' --snapshot snapshot/posts.json --handle '<handle>'
-cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' posts --library '<library directory>' --limit 40 --tell
-```
-
-- A result with no download url: save it whole to `host-results/01-collect_account_history.json` in
-  the run (with the host's file-write tool) and use `--input` with that file instead of `--id`. When
-  `fetch` reports no ready download, run the same command with `stage`. An expired id (ids last 10
-  minutes): make the same call again and fetch the new id at once.
-- A refused result ("MCP error contains no terminal connector evidence: …") is a failed call: an
-  invalid input is never retried unchanged; a rate limit, server error or empty answer gets one
-  retry. If the posts still cannot be read, or the handle does not resolve, stop and ask the creator
-  to confirm the handle. Never read a different account in its place.
-
-The first `ingest` records the binding time: posts published after it are the ones `review-new-posts`
-will review. `posts` lists every video post with its age, public views and its multiple of the
-account's typical views (the median of posts at least 72 hours old), and prints `tell_creator_now`:
-send it now. Photo and carousel posts have no views and are left out.
-
-**Transcripts for the posts that decide.** Captions often carry only hashtags, so read up to 8
-transcripts: the most viewed posts of the subjects you see and the most recent ones. Name them with
-`--content-id` (with none given, the script takes the 4 most viewed and the 4 most recent):
-
-```sh
-cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/creator_library.py' media-request --library '<library directory>' --content-id <id> --content-id <id>
-```
-
-Call `collect_video_media` with the printed arguments, unchanged. While the result still reports
-pending jobs (`coverage.pending` above 0), call it again right away with the same arguments (nothing
-is queued or charged twice), up to 6 times in all, and use the last result. Then:
-
-```sh
-cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/static_host.py' fetch --tool collect_video_media --id=<result id>
-cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' transcripts
-```
-
-A post whose transcript failed or came back empty is a gap: use its caption and say so.
+**Posts and transcripts.** Read the posts, then up to 8 transcripts, exactly as
+`references/read-posts.md` says: one `collect_account_history` call, then `collect_video_media` for the
+transcripts. Send each `tell_creator_now` as it is printed. The first `ingest` records the binding
+time: posts published after it are the ones `review-new-posts` will review. If the posts cannot be read
+or the handle does not resolve, stop and ask the creator to confirm the handle; never read a different
+account in its place.
 
 ## 4. Propose content pillars and agree them
 
@@ -315,7 +272,7 @@ most twice while Kabo prepares the picks); when it says `say_to_creator: false`,
 message. Never repeat a line you already sent. Describe the picks only by what Kabo returned (views, rank, Kabo's reason):
 Kabo may still be using a list made before the pillars were saved, so never say they were chosen for
 the pillars just confirmed. With the picks, name in one line each what the creator can ask for next (a
-breakdown, a script, a remake). If there are none today, send its one line and go on.
+breakdown, a script, a similar video). If there are none today, send its one line and go on.
 
 ## 7. Offer three daily jobs, with times already filled in
 

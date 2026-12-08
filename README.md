@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_hero">
-    <img src="docs/readme/hero.gif" alt="Kabo. See which videos take off. Learn why. Make yours. Daily picks, account reviews and viral-video remakes with you on camera, in the AI assistant you already use, on your computer or your phone. 4 AI assistants (Claude, ChatGPT, Grok Bot, Muse), 21 creator skills, 3 platforms (YouTube, Instagram, TikTok)." width="100%" />
+    <img src="docs/readme/hero.gif" alt="Kabo. See which videos take off. Learn why. Make yours. Daily picks, account reviews and animated videos modeled on what took off, in the AI assistant you already use, on your computer or your phone. 4 AI assistants (Claude, ChatGPT, Grok Bot, Muse), 22 creator skills, 3 platforms (YouTube, Instagram, TikTok)." width="100%" />
   </a>
 </p>
 
@@ -229,6 +229,9 @@ The connection provides the data tools. The Skills add the workflows. If you con
 npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
 ```
 
+Connected with Kabo 1.x? That connection points to `https://kabo.sh/mcp-pub`, which the 2.0 Skills do not
+use. Remove it and connect `https://kabo.sh/mcp` first, then add the Skills.
+
 Git and ZIP installs, pinning a version, updating and uninstalling are in the
 [installation reference](docs/installation.md#skills-only).
 
@@ -296,6 +299,7 @@ workspace so that it can link your account and save your pillars, scripts and pr
 New in 2.0:
 
 - **Make a video, storyboard first.** `kabo-make-video` makes animated videos in Kabo's styles from a sample, a reference video or just a topic, with the price shown up front and the storyboard to review before the render. It replaces `remake-viral-video`; Kabo connects at `https://kabo.sh/mcp`.
+- **Reconnect once if you used Kabo 1.x.** Kabo 2.0 connects at `https://kabo.sh/mcp`. A connection added by 1.x (`https://kabo.sh/mcp-pub`) does not work with the 2.0 Skills: remove it, add `https://kabo.sh/mcp` and sign in again ([how to update](docs/installation.md#updating-uninstalling-and-rollback)).
 
 New in November 2026:
 

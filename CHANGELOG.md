@@ -7,6 +7,16 @@ The version number follows `plugin.json`; the root package version in `.claude-p
 Plugin V2. Pre-release on branch `feat/plugin-v2`; not for the `stable` branch or Kabo Web until the V2 server and
 real-host acceptance are done.
 
+- Hosted keyframe replies: `analyze-content-video` and `review-creator-account-deep` accept `collect_video_media`
+  results named `public_video_extract_keyframes_hosted_media` or `_hosted_stream` (staging, job polling and
+  re-signing), while every outbound call still names `public_video_extract_keyframes`.
+- Kabo Web stays on 1.x: `web-publish.yml` refuses a `v2.*` tag or a `plugin.json` major of 2 or more before any
+  cloud credential is requested, and `scripts/web-publish/plugin-web.mjs` refuses the same at its entry.
+- Installer `kabo-sh` 0.1.0 (not published): it connects to `https://kabo.sh/mcp` and refuses to copy Skills from
+  the `stable` branch until they are 2.x, pointing to `npx kabo-sh@0.0 install` meanwhile.
+- Daily picks no longer carry the retired `remake` hint; `start-with-kabo`'s compatibility line is under 500
+  characters; `kabo-make-video` lists every required field for quotes, frame revisions and shot retakes, explains
+  `storyboard_ref` with `shot_patch`, and gives no time estimate beyond `get_video_job`'s `storyboard.est_seconds`.
 - The connection moves to the V2 resource `https://kabo.sh/mcp` (`mcp.json`, `.mcp.json`, `host-auth.json`,
   `runtime-contract.json`, the installer and every Skill's compatibility line). Scopes match the provider's
   `MCP_V2_RESOURCE_SCOPES`: `openid profile email offline_access` plus `data video workspace:read workspace:write`;

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_hero">
-    <img src="../readme/hero.gif" alt="Kabo。看哪些视频火了，弄明白为什么，再做出你自己的版本。每日精选、账号复盘、由你本人出镜的爆款视频翻拍，都在你已经在用的 AI 助手里完成，电脑和手机上都能用。4 个 AI 助手（Claude、ChatGPT、Grok Bot、Muse），21 个创作者技能，3 个平台（YouTube、Instagram、TikTok）。" width="100%" />
+    <img src="../readme/hero.gif" alt="Kabo。看哪些视频火了，弄明白为什么，再做出你自己的版本。每日精选、账号复盘，以及参照爆款做出的动画视频，都在你已经在用的 AI 助手里完成，电脑和手机上都能用。4 个 AI 助手（Claude、ChatGPT、Grok Bot、Muse），22 个创作者技能，3 个平台（YouTube、Instagram、TikTok）。" width="100%" />
   </a>
 </p>
 
@@ -231,6 +231,9 @@ npx -y kabo-sh install
 npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
 ```
 
+之前用 Kabo 1.x 连接过？那个连接指向 `https://kabo.sh/mcp-pub`，2.0 的技能不会用它。请先删掉它并连接
+`https://kabo.sh/mcp`，再添加技能。
+
 用 Git 和 ZIP 安装、固定版本、更新和卸载的方法，见
 [安装参考](../installation.md#skills-only)。
 
@@ -296,6 +299,7 @@ Instagram 和 TikTok、在你已经在用的助手里工作、并且能把一个
 2.0 的更新：
 
 - **先审分镜，再出视频。** `kabo-make-video` 用样片、参考视频或者只用一个主题，做 Kabo 画风的动画视频，先报价、再审分镜、最后渲染。它取代了 `remake-viral-video`；Kabo 的连接地址是 `https://kabo.sh/mcp`。
+- **用过 Kabo 1.x 的，需要重新连接一次。** Kabo 2.0 连接的是 `https://kabo.sh/mcp`。1.x 添加的连接（`https://kabo.sh/mcp-pub`）不能配合 2.0 的技能使用：请删掉它，添加 `https://kabo.sh/mcp` 并重新登录（[更新方法](../installation.md#updating-uninstalling-and-rollback)）。
 
 2026 年 11 月的更新：
 

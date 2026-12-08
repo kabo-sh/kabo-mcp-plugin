@@ -179,8 +179,27 @@ function cloneSkills() {
 }
 
 function cloneSkillsOnce() {
-  if (exists(path.join(CLONE_DIR, ".git"))) return run("git", ["-C", CLONE_DIR, "pull", "--ff-only"]);
-  return run("git", ["clone", "--branch", "stable", "--single-branch", `${REPO_URL}.git`, CLONE_DIR]);
+  const ok = exists(path.join(CLONE_DIR, ".git"))
+    ? run("git", ["-C", CLONE_DIR, "pull", "--ff-only"])
+    : run("git", ["clone", "--branch", "stable", "--single-branch", `${REPO_URL}.git`, CLONE_DIR]);
+  return ok && (dryRun || skillsMatchConnection());
+}
+
+// This installer connects to the V2 address (MCP_URL), which only Plugin 2.x Skills call. Until 2.x reaches the
+// stable branch, stable still holds 1.x Skills written for the old address; pairing them would leave every Skill
+// calling tools the connection does not have, so stop instead of copying them.
+function skillsMatchConnection() {
+  let version = "";
+  try {
+    version = String(JSON.parse(fs.readFileSync(path.join(CLONE_DIR, "plugin.json"), "utf8")).version ?? "");
+  } catch {
+    // An unreadable plugin.json is reported below as an unknown version.
+  }
+  const major = /^(\d+)\./.exec(version);
+  if (major && Number(major[1]) >= 2) return true;
+  out(`  The Skills on the stable branch are version ${version || "unknown"}, but this installer (kabo-sh ${VERSION}) needs Kabo 2.x Skills for ${MCP_URL}.`);
+  out("  Kabo 2.0 is not on the stable branch yet. Install with the previous installer instead:  npx kabo-sh@0.0 install");
+  return false;
 }
 
 function skillNames() {

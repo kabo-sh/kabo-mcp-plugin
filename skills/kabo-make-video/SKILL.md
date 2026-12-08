@@ -109,8 +109,8 @@ Never ask the creator to paste a file's contents, and never upload a file they d
      render), and their balance (`available_credits`; or read `credits` from `get_workspace_context`);
    - how many free frame revisions they have (`free_revisions_remaining`);
    - the length, resolution and engine the quote covers;
-   - that the storyboard takes a few minutes and the full render longer; they can close the chat and
-     come back.
+   - that every stage runs in the cloud, so they can close the chat and come back. The quote has no
+     time estimate; do not promise one.
 4. Wait for an explicit yes. A quote is tied to one project version and price and expires
    (`expires_at`); if the project changed or the quote expired, quote again. When the balance is short,
    say so and stop: never start a stage the creator cannot pay for.
@@ -146,25 +146,29 @@ Revisions never overwrite: each produces a new checkpoint, and the earlier one s
 
 **Change one storyboard picture** (video-engine styles):
 
-1. Quote it: `quote_video_plan` with `target_stage: "revise_frame"`, `target_id` (the shot id, such as
-   `S3`) and `checkpoint_id` (the storyboard being revised). Tell the creator whether it uses a free
-   revision (`uses_free_revision`) or what it costs, and wait for a yes.
-2. Call `revise_video_frame` with `checkpoint_id`, `frame_id`, the creator's change as `instruction`,
-   `expected_version`, the `quote_token`, a new `idempotency_key` and a `mode`:
+1. Quote it: `quote_video_plan` with `project_id`, `project_revision` (the saved version),
+   `target_stage: "revise_frame"`, `target_id` (the shot id, such as `S3`) and `checkpoint_id` (the
+   storyboard being revised). Tell the creator whether it uses a free revision (`uses_free_revision`)
+   or what it costs, and wait for a yes.
+2. Call `revise_video_frame` with `project_id`, `checkpoint_id`, `frame_id`, the creator's change as
+   `instruction`, `expected_version`, the `quote_token`, a new `idempotency_key` and a `mode`:
    - `edit`: change part of the picture and keep the rest;
    - `erase_text`: remove unwanted text from the picture;
    - `redraw`: draw the picture again from the instruction.
 3. Show the new picture from `get_video_job` on the returned checkpoint and ask again.
 
-**Redo one rendered shot** (after a render, video-engine styles): quote with
-`target_stage: "retake_shot"`, the shot id as `target_id` and the rendered `checkpoint_id`; after a yes,
-call `retake_video_shot` with `shot_id`. A retake draws the same shot again from its picture and
+**Redo one rendered shot** (after a render, video-engine styles): quote with `project_id`,
+`project_revision`, `target_stage: "retake_shot"`, the shot id as `target_id` and the rendered
+`checkpoint_id`; after a yes, call `retake_video_shot` with `project_id`, `checkpoint_id`, `shot_id`,
+`expected_version`, the `quote_token` and a new `idempotency_key`. A retake draws the same shot again from its picture and
 prompt; it does not take new directions. To change what a shot shows, revise its storyboard picture
 first.
 
 **Change the plan** (topic, script, style, length, aspect): save a new version with
 `save_video_project`, quote again and prepare a new storyboard. A note for one shot's picture can go in
-`shot_patch` (`shot_id` and `visual_note`); it applies the next time that shot's picture is made.
+`shot_patch` (`shot_id` and `visual_note`) together with `storyboard_ref`, the id of this project's
+storyboard checkpoint that holds the shot (a `plan`, `pictures` or revised-frame checkpoint); the save is
+refused without it. The note applies the next time that shot's picture is made.
 
 `revise_video_frame` and `retake_video_shot` work on video-engine styles. For a code-engine style, make
 a change by saving a new version and preparing a new storyboard.
@@ -173,13 +177,14 @@ a change by saving a new version and preparing a new storyboard.
 
 Only after the creator approves a ready `pictures` checkpoint:
 
-1. Quote with `target_stage: "render"` and wait for a yes to the render credits.
+1. Quote with `project_id`, `project_revision` and `target_stage: "render"`, and wait for a yes to the
+   render credits.
 2. Call `render_reviewed_video` with `project_id`, `approved_checkpoint_id` (the approved storyboard),
    `expected_version`, the `quote_token` and a new `idempotency_key`. The approved script and pictures
    are pinned; Kabo runs voice, shots and mix in the cloud.
-3. Tell the creator it runs in the background, how long the quote estimates, and that they can close the
-   chat: next time, ask about the video and you will look it up (`list_video_projects`, then
-   `get_video_job` with `project_id`).
+3. Tell the creator it runs in the background and that they can close the chat. Give a time only from
+   `storyboard.est_seconds` in `get_video_job`, and call it an estimate. Next time, ask about the video
+   and you will look it up (`list_video_projects`, then `get_video_job` with `project_id`).
 4. When `state` is `ready`, give `video_url` as the finished MP4 link and `studio_review_url`. Offer one
    follow-up: redo a shot, or make another version.
 

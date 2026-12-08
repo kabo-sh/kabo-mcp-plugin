@@ -20,7 +20,8 @@ What gets installed:
    dynamic client registration, no API key). Ask for these permissions: `openid profile email
    offline_access data video workspace:read workspace:write`, with `resource=https://kabo.sh/mcp`.
 2. The Skill folders under `skills/` in this repository (branch `stable`). Each Skill is a folder with a
-   `SKILL.md` and Python 3 scripts. Keep every file; `SKILL.md` alone is not enough.
+   `SKILL.md`, and most also have Python 3 scripts; cloud-only Skills such as `kabo-make-video` have no
+   scripts and need no local Python. Keep every file; `SKILL.md` alone is not enough.
 
 ## Claude Code
 

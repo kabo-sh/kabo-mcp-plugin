@@ -189,7 +189,28 @@ export async function readHostPolicies(url, gated, fetchImpl = fetch) {
   return result;
 }
 
+/**
+ * Plugin 2.x (Plugin V2) connects to https://kabo.sh/mcp and must never reach the Kabo Web overlay, which serves the
+ * 1.x Skills against /mcp-pub. The release's plugin.json decides: a missing or unreadable version, or a major version of
+ * 2 or more (in plugin.json or in the tag), is refused before anything is read from or written to the bucket.
+ */
+export function assertWebPublishable({ pluginRoot, pluginTag = null }) {
+  let version;
+  try {
+    version = JSON.parse(fs.readFileSync(path.join(pluginRoot ?? '', 'plugin.json'), 'utf8')).version;
+  } catch {
+    fail('the release has no readable plugin.json; refusing to publish to Web');
+  }
+  const major = /^(\d+)\.\d+\.\d+(?:[-+].*)?$/.exec(version ?? '')?.[1];
+  if (major === undefined) fail(`plugin.json version ${JSON.stringify(version)} is not SemVer; refusing to publish to Web`);
+  const tagMajor = pluginTag ? /^v(\d+)\./.exec(pluginTag)?.[1] : undefined;
+  if (Number(major) >= 2 || (tagMajor !== undefined && Number(tagMajor) >= 2))
+    fail(`plugin ${version}${pluginTag ? ` (${pluginTag})` : ''} is Plugin V2 (major 2 or later); Kabo Web serves only 1.x releases`);
+  return version;
+}
+
 export async function publish({ store, bundleStore = store, pluginRoot, pluginCommit, pluginTag = null, targetName = 'index', skills, hold = [], debut = [], hostPolicies = null, now = new Date() }) {
+  assertWebPublishable({ pluginRoot, pluginTag });
   if (!COMMIT.test(pluginCommit ?? '')) fail('plugin commit must be 40 lowercase hex characters');
   const object = target(targetName);
   const readChannel = async (channel) => {
@@ -364,8 +385,10 @@ function option(name) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   try {
-    const store = new GcsObjectStore({ bucket: process.env.KABO_SKILL_REGISTRY_BUCKET || fail('KABO_SKILL_REGISTRY_BUCKET is required'), accessToken: process.env.GCS_ACCESS_TOKEN });
     const command = process.argv[2];
+    // Refuse a 2.x release before touching any credential or bucket.
+    if (command === 'publish') assertWebPublishable({ pluginRoot: option('--plugin-root'), pluginTag: option('--plugin-tag') ?? null });
+    const store = new GcsObjectStore({ bucket: process.env.KABO_SKILL_REGISTRY_BUCKET || fail('KABO_SKILL_REGISTRY_BUCKET is required'), accessToken: process.env.GCS_ACCESS_TOKEN });
     const targetName = option('--target') ?? 'index';
     let result;
     if (command === 'publish') {

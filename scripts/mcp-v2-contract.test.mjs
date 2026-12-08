@@ -81,15 +81,33 @@ test("the runtime contract lists the V2 tools only: the retired tools are gone, 
   assert.equal(runtime.skills.includes("remake-viral-video"), false);
 });
 
-test("no shipped file, doc or script calls a retired tool by name", () => {
-  const self = path.relative(root, fileURLToPath(import.meta.url));
+// The two hosted keyframe names are not tools on V2, but collect_video_media still names a composite call after the
+// operation that answered, so the two Skills that read frames accept them as response names (INBOUND_ONLY_TOOLS).
+const HOSTED_KEYFRAMES = ["public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream"];
+const INBOUND_READERS = ["skills/analyze-content-video/scripts/static_host.py", "skills/review-creator-account-deep/scripts/static_host.py"];
+
+test("no shipped file, doc or script calls a retired tool by name; the hosted keyframe names appear only as inbound aliases", () => {
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean)
     .filter((file) => !/\.(png|jpe?g|gif|webp|ico|zip)$/i.test(file) && existsSync(path.join(root, file)))
-    // CHANGELOG.md records history; this file and mcp-pub-sync.test.mjs name the retired tools to assert they are gone.
-    .filter((file) => file !== "CHANGELOG.md" && file !== self && file !== "scripts/mcp-pub-sync.test.mjs");
-  const pattern = new RegExp(`\\b(?:${RETIRED.join("|")})\\b`);
-  const hits = files.filter((file) => pattern.test(read(file)));
-  assert.deepEqual(hits, []);
+    // CHANGELOG.md records history; tests name the retired tools to assert they are gone or accepted only inbound.
+    .filter((file) => file !== "CHANGELOG.md" && !/^scripts\/.*\.test\.mjs$/.test(file));
+  const outbound = new RegExp(`\\b(?:${RETIRED.filter((name) => !HOSTED_KEYFRAMES.includes(name)).join("|")})\\b`);
+  assert.deepEqual(files.filter((file) => outbound.test(read(file))), []);
+  const hosted = new RegExp(`\\b(?:${HOSTED_KEYFRAMES.join("|")})\\b`);
+  assert.deepEqual(files.filter((file) => hosted.test(read(file))), INBOUND_READERS);
+  const probe = String.raw`
+import json, runpy, sys
+module = runpy.run_path(sys.argv[1])
+print(json.dumps({"inbound": sorted(module["INBOUND_ONLY_TOOLS"]), "outbound": module["OUTBOUND_NAMES"]}))
+`;
+  for (const file of INBOUND_READERS) {
+    const names = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, file)], { encoding: "utf8" }));
+    assert.deepEqual(names.inbound, HOSTED_KEYFRAMES, file);
+    for (const name of HOSTED_KEYFRAMES) assert.equal(names.outbound[name], "public_video_extract_keyframes", file);
+    // The Skill never declares a hosted name as a tool it may call.
+    const skill = read(path.join(path.dirname(path.dirname(file)), "SKILL.md"));
+    assert.doesNotMatch(skill, hosted, file);
+  }
 });
 
 test("the V2 prompts golden names thirteen entry points, including kabo-make-video", () => {
@@ -143,7 +161,8 @@ test("kabo-make-video keeps the plan → pictures → voice → shots → mix or
   assert.match(body, /`mode: "page"`/);
 });
 
-test("every field and value kabo-make-video names in code spans exists in the pinned V2 schemas", () => {
+// Field names and enum values a schema declares, at any depth.
+const schemaWords = (...schemas) => {
   const names = new Set();
   const values = new Set();
   const walk = (schema) => {
@@ -154,23 +173,40 @@ test("every field and value kabo-make-video names in code spans exists in the pi
     if (schema.const !== undefined) values.add(String(schema.const));
     for (const child of Object.values(schema)) walk(child);
   };
-  for (const name of [...VIDEO_TOOLS, "get_workspace_context"]) {
-    walk(pinned.get(name).inputSchema);
-    walk(pinned.get(name).outputSchema);
+  schemas.forEach(walk);
+  return { names, values };
+};
+const toolWords = (name) => schemaWords(pinned.get(name).inputSchema, pinned.get(name).outputSchema);
+// Words in code spans that are neither tools, fields nor values: the stage order and the file reference form.
+const PROSE = new Set(["plan → pictures → voice → shots → mix", "kabo-file:<id>", "S3"]);
+const isWord = ({ names, values }, span) => {
+  const assignment = /^([a-z_]+): "([^"]+)"$/.exec(span);
+  if (assignment) return names.has(assignment[1]) && values.has(assignment[2]);
+  return names.has(span) || values.has(span) || span.split(".").every((part) => names.has(part));
+};
+
+// Each "`tool` with …" (and "quote with …", which is quote_video_plan) clause up to the end of its sentence or
+// list lead-in, so the fields it names can be checked against that one tool rather than all of them together.
+const callClauses = () => {
+  const clauses = [];
+  const opener = /`([a-z_]+)` with |\b[Qq]uote with /g;
+  for (const match of body.matchAll(opener)) {
+    const tool = match[1] ?? "quote_video_plan";
+    if (!pinned.has(tool)) continue;
+    // Mask code spans so a dot inside one (`storyboard.shots`) does not end the clause.
+    const rest = body.slice(match.index + match[0].length).replace(/`[^`]*`/g, (span) => span.replace(/[.:;]/g, "_"));
+    const end = rest.search(/[.:;](?:\s|$)|`[a-z_]+` with /);
+    const text = body.slice(match.index + match[0].length, match.index + match[0].length + (end < 0 ? rest.length : end));
+    clauses.push({ tool, text, spans: [...text.matchAll(/`([^`]+)`/g)].map((span) => span[1]) });
   }
-  // Words in code spans that are neither tools, fields nor values: the stage order and the file reference form.
-  const prose = new Set(["plan → pictures → voice → shots → mix", "kabo-file:<id>", "S3"]);
-  const spans = [...body.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-  for (const span of spans) {
-    if (pinned.has(span) || prose.has(span)) continue;
-    const assignment = /^([a-z_]+): "([^"]+)"$/.exec(span);
-    if (assignment) {
-      assert.ok(names.has(assignment[1]), `${span}: no field ${assignment[1]}`);
-      assert.ok(values.has(assignment[2]), `${span}: no value ${assignment[2]}`);
-      continue;
-    }
-    assert.ok(names.has(span) || values.has(span) || span.split(".").every((part) => names.has(part)),
-      `${span} is not a field or value of the V2 video tools`);
+  return clauses;
+};
+
+test("every field and value kabo-make-video names in code spans exists in the pinned V2 schemas", () => {
+  const all = schemaWords(...[...VIDEO_TOOLS, "get_workspace_context"].flatMap((name) => [pinned.get(name).inputSchema, pinned.get(name).outputSchema]));
+  for (const [, span] of body.matchAll(/`([^`]+)`/g)) {
+    if (pinned.has(span) || PROSE.has(span)) continue;
+    assert.ok(isWord(all, span), `${span} is not a field or value of the V2 video tools`);
   }
   // The enums the SOP walks through are exactly the pinned ones.
   const input = (tool, field) => pinned.get(tool).inputSchema.properties[field];
@@ -179,4 +215,44 @@ test("every field and value kabo-make-video names in code spans exists in the pi
   assert.deepEqual(input("save_video_project", "engine").enum, ["auto", "video", "code", "fast"]);
   assert.deepEqual(input("upload_file", "mode").enum, ["direct", "page"]);
   for (const stage of input("quote_video_plan", "target_stage").enum) assert.ok(body.includes(`\`${stage}\``) || body.includes(`"${stage}"`), stage);
+});
+
+test("each kabo-make-video call names only that tool's fields and, for a charged step, every required one", () => {
+  const clauses = callClauses();
+  for (const { tool, text, spans } of clauses) {
+    const words = toolWords(tool);
+    for (const span of spans) {
+      if (pinned.has(span) || PROSE.has(span)) continue;
+      assert.ok(isWord(words, span), `${tool} with ${JSON.stringify(text)}: ${span} is not a field or value of ${tool}`);
+    }
+  }
+  // Every quote, stage, revision and render call lists all of its schema-required fields.
+  const CHARGED = ["quote_video_plan", "prepare_video_storyboard", "revise_video_frame", "retake_video_shot", "render_reviewed_video", "cancel_video_job"];
+  for (const tool of CHARGED) {
+    const calls = clauses.filter((clause) => clause.tool === tool);
+    assert.ok(calls.length > 0, `${tool} has a call with its fields`);
+    for (const { text, spans } of calls) {
+      const named = new Set(spans.map((span) => span.split(":")[0]));
+      for (const field of pinned.get(tool).inputSchema.required ?? []) {
+        assert.ok(named.has(field), `${tool} with ${JSON.stringify(text)} leaves out required ${field}`);
+      }
+    }
+  }
+  // The quotes for each target stage, including revise_frame and retake_shot, are among them.
+  const quotes = clauses.filter((clause) => clause.tool === "quote_video_plan").map((clause) => clause.text);
+  for (const stage of ["revise_frame", "retake_shot", "render"]) {
+    assert.ok(quotes.some((text) => text.includes(`target_stage: "${stage}"`)), `a ${stage} quote lists its fields`);
+  }
+  for (const tool of ["revise_video_frame", "retake_video_shot"]) {
+    assert.ok(clauses.some((clause) => clause.tool === tool), tool);
+  }
+});
+
+test("kabo-make-video gives no time estimate beyond get_video_job's storyboard.est_seconds", () => {
+  const quoteFields = [...schemaWords(pinned.get("quote_video_plan").outputSchema).names];
+  assert.deepEqual(quoteFields.filter((name) => /seconds|minutes|eta|estimate|time/i.test(name) && name !== "expires_at"), [],
+    "the pinned quote has no time field");
+  assert.ok(toolWords("get_video_job").names.has("est_seconds"));
+  assert.doesNotMatch(body, /quote estimates|few minutes|takes (?:about|around|roughly)/i);
+  assert.ok(body.includes("`storyboard.est_seconds`"));
 });

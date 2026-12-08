@@ -500,7 +500,8 @@ if "public_calls" in module:
     # Aggregate tools are also handed off with delivery; the input arguments stay at the top level unchanged.
     for name in sorted(module.get("AGGREGATE_SCHEMAS", {})):
         calls += module["public_calls"]({"tool": name, "arguments": {"window": "x"}})
-print(json.dumps({"declared": sorted(set(tools.values()) | module["JOB_TOOLS"]), "calls": calls}))
+# Response-only names (INBOUND_ONLY_TOOLS) are never called, so they need no delivery input.
+print(json.dumps({"declared": sorted((set(tools.values()) - set(module.get("INBOUND_ONLY_TOOLS", ()))) | module["JOB_TOOLS"]), "calls": calls}))
 `;
   let handed = 0;
   for (const id of fetchSkills) {
