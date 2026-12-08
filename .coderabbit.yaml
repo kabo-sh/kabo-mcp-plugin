@@ -52,7 +52,7 @@ reviews:
           opening section of SKILL.md (KS3.3). Models start replying before they reach a late rule.
         - A change that grows SKILL.md with another exception or never-do rule that the Skill's validator
           could enforce instead; ask for the check in the script and a one-line pointer in prose.
-        Do not flag /mcp-pub tool names, connector_id / operation values, package script commands
+        Do not flag /mcp tool names, connector_id / operation values, package script commands
         (including --placed), capability-phrased branches, or script source.
 
     - path: "skills/**/scripts/**"
@@ -105,5 +105,5 @@ reviews:
           FAIL if the level is R1 or higher and the description lacks the local evidence (npm run verify,
           skills:lint, and upstream tests when syncing from creator-skills).
           FAIL if the level is R2 or higher and the description neither reports a real-host run against
-          https://kabo.sh/mcp-pub nor says plainly that one is still pending.
+          https://kabo.sh/mcp nor says plainly that one is still pending.
           FAIL if the level is R3 and the description does not link an explicit owner approval.

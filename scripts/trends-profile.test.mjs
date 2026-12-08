@@ -13,7 +13,7 @@ import Ajv from "ajv";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const scripts = (skill) => path.join(root, "skills", skill, "scripts");
-const tools = JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools;
+const tools = JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools;
 const pinned = new Map(tools.map((tool) => [tool.name, tool]));
 const fixture = async (platform) => JSON.parse(await readFile(path.join(root, "scripts/fixtures/creator-profile", `${platform}.json`), "utf8"));
 // The pinned schema is draft-07; formats such as uuid and date-time are not validated here (they are backstopped by a pattern).

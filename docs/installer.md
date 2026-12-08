@@ -35,7 +35,7 @@ these changes:
 
 1. the repository or marketplace names (`kabo-sh/kabo-mcp-plugin`, `kabo@kabo-mcp-plugin`,
    `kabo@kabo-plugin-openai`);
-2. the MCP address (`https://kabo.sh/mcp-pub`);
+2. the MCP address (`https://kabo.sh/mcp`);
 3. the OAuth scopes in the Codex sign-in command (`host-auth.json`);
 4. a host's install commands;
 5. the supported hosts, or the steps printed after install.

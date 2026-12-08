@@ -3,7 +3,7 @@
   "client": {
     "mode": "dcr"
   },
-  "resource": "https://kabo.sh/mcp-pub",
+  "resource": "https://kabo.sh/mcp",
   "baseScopes": [
     "openid",
     "profile",

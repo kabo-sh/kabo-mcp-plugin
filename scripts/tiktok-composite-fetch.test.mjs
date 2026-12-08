@@ -15,7 +15,7 @@ import Ajv from "ajv";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const scripts = (skill) => path.join(root, "skills", skill, "scripts");
-const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
+const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
 const validate = (name) => new Ajv({ allErrors: true, strict: false, logger: false, validateFormats: false }).compile(pinned.get(name).inputSchema);
 const RTT = "research-tiktok-trends";
 const TTC = "analyze-tiktok-competitors";

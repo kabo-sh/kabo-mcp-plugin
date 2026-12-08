@@ -18,10 +18,10 @@ try {
   const placeholder = "Pending production acceptance. This check has not been run.\n";
   await writeFile(path.join(root, "pending.txt"), placeholder, { flag: "wx", mode: 0o600 });
   const receipt = {
-    format: "kabo.openai-acceptance.v1", environment: "production", resource: "https://kabo.sh/mcp-pub",
+    format: "kabo.openai-acceptance.v1", environment: "production", resource: "https://kabo.sh/mcp",
     release: {
       commit: values.commit, version, zipSha256: digest(deterministicZip(files)),
-      toolsSha256: digest(await readFile(new URL("../contracts/directory-mcp/tools-list.json", import.meta.url))),
+      toolsSha256: digest(await readFile(new URL("../contracts/mcp-v2/tools-list.json", import.meta.url))),
     },
     checks: acceptanceChecks.map(id => ({ id, status: "not-run", performedAt: null, artifact: "pending.txt", sha256: digest(placeholder) })),
   };

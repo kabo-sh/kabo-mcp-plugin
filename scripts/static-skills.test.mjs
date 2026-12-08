@@ -7,7 +7,7 @@ import test from "node:test";
 import { packageFiles, checkPackage } from "./package-check.mjs";
 import { deterministicZip, validatePackage } from "./openai-plugin-package.mjs";
 
-const ids = ["analyze-content-video", "review-creator-account", "review-creator-account-deep", "create-script-and-packaging", "develop-content-ideas", "research-instagram-trends", "research-tiktok-trends", "research-youtube-trends", "analyze-creator-competitors", "analyze-tiktok-competitors", "remake-viral-video", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "start-with-kabo", "pick-daily-viral-videos", "review-new-posts", "review-thumbnail"];
+const ids = ["analyze-content-video", "review-creator-account", "review-creator-account-deep", "create-script-and-packaging", "develop-content-ideas", "research-instagram-trends", "research-tiktok-trends", "research-youtube-trends", "analyze-creator-competitors", "analyze-tiktok-competitors", "kabo-make-video", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "start-with-kabo", "pick-daily-viral-videos", "review-new-posts", "review-thumbnail"];
 
 async function installed(t) {
   const temp = await mkdtemp(path.join(os.tmpdir(), "kabo-static-installed-"));
@@ -29,8 +29,8 @@ test("the twenty-two pinned Skills unpack completely; root directory, host ident
   const runtime = JSON.parse(await readFile(path.join(root, "runtime-contract.json")));
   assert.deepEqual(runtime.skills, ids);
   // The tool surface has converged to the tools the plugin actually uses: the required and optional groups exactly cover the tools/list pinned in this repo (the contract is not in the package), no more and no fewer.
-  const pinnedNames = JSON.parse(await readFile(new URL("../contracts/directory-mcp/tools-list.json", import.meta.url))).tools.map(tool => tool.name).sort();
-  assert.equal(pinnedNames.length, 81);
+  const pinnedNames = JSON.parse(await readFile(new URL("../contracts/mcp-v2/tools-list.json", import.meta.url))).tools.map(tool => tool.name).sort();
+  assert.equal(pinnedNames.length, 80);
   assert.deepEqual([...runtime.requiredTools, ...runtime.optionalTools].sort(), pinnedNames);
   assert.ok(runtime.optionalTools.includes("public_video_measure_media_signals"));
   assert.equal(files.some(file => /^(plugin|bin|hooks)\//.test(file.name)), false);

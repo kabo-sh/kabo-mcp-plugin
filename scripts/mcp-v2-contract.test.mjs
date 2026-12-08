@@ -1,0 +1,182 @@
+// Plugin V2 connects to https://kabo.sh/mcp. These checks hold the plugin to the provider's V2 golden
+// (contracts/mcp-v2, pinned from kabo feat/mcp-v2): the connection and OAuth scopes, the runtime contract, the
+// retired /mcp-pub tools, and the kabo-make-video Skill, which may only name tools, fields and values that the
+// pinned schemas define.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (file) => readFileSync(path.join(root, file), "utf8");
+const json = (file) => JSON.parse(read(file));
+const sha256 = (file) => createHash("sha256").update(readFileSync(path.join(root, file))).digest("hex");
+const tools = json("contracts/mcp-v2/tools-list.json").tools;
+const pinned = new Map(tools.map((tool) => [tool.name, tool]));
+const bindings = json("contracts/mcp-v2/data-tool-bindings.json");
+
+const V2_ENDPOINT = "https://kabo.sh/mcp";
+// MCP_V2_RESOURCE_SCOPES in kabo packages/auth (resource-policy), split as host-auth.json declares them.
+const V2_BASE_SCOPES = ["openid", "profile", "email", "offline_access"];
+const V2_DEFAULT_SCOPES = ["data", "video", "workspace:read", "workspace:write"];
+// MCP_V2_RETIRED_DIRECTORY_TOOLS in kabo apps/api/src/contract/mcp-v2.ts, without upload_file (V2 serves a new
+// tool of that name), plus get_new_post_reviews, which the provider removed from every surface.
+const RETIRED = [
+  "start_video_project", "check_video_plan", "make_video", "reply_to_video", "get_remake_video",
+  "tiktok_discovery_get_industry_hashtags", "tiktok_discovery_get_trending_hashtag_detail",
+  "public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream",
+  "get_credit_balances", "get_credit_tasks", "get_new_post_reviews",
+];
+const VIDEO_TOOLS = [
+  "get_video_catalog", "save_video_project", "quote_video_plan", "prepare_video_storyboard", "render_reviewed_video",
+  "revise_video_frame", "retake_video_shot", "get_video_job", "cancel_video_job", "list_video_projects", "upload_file",
+];
+
+test("the pinned V2 artifacts match pin.json and come from the V2 audit export", () => {
+  const pin = json("contracts/mcp-v2/pin.json");
+  assert.match(pin.sourceCommit, /^[0-9a-f]{40}$/);
+  assert.match(pin.sourceCommand, /--surface mcp-v2/);
+  assert.deepEqual(Object.keys(pin.files).sort(), ["annotations.md", "data-tool-bindings.json", "prompts-list.json", "tools-list.json"]);
+  for (const [name, { sha256: expected }] of Object.entries(pin.files)) assert.equal(sha256(`contracts/mcp-v2/${name}`), expected, name);
+  assert.equal(existsSync(path.join(root, "contracts/directory-mcp")), false, "the /mcp-pub snapshot is retired");
+});
+
+test("data-tool bindings partition the V2 tools/list exactly", () => {
+  const bound = Object.values(bindings.connectorTools);
+  assert.deepEqual([...bindings.requiredTools, ...bound].sort(), [...pinned.keys()].sort());
+  assert.equal(new Set([...bindings.requiredTools, ...bound]).size, pinned.size);
+});
+
+test("every connection points at the V2 endpoint with the V2 scope set", () => {
+  assert.equal(json("mcp.json").mcpServers.kabo.url, V2_ENDPOINT);
+  assert.deepEqual(json(".mcp.json"), { mcpServers: { kabo: { type: "http", url: V2_ENDPOINT } } });
+  const auth = json("host-auth.json");
+  assert.equal(auth.resource, V2_ENDPOINT);
+  assert.deepEqual(auth.baseScopes, V2_BASE_SCOPES);
+  assert.deepEqual(auth.defaultScopes, V2_DEFAULT_SCOPES);
+  for (const scope of ["registry", "telemetry", "account:read"]) assert.ok(![...auth.baseScopes, ...auth.defaultScopes].includes(scope), scope);
+  // Every scope a V2 tool asks for is one the plugin requests on first authorization.
+  const requested = new Set([...auth.baseScopes, ...auth.defaultScopes]);
+  for (const tool of tools)
+    for (const scheme of tool._meta.securitySchemes) for (const scope of scheme.scopes ?? []) assert.ok(requested.has(scope), `${tool.name}: ${scope}`);
+  assert.match(read("installer/bin/kabo.js"), /const MCP_URL = "https:\/\/kabo\.sh\/mcp";/);
+  const runtime = json("runtime-contract.json");
+  assert.equal(runtime.resource, V2_ENDPOINT);
+});
+
+test("the runtime contract lists the V2 tools only: the retired tools are gone, the video tools and get_workspace_context are in", () => {
+  const runtime = json("runtime-contract.json");
+  const listed = [...runtime.requiredTools, ...runtime.optionalTools];
+  for (const name of RETIRED) {
+    assert.equal(pinned.has(name), false, `${name} is still on the pinned V2 surface`);
+    assert.equal(listed.includes(name), false, `${name} is still in runtime-contract.json`);
+  }
+  for (const name of [...VIDEO_TOOLS, "get_workspace_context"]) assert.ok(runtime.requiredTools.includes(name), name);
+  for (const name of listed) assert.ok(pinned.has(name), `${name} is not on the V2 surface`);
+  assert.ok(runtime.skills.includes("kabo-make-video"));
+  assert.equal(runtime.skills.includes("remake-viral-video"), false);
+});
+
+test("no shipped file, doc or script calls a retired tool by name", () => {
+  const self = path.relative(root, fileURLToPath(import.meta.url));
+  const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean)
+    .filter((file) => !/\.(png|jpe?g|gif|webp|ico|zip)$/i.test(file) && existsSync(path.join(root, file)))
+    // CHANGELOG.md records history; this file and mcp-pub-sync.test.mjs name the retired tools to assert they are gone.
+    .filter((file) => file !== "CHANGELOG.md" && file !== self && file !== "scripts/mcp-pub-sync.test.mjs");
+  const pattern = new RegExp(`\\b(?:${RETIRED.join("|")})\\b`);
+  const hits = files.filter((file) => pattern.test(read(file)));
+  assert.deepEqual(hits, []);
+});
+
+test("the V2 prompts golden names thirteen entry points, including kabo-make-video", () => {
+  const prompts = json("contracts/mcp-v2/prompts-list.json").prompts;
+  assert.equal(prompts.length, 13);
+  assert.ok(prompts.every((prompt) => /^kabo-[a-z0-9-]+$/.test(prompt.name)));
+  assert.ok(prompts.some((prompt) => prompt.name === "kabo-make-video"));
+  assert.ok(existsSync(path.join(root, "skills/kabo-make-video/SKILL.md")));
+});
+
+// kabo-make-video: the Make Similar director SOP.
+const skillText = read("skills/kabo-make-video/SKILL.md");
+const front = /^---\n([\s\S]*?)\n---\n/.exec(skillText);
+const meta = parse(front[1]);
+const body = skillText.slice(front[0].length);
+
+test("kabo-make-video follows the Claude Code and Codex Skill limits and needs nothing local", () => {
+  assert.equal(meta.name, "kabo-make-video");
+  assert.ok(meta.name.length <= 64);
+  assert.ok(meta.description.length <= 1024 && meta.description.length > 0);
+  assert.ok(skillText.split("\n").length < 500);
+  assert.equal(meta.license, "MIT");
+  assert.match(meta.compatibility, /https:\/\/kabo\.sh\/mcp /);
+  assert.match(meta.compatibility, /no local Python, ffmpeg or file access is needed/);
+  assert.equal(existsSync(path.join(root, "skills/kabo-make-video/scripts")), false, "no local scripts");
+  // Relative links only, and each must resolve inside the Skill.
+  for (const [, target] of body.matchAll(/\]\(([^)\s]+)\)/g)) {
+    assert.ok(target.startsWith("./"), target);
+    assert.ok(existsSync(path.join(root, "skills/kabo-make-video", target.split("#")[0])), target);
+  }
+});
+
+test("kabo-make-video declares every V2 video tool and get_workspace_context, and nothing off the V2 surface", () => {
+  const allowed = meta["allowed-tools"].split(" ");
+  assert.deepEqual([...allowed].sort(), [...VIDEO_TOOLS, "get_workspace_context"].sort());
+  for (const name of allowed) assert.ok(pinned.has(name), name);
+});
+
+test("kabo-make-video keeps the plan → pictures → voice → shots → mix order and names no internal route", () => {
+  assert.ok(body.includes("`plan → pictures → voice → shots → mix`"));
+  // The numbered steps, from "## 1." on (the overview above them names the two stage tools first).
+  const steps = body.slice(body.indexOf("## 1. "));
+  const order = ["get_video_catalog", "save_video_project", "quote_video_plan", "prepare_video_storyboard", "render_reviewed_video"]
+    .map((name) => steps.indexOf(`\`${name}\``));
+  assert.ok(order.every((index) => index >= 0), "each step tool is named");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "catalog, save, quote, storyboard, render in that order");
+  assert.doesNotMatch(skillText, /c1pp|b2\.0|MS_[A-Z_]+|--rerun|narrated_shots/i);
+  // Three starting points: sample, reference, no sample.
+  for (const field of ["sample_id", "reference_media"]) assert.ok(body.includes(`\`${field}\``), field);
+  assert.match(body, /\*\*No sample\*\*/);
+  assert.match(body, /`mode: "page"`/);
+});
+
+test("every field and value kabo-make-video names in code spans exists in the pinned V2 schemas", () => {
+  const names = new Set();
+  const values = new Set();
+  const walk = (schema) => {
+    if (!schema || typeof schema !== "object") return;
+    if (Array.isArray(schema)) return schema.forEach(walk);
+    for (const key of Object.keys(schema.properties ?? {})) names.add(key);
+    for (const value of schema.enum ?? []) values.add(String(value));
+    if (schema.const !== undefined) values.add(String(schema.const));
+    for (const child of Object.values(schema)) walk(child);
+  };
+  for (const name of [...VIDEO_TOOLS, "get_workspace_context"]) {
+    walk(pinned.get(name).inputSchema);
+    walk(pinned.get(name).outputSchema);
+  }
+  // Words in code spans that are neither tools, fields nor values: the stage order and the file reference form.
+  const prose = new Set(["plan → pictures → voice → shots → mix", "kabo-file:<id>", "S3"]);
+  const spans = [...body.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+  for (const span of spans) {
+    if (pinned.has(span) || prose.has(span)) continue;
+    const assignment = /^([a-z_]+): "([^"]+)"$/.exec(span);
+    if (assignment) {
+      assert.ok(names.has(assignment[1]), `${span}: no field ${assignment[1]}`);
+      assert.ok(values.has(assignment[2]), `${span}: no value ${assignment[2]}`);
+      continue;
+    }
+    assert.ok(names.has(span) || values.has(span) || span.split(".").every((part) => names.has(part)),
+      `${span} is not a field or value of the V2 video tools`);
+  }
+  // The enums the SOP walks through are exactly the pinned ones.
+  const input = (tool, field) => pinned.get(tool).inputSchema.properties[field];
+  assert.deepEqual(input("prepare_video_storyboard", "stop_at").enum, ["plan", "pictures"]);
+  assert.deepEqual(input("revise_video_frame", "mode").enum, ["edit", "erase_text", "redraw"]);
+  assert.deepEqual(input("save_video_project", "engine").enum, ["auto", "video", "code", "fast"]);
+  assert.deepEqual(input("upload_file", "mode").enum, ["direct", "page"]);
+  for (const stage of input("quote_video_plan", "target_stage").enum) assert.ok(body.includes(`\`${stage}\``) || body.includes(`"${stage}"`), stage);
+});

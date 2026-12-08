@@ -73,9 +73,10 @@ for scenario in scenarios:
 print(json.dumps(report))
 `;
 
-// review-thumbnail reviews uploaded images and calls no Kabo data tool, so it ships no static_host.py runtime.
-// Every other Skill must still carry one.
-const IMAGE_ONLY_SKILLS = ["review-thumbnail"];
+// review-thumbnail reviews uploaded images and calls no Kabo data tool, and kabo-make-video drives Kabo's cloud
+// video tools directly with no local scripts, so neither ships a static_host.py runtime. Every other Skill must
+// still carry one.
+const IMAGE_ONLY_SKILLS = ["review-thumbnail", "kabo-make-video"];
 const allSkills = (await readdir(path.join(root, "skills"))).sort();
 for (const id of IMAGE_ONLY_SKILLS) assert.ok(allSkills.includes(id), `${id} is listed as image-only but is not a Skill`);
 const skills = allSkills.filter((id) => !IMAGE_ONLY_SKILLS.includes(id));
@@ -474,7 +475,7 @@ test("fetch and stage do not point back at each other: when all artifacts are un
 });
 
 test("the shared part of every static_host.py copy is identical verbatim; calls handed to the model carry delivery, and the pinned tools/list declares it", async (t) => {
-  const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
+  const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
   const shared = new Set();
   for (const id of fetchSkills) {
     const text = await readFile(path.join(root, "skills", id, "scripts/static_host.py"), "utf8");

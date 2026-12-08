@@ -2,7 +2,7 @@
 name: optimize-creator-brand
 description: "Generate platform-ready YouTube channel names, Instagram or TikTok bios and usernames, a profile visual spec, a brand strategy brief, or a one-page brand kit (media kit / press kit) for brand outreach, from a creator brief or profile. Platform sizes are quoted from official help pages with URL and date. Not for account reviews, pricing or rate cards (price-creator-brand-deals), topic ideas, scheduling, rendering images or downloading media."
 license: MIT
-compatibility: "Requires Python 3 and read and write access to a local workspace. A brand kit for a named account and official visual sizes also require the Kabo MCP server at https://kabo.sh/mcp-pub and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission, for those two tasks only: data."
+compatibility: "Requires Python 3 and read and write access to a local workspace. A brand kit for a named account and official visual sizes also require the Kabo MCP server at https://kabo.sh/mcp and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission, for those two tasks only: data."
 metadata:
   version: "0.3.25"
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download collect_account_history render_official_pages youtube_get_channel

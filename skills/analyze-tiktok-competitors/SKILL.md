@@ -2,7 +2,7 @@
 name: analyze-tiktok-competitors
 description: "Find and compare TikTok competitor accounts: search the creator's or product's category, separate direct competitors from adjacent and media accounts, sample their recent or latest videos, and report repeated mechanisms, outlier posts, differentiation and untouched topics, optionally from audience comments. Use for TikTok competitor discovery, positioning gaps, comparing named accounts, or adapting proven topics or hooks without copying. Not for one account's viral post versus its own baseline."
 license: MIT
-compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, read and write access to a local workspace, and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission: data."
+compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp, Python 3, read and write access to a local workspace, and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission: data."
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download read_research_data_artifacts collect_tiktok_video_candidates collect_account_history tiktok_discovery_list_comments start_skill_run
 ---
 

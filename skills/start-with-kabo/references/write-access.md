@@ -14,7 +14,7 @@ creator's confirmed pillars. A scheduled run never asks for authorization or tri
    - Hosts with connector settings (including Doubao Work, Qwen Work and WorkBuddy): open Kabo's
      connector settings and use reconnect or sign in again. If the host offers no new consent,
      explain that it may reuse the old grant; let the creator remove and re-add the Kabo connection
-     through that UI, keeping its address `https://kabo.sh/mcp-pub`. Do not remove it automatically.
+     through that UI, keeping its address `https://kabo.sh/mcp`. Do not remove it automatically.
    - A local bridge such as mcp-remote manages its own authorization. Use its documented sign-in
      controls if available; do not invent reset flags or delete credentials or cache files. If a
      fresh authorization cannot be started here, explain that limit and continue read-only.

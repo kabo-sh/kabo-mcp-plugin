@@ -10,15 +10,15 @@ Rules for every host:
   password, token or API key, and never paste a token into a request yourself.
 - Stop and ask the user whenever a step needs their sign-in, their approval, or a permission prompt.
 - Install only from `https://github.com/kabo-sh/kabo-mcp-plugin` and connect only to
-  `https://kabo.sh/mcp-pub`. If either is unavailable, report the failure; do not switch to another
+  `https://kabo.sh/mcp`. If either is unavailable, report the failure; do not switch to another
   address.
 - Do not claim Kabo is installed until the check under "After installing" has passed.
 
 What gets installed:
 
-1. A connection to Kabo's remote MCP server, `https://kabo.sh/mcp-pub` (Streamable HTTP, OAuth with
+1. A connection to Kabo's remote MCP server, `https://kabo.sh/mcp` (Streamable HTTP, OAuth with
    dynamic client registration, no API key). Ask for these permissions: `openid profile email
-   offline_access data video workspace:read workspace:write`, with `resource=https://kabo.sh/mcp-pub`.
+   offline_access data video workspace:read workspace:write`, with `resource=https://kabo.sh/mcp`.
 2. The Skill folders under `skills/` in this repository (branch `stable`). Each Skill is a folder with a
    `SKILL.md` and Python 3 scripts. Keep every file; `SKILL.md` alone is not enough.
 
@@ -54,7 +54,7 @@ codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,wor
 
 ## Grok Bot
 
-1. Connection. If Kabo appears under Connect apps, add it there. Otherwise add `https://kabo.sh/mcp-pub`
+1. Connection. If Kabo appears under Connect apps, add it there. Otherwise add `https://kabo.sh/mcp`
    as a custom app from this chat and show the user the Connect card; they sign in to Kabo in the browser.
 2. Skills. On the Bot's computer:
 
@@ -75,7 +75,7 @@ in the new Bot.
 Muse has no field for an MCP address. Use its custom connector flow:
 
 1. Register Kabo as a custom connector that signs in with OAuth (authorization code with PKCE and dynamic
-   client registration) against `https://kabo.sh/mcp-pub`, with the permissions listed above. Give the
+   client registration) against `https://kabo.sh/mcp`, with the permissions listed above. Give the
    user the Connect card and wait for them to sign in and approve.
 2. After sign-in, call Kabo over MCP from the connector (JSON-RPC over Streamable HTTP: `tools/list` and
    `tools/call`). Save each complete tool result to a file when a Skill asks for one.
@@ -121,7 +121,7 @@ See [write-access recovery](skills/start-with-kabo/references/write-access.md) f
 1. Skills: copy every Skill folder in full from branch `stable` of the repository into
    `~/.agents/skills`.
 2. Connection, added by hand in the app: Plugins, Skills and Workbench, then Manage, then Connectors,
-   then Add, then Custom connector. Choose type HTTP, address `https://kabo.sh/mcp-pub`, no headers.
+   then Add, then Custom connector. Choose type HTTP, address `https://kabo.sh/mcp`, no headers.
    Doubao Work then asks to authorize and opens the browser; the user signs in there.
 
 ### Qwen Work
@@ -130,7 +130,7 @@ See [write-access recovery](skills/start-with-kabo/references/write-access.md) f
 2. Connection: put this entry in `~/.qwenworkcn/mcp.json` (merge it into any existing servers):
 
    ```json
-   {"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp-pub"}}}
+   {"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp"}}}
    ```
 
 3. Restart Qwen Work and sign in to Kabo in the browser when asked.
@@ -152,7 +152,7 @@ See [write-access recovery](skills/start-with-kabo/references/write-access.md) f
            serverName: kabo
            transport: stdio
            command: /absolute/path/to/npx
-           args: ['-y', 'mcp-remote', 'https://kabo.sh/mcp-pub', '--static-oauth-client-metadata', '{"scope":"openid profile email offline_access data video workspace:read workspace:write"}']
+           args: ['-y', 'mcp-remote', 'https://kabo.sh/mcp', '--static-oauth-client-metadata', '{"scope":"openid profile email offline_access data video workspace:read workspace:write"}']
            toolCallTimeoutMs: 120000
    ```
 
@@ -177,13 +177,13 @@ Then ask the user, in the build they use, to:
 3. Send "Please use the start-with-kabo skill to get me started" after the check under "After installing"
    has passed.
 
-By hand, add the Skills to WorkBuddy's Skills folder and the connection `https://kabo.sh/mcp-pub` as a
+By hand, add the Skills to WorkBuddy's Skills folder and the connection `https://kabo.sh/mcp` as a
 remote server, then do the same three steps.
 
 ## Any other assistant
 
 You need three things: a remote MCP connection with OAuth, a workspace with files that you can read and
-write, and Python 3. Add `https://kabo.sh/mcp-pub` as a remote MCP server, clone the repository as in the
+write, and Python 3. Add `https://kabo.sh/mcp` as a remote MCP server, clone the repository as in the
 Grok Bot section, and load the Skill folders from the clone.
 
 ## After installing

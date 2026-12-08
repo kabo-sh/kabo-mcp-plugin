@@ -12,7 +12,7 @@ const skill = (front, body = "Run the steps.\n", extra = {}) =>
   new Map(Object.entries({ "SKILL.md": `---\n${front}\n---\n${body}`, ...extra }).map(([name, text]) => [name, Buffer.from(text)]));
 const rules = (findings, level = "error") => findings.filter(finding => finding.level === level).map(finding => finding.rule).sort();
 
-test("a spec-compliant skill has no errors; allowed-tools covers the /mcp-pub tools used in the body", () => {
+test("a spec-compliant skill has no errors; allowed-tools covers the /mcp tools used in the body", () => {
   const files = skill(
     "name: demo-skill\ndescription: Analyze one public video.\ncompatibility: Requires Python 3 and file access.\nlicense: MIT\nmetadata:\n  version: \"1.0.0\"\nallowed-tools: youtube_get_video get_research_data_job",
     "Call `youtube_get_video`, then wait with `get_research_data_job`.\nWhen done, suggest other-skill as a next step.\n",

@@ -72,7 +72,7 @@ function lookupEnvelope({ route = "primary", post = {}, metrics = {}, audio, una
 }
 
 // Old single-operation tool envelope (instagram_get_post as the raw GraphQL): that tool has been removed
-// from /mcp-pub,
+// from /mcp,
 // but snapshots written before removal may still contain it, so the post-reading scripts must still read
 // it.
 const GRAPHQL_ENVELOPE = {

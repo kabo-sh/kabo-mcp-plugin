@@ -1,0 +1,188 @@
+{
+  "prompts": [
+    {
+      "arguments": [
+        {
+          "description": "Public account link or handle (optional)",
+          "name": "account",
+          "required": false
+        }
+      ],
+      "description": "Link one public account, propose content pillars and get today's picks.",
+      "name": "kabo-start",
+      "title": "Get started with Kabo"
+    },
+    {
+      "arguments": [],
+      "description": "Three videos in my niche to make something from today.",
+      "name": "kabo-daily-picks",
+      "title": "Today's picks"
+    },
+    {
+      "arguments": [],
+      "description": "Check every new post older than 24 hours against my earlier posts.",
+      "name": "kabo-new-posts",
+      "title": "Review new posts"
+    },
+    {
+      "arguments": [
+        {
+          "description": "tiktok, instagram or youtube (optional)",
+          "name": "platform",
+          "required": false
+        },
+        {
+          "description": "Niche or topic (optional)",
+          "name": "niche",
+          "required": false
+        }
+      ],
+      "description": "Hot videos, sounds and mechanisms in a niche on one platform.",
+      "name": "kabo-trends",
+      "title": "What's trending"
+    },
+    {
+      "arguments": [
+        {
+          "description": "My account link or handle (optional)",
+          "name": "account",
+          "required": false
+        },
+        {
+          "description": "Niche or product (optional)",
+          "name": "niche",
+          "required": false
+        }
+      ],
+      "description": "Find and compare competitor accounts and their gaps.",
+      "name": "kabo-competitors",
+      "title": "Competitor research"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Video link or kabo-file id (optional)",
+          "name": "video",
+          "required": false
+        }
+      ],
+      "description": "Diagnose one video and say what to keep, recut or replace.",
+      "name": "kabo-analyze-video",
+      "title": "Analyze a video"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Account link or handle (optional)",
+          "name": "account",
+          "required": false
+        },
+        {
+          "description": "quick or deep (optional)",
+          "name": "depth",
+          "required": false
+        }
+      ],
+      "description": "Review an Instagram, TikTok or YouTube account.",
+      "name": "kabo-account-review",
+      "title": "Account review"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Account link or handle (optional)",
+          "name": "account",
+          "required": false
+        }
+      ],
+      "description": "Diagnose a drop or stall in views or reach.",
+      "name": "kabo-reach-drop",
+      "title": "Why did reach drop"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Topic or reference post (optional)",
+          "name": "topic",
+          "required": false
+        }
+      ],
+      "description": "Write the next video: titles, hook, beats, script and caption.",
+      "name": "kabo-script",
+      "title": "Write a script"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Video title (optional)",
+          "name": "title",
+          "required": false
+        }
+      ],
+      "description": "Critique and compare up to three thumbnails.",
+      "name": "kabo-review-thumbnail",
+      "title": "Review thumbnails"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Reference video link or kabo-file id (optional)",
+          "name": "reference",
+          "required": false
+        },
+        {
+          "description": "What the new video is about (optional)",
+          "name": "topic",
+          "required": false
+        }
+      ],
+      "description": "Make a finished MP4 from a reference video, a script or a topic, with a storyboard to review first.",
+      "name": "kabo-make-video",
+      "title": "Make a video"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Number of weeks (optional)",
+          "name": "weeks",
+          "required": false
+        }
+      ],
+      "description": "Plan when to post what over the next weeks.",
+      "name": "kabo-calendar",
+      "title": "Content calendar"
+    },
+    {
+      "arguments": [
+        {
+          "description": "Account link or handle (optional)",
+          "name": "account",
+          "required": false
+        },
+        {
+          "description": "tiktok, instagram or youtube (optional)",
+          "name": "platform",
+          "required": false
+        }
+      ],
+      "description": "Which official programs pay creators on a platform and how far I am from each.",
+      "name": "kabo-monetize",
+      "title": "Monetization check"
+    }
+  ],
+  "templates": {
+    "kabo-account-review": "Review this account.\n(Kabo skill: review-creator-account / review-creator-account-deep)",
+    "kabo-analyze-video": "Analyze this video.\n(Kabo skill: analyze-content-video)",
+    "kabo-calendar": "Plan my content calendar.\n(Kabo skill: plan-content-calendar)",
+    "kabo-competitors": "Find and compare my competitors.\n(Kabo skill: analyze-creator-competitors / analyze-tiktok-competitors)",
+    "kabo-daily-picks": "Show me today's picks.\n(Kabo skill: pick-daily-viral-videos)",
+    "kabo-make-video": "Make a video.\n(Kabo skill: kabo-make-video)",
+    "kabo-monetize": "How can I make money on my platform?\n(Kabo skill: plan-platform-monetization)",
+    "kabo-new-posts": "Review my new posts.\n(Kabo skill: review-new-posts)",
+    "kabo-reach-drop": "Why did my reach drop?\n(Kabo skill: diagnose-reach-drop)",
+    "kabo-review-thumbnail": "Review my thumbnails.\n(Kabo skill: review-thumbnail)",
+    "kabo-script": "Write my next video script.\n(Kabo skill: create-script-and-packaging)",
+    "kabo-start": "Get me started with Kabo.\n(Kabo skill: start-with-kabo)",
+    "kabo-trends": "Show me what's trending.\n(Kabo skill: research-tiktok-trends / research-instagram-trends / research-youtube-trends)"
+  }
+}

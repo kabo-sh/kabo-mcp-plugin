@@ -183,6 +183,22 @@ test('publish: remake-viral-video is no longer excluded; like any new skill it g
   assert.deepEqual(listed.debuted, ['remake-viral-video']);
 });
 
+test('publish: a skill that has left the plugin (Plugin V2 removed remake-viral-video) keeps its overlay entry on the production target', async () => {
+  const { store } = await liveStore();
+  const before = pluginRepo({ 'alpha-skill': '# a1', 'remake-viral-video': '# r' });
+  fs.writeFileSync(path.join(before, 'skills', 'remake-viral-video', 'SKILL.md'), versioned('remake-viral-video', '1.0.2', '# r'));
+  const live = await publish({ store, pluginRoot: before, pluginCommit: COMMIT, debut: ['remake-viral-video'] });
+  const entry = live.skills['remake-viral-video'];
+  assert.equal(entry.version, '1.0.2');
+  const after = pluginRepo({ 'alpha-skill': '# a2', 'kabo-make-video': '# v' });
+  const result = await publish({ store, pluginRoot: after, pluginCommit: 'd'.repeat(40) });
+  assert.deepEqual(result.skills['remake-viral-video'], entry);
+  assert.deepEqual(result.retained, ['remake-viral-video']);
+  assert.deepEqual(result.skipped, [{ id: 'kabo-make-video', reason: 'not live on any channel' }]);
+  const overlay = JSON.parse((await store.read(TARGETS.index)).bytes);
+  assert.deepEqual(overlay.skills['remake-viral-video'], entry);
+});
+
 test('publish --debut: a listed new skill without a valid metadata.version fails the whole publish and writes nothing', async () => {
   const { store } = await liveStore();
   const root = pluginRepo({ 'alpha-skill': '# a1', 'new-skill': '# n' });

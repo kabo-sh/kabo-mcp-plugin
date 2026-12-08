@@ -2,6 +2,39 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 2.0.0-alpha.1
+
+Plugin V2. Pre-release on branch `feat/plugin-v2`; not for the `stable` branch or Kabo Web until the V2 server and
+real-host acceptance are done.
+
+- The connection moves to the V2 resource `https://kabo.sh/mcp` (`mcp.json`, `.mcp.json`, `host-auth.json`,
+  `runtime-contract.json`, the installer and every Skill's compatibility line). Scopes match the provider's
+  `MCP_V2_RESOURCE_SCOPES`: `openid profile email offline_access` plus `data video workspace:read workspace:write`;
+  `scripts/package-standard.mjs` no longer accepts the retired `account:read` / `registry` / `telemetry` set.
+  Existing installations reconnect once after updating.
+- `contracts/directory-mcp/` (the `/mcp-pub` snapshot) is replaced by `contracts/mcp-v2/`, pinned to kabo
+  `b36994d05` (`feat/mcp-v2`): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
+  annotation audit and the data-tool bindings.
+- New `kabo-make-video`: the Make Similar director SOP (catalog, save, quote, storyboard to `plan` or `pictures`,
+  single-frame revisions and single-shot retakes, render of voice, shots and mix, status, cancel and resume). It
+  runs entirely on Kabo's cloud video tools and needs no local Python or ffmpeg; hosts without file access upload a
+  reference through `upload_file` with `mode: "page"`.
+- Removed `remake-viral-video`, `studio/code2video` and their tests, contract and generator. The Web publish step
+  keeps the overlay entry of a Skill that left the plugin (`RETIRED_FROM_PLUGIN`), so a 2.x release cannot take
+  `remake-viral-video` off Kabo Web.
+- The retired tools are gone from the runtime contract: `start_video_project`, `check_video_plan`, `make_video`,
+  `reply_to_video`, `get_remake_video`, `tiktok_discovery_get_industry_hashtags`,
+  `tiktok_discovery_get_trending_hashtag_detail`, `public_video_extract_keyframes_hosted_media`,
+  `public_video_extract_keyframes_hosted_stream`, `get_credit_balances`, `get_credit_tasks` and
+  `get_new_post_reviews`. `get_workspace_context` and the eleven video tools are added.
+- analyze-content-video and review-creator-account-deep call only `public_video_extract_keyframes` (the server
+  routes hosted media by URL); an envelope that records a hosted route is still accepted as frame evidence.
+- start-with-kabo, pick-daily-viral-videos and review-new-posts offer "make a similar video" (`kabo-make-video`)
+  instead of the talking-head remake.
+- New `scripts/mcp-v2-contract.test.mjs` replaces `remake-plan-handoff.test.mjs`: endpoint and scopes, pins, the
+  runtime contract, no retired tool anywhere in the repository, and every tool, field and value `kabo-make-video`
+  names must exist in the pinned V2 schemas.
+
 ## 1.0.70
 
 - analyze-content-video: the loudness summary no longer counts the loudness meter's 0.4 s warm-up as a silent

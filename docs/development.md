@@ -22,8 +22,9 @@ CHANGELOG.md                    # Version history
 The twenty-two Skills cover video analysis, standard and deep account reviews, scripts and packaging,
 content ideas, Instagram/TikTok/YouTube trends, creator/TikTok competitor research, reach-drop
 diagnosis, publish-timing recommendations, platform monetization plans, official platform rule checks,
-brand identity options and media kits, content calendars, brand-deal pricing, thumbnail reviews (`review-thumbnail`), and `remake-viral-video`, which remakes a viral talking-head or voice-over video of 10 minutes or less
-(talking videos may cut to screen recordings or show a product) with the creator in it. Three more form a daily routine
+brand identity options and media kits, content calendars, brand-deal pricing, thumbnail reviews (`review-thumbnail`), and `kabo-make-video`, which
+directs Kabo's cloud Make Similar pipeline to make an animated video in one of Kabo's styles from a sample, a reference
+video or just a topic or script. Three more form a daily routine
 for a creator: `start-with-kabo` (first session: link one public account, read its posts, propose content pillars for the
 creator to confirm and save them to Kabo, give today's picks, offer three daily jobs), `pick-daily-viral-videos` (three picks a day
 from Kabo's daily "for you" list, never repeated) and `review-new-posts` (a 24-hour review of each new post plus a daily
@@ -34,7 +35,7 @@ same Skills.
 `diagnose-reach-drop`, `recommend-publish-timing`, `plan-platform-monetization` and
 `verify-platform-rule` are included in 1.0.9. Their complete cross-host acceptance is still pending;
 Current release acceptance focuses on short-window content-language checks and user-approved cross-language searches.
-`verify-platform-rule` needs the `official_page_render_page` tool on `/mcp-pub` (restored by kabo#1817).
+`verify-platform-rule` needs the `official_page_render_page` tool on `/mcp` (restored by kabo#1817).
 `optimize-creator-brand`, `plan-content-calendar` and `price-creator-brand-deals` are ported from
 creator-skills; their cross-host acceptance is pending.
 
@@ -52,14 +53,18 @@ Skills are written to run unattended from a host's own scheduled tasks and never
 Host-specific scheduling notes live in `skills/start-with-kabo/references/host-schedules.md`.
 
 `get_for_you_videos` (`workspace:read`) and `prepare_creator_profile` (`workspace:write`) come from kabo-sh/kabo#2176
-and are pinned in `contracts/directory-mcp/`. Building the profile needs write access to the creator's Kabo account,
+and are pinned in `contracts/mcp-v2/`. Building the profile needs write access to the creator's Kabo account,
 so it happens only in the first session; the scheduled jobs run only `pick-daily-viral-videos` and `review-new-posts`.
 The new flow has been tested offline; real-host acceptance is still pending.
 
-`remake-viral-video` uses the `start_remake_video`, `get_remake_video` and `render_remake_video`
-tools on `/mcp-pub`, plus `edit_remake_video` to change a delivered video and `start_video_project`,
-`make_video_step` and `finish_video_project` to build a video outside the remake formats step by step. Its scripts download the brief and the finished MP4 from the same signed
-`storage.googleapis.com` links as evidence downloads; there is no `stage` fallback for them.
+`kabo-make-video` has no local scripts. It uses the V2 video tools on `/mcp`: `get_video_catalog` for styles, samples,
+models and engines; `save_video_project` and `quote_video_plan` to save a project version and show its price;
+`prepare_video_storyboard` (stopping at `plan` or `pictures`), `revise_video_frame` and `retake_video_shot` for the
+storyboard and single-frame or single-shot changes; `render_reviewed_video` for the final voice, shots and mix; and
+`get_video_job`, `cancel_video_job` and `list_video_projects` to follow, stop or resume work. `upload_file` with
+`mode: "page"` gives hosts without file access a browser upload page. The old remake Skill and `studio/code2video` left
+this repository with Plugin V2; Kabo Web keeps its own copy (`scripts/web-publish/plugin-web.mjs` keeps its overlay
+entry, `RETIRED_FROM_PLUGIN`).
 
 - The Kabo service, which is not part of this repository, owns MCP, OAuth, data tools, asynchronous
   jobs, the website and deployment.
@@ -83,7 +88,7 @@ upstream export. The web agent's Skills are maintained separately.
 
 Follow the [Kabo Skills specification](skills-spec.md). Run `npm run skills:lint` for
 details. Enforcement remains disabled (`skills-spec.json` has an empty `enforced` list), and
-`npm run verify` prints the summary. The MCP artifacts in `contracts/directory-mcp/` record the
+`npm run verify` prints the summary. The MCP artifacts in `contracts/mcp-v2/` record the
 provider commit and file hashes. New tools require an explicit update to those artifacts.
 
 Build from a committed revision:

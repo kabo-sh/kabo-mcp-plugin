@@ -47,7 +47,7 @@ function mediaEnvelope(request, jobId) {
   return { ...base, operation: "extract_keyframes_hosted_media", data: { frames, artifacts: frames.map((f) => ({ kind: "keyframes", bytes: 100, sha256: f.sha256, object_ref: f.object_ref })),
     selection: "duration_scaled_v1", duration_s: 30, frame_count: frames.length } };
 }
-const TOOLS = { fetch_transcript: "public_video_fetch_transcript", extract_keyframes: "public_video_extract_keyframes_hosted_media",
+const TOOLS = { fetch_transcript: "public_video_fetch_transcript", extract_keyframes: "public_video_extract_keyframes",
   measure_media_signals: "public_video_measure_media_signals" };
 function composite(args, pendingGroups = new Set()) {
   const jobs = [], list = [], unfinished = [];

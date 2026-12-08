@@ -2,7 +2,7 @@
 name: pick-daily-viral-videos
 description: "Pick today's 3 videos for a creator from Kabo's daily 'for you' list: recent videos in the creator's niche and language, ranked by Kabo by public views. Never repeated across days, never padded, each with its views, its rank, Kabo's reason and concrete next steps. Safe to run unattended from a daily schedule. Use for 'today's picks', 'daily viral videos', 'what should I make today'. Needs an account linked in Kabo (start-with-kabo links one)."
 license: MIT
-compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub with its get_for_you_videos tool, Python 3, and a persistent workspace that remembers which videos were already shown (without one, a video can come back on a later day). Kabo permissions: workspace:read."
+compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp with its get_for_you_videos tool, Python 3, and a persistent workspace that remembers which videos were already shown (without one, a video can come back on a later day). Kabo permissions: workspace:read."
 allowed-tools: list_connected_accounts get_for_you_videos
 ---
 
@@ -40,7 +40,7 @@ for its final result before replying; never run it in the background and promise
   | `not_eligible`, `failed`, a failure code | one plain sentence on why |
   | `analyze-content-video` | break it down |
   | `create-script-and-packaging` | write my version |
-  | `remake-viral-video` | remake it with me in it |
+  | `kabo-make-video` | make a similar video |
   | `review-new-posts` | I'll review it 24 hours after you post |
   | `pick-daily-viral-videos` | today's picks |
 - **Language.** Everything you send the creator is in the language they write in, including lines you
@@ -173,12 +173,10 @@ One message in the creator's language. For each pick:
    plain explanation; the Skill names in brackets are for you, to run when the creator asks:
    - **Break it down:** see how it opens and why it held people (`analyze-content-video` on the link).
    - **Write my version:** a script and packaging for their platform (`create-script-and-packaging`).
-   - **Remake it with me in it:** a version of a talking-head or voice-over video of 10 minutes or
-     less with their own face and voice (`remake-viral-video`). Kabo's list gives no video length, so
-     never guess whether this one qualifies. Use `remake`: when it says "checked first", say that
-     Kabo checks whether this video qualifies before any charge, and nothing is made until they
-     confirm; when it says not supported, say in a few words that this one cannot be remade and offer
-     the first two actions only.
+   - **Make a similar video:** an animated video in one of Kabo's styles, modeled on this one
+     (`kabo-make-video`, with the link as its reference). Kabo shows the credits before any charge,
+     and nothing is made until they confirm. Ignore the row's `remake` note: it describes the
+     retired talking-head remake, not this one.
    - **When you post it:** Kabo never publishes; they post it themselves, or approve each post in a
      posting tool of their app. Say "I'll review it 24 hours after you post" (`review-new-posts`).
 

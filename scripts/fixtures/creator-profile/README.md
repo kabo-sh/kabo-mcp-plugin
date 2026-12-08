@@ -3,9 +3,9 @@
 The three `*.json` files are hand-written synthetic data taken from creator-skills #918
 (`creator-skill-tests/trend-competitor-v3/fixtures/creator-profile/`), with only `review: null` added:
 the pinned `get_creator_profile` outputSchema requires the three top-level fields `account`, `review` and `diagnosis`.
-The shape is the `structuredContent` of `/mcp-pub`'s `get_creator_profile` (called with `include: ["content_profile"]`).
+The shape is the `structuredContent` of `/mcp`'s `get_creator_profile` (called with `include: ["content_profile"]`).
 `scripts/trends-profile.test.mjs` first validates them against the outputSchema pinned in
-`contracts/directory-mcp/tools-list.json`, so if the contract changes after the artifacts are re-pinned, this fails
+`contracts/mcp-v2/tools-list.json`, so if the contract changes after the artifacts are re-pinned, this fails
 first; update the fixtures to the new definition.
 
 - Accounts, content ids and titles are all fictional and do not correspond to any real account.

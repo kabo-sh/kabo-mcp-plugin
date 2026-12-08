@@ -76,7 +76,7 @@ function composite(args, pendingGroups = new Set()) {
     jobs.push({ group, content_id: request.content_id, operation: request.operation, attempt: 1, job_id: jobId, status: pending ? "running" : "completed" });
     if (pending) { unfinished.push(group); return; }
     const result = mediaEnvelope(request, jobId);
-    list.push({ tool: result.operation === "extract_keyframes_hosted_media" ? "public_video_extract_keyframes_hosted_media" : `public_video_${request.operation}`,
+    list.push({ tool: `public_video_${request.operation}`,
       parameters: request.parameters, group, attempts: 1, result });
   });
   return { schema_version: "kabo-composite-fetch.v1", tool: "collect_video_media", status: unfinished.length ? "partial" : "completed", calls: list,
@@ -377,7 +377,7 @@ test("the watch_media.py handoff is written in a form the Web host understands: 
 
 // 2026-11 production: YouTube rejected the whole batch of upstream downloads ("Sign in to confirm you're
 // not a bot"), every media job failed,
-// the combined result had overall status: failed, and /mcp-pub also flagged isError. Resuming used to
+// the combined result had overall status: failed, and /mcp also flagged isError. Resuming used to
 // treat this as "no combined result" and exit 1; it should
 // write to disk as usual, record it as jobs_failed, and say it continues with the catalog numbers only,
 // not stopping at the watch-the-video step.

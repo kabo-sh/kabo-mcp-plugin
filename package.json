@@ -1,6 +1,6 @@
 {
   "name": "kabo-plugin-openai",
-  "version": "1.0.70",
+  "version": "2.0.0-alpha.1",
   "private": true,
   "license": "MIT",
   "type": "module",

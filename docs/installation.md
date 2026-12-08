@@ -56,7 +56,7 @@ installations are not tracked by the skills CLI updater.
 The [skills CLI](https://github.com/vercel-labs/skills) is an optional installer. You can also clone
 the GitHub repository or download a ZIP. Choose whichever method fits your environment and preference.
 
-After connecting `https://kabo.sh/mcp-pub` and signing in, run this in your project directory:
+After connecting `https://kabo.sh/mcp` and signing in, run this in your project directory:
 
 ```sh
 npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
@@ -75,7 +75,7 @@ the CLI does not target.
 The command installs all bundled Skills with their scripts and resources. It does not add an MCP
 connection or change your Kabo sign-in. **Keep your existing Kabo connection.** If you have not
 connected yet, follow the [MCP setup guide](https://kabo.sh/docs/mcp#connect). For Codex, the command is
-`codex mcp add kabo --url https://kabo.sh/mcp-pub`; to sign in again later, use
+`codex mcp add kabo --url https://kabo.sh/mcp`; to sign in again later, use
 `codex mcp login kabo`.
 
 Installation defaults to the current project. Add `-g` to install for all projects. For Codex, these
@@ -207,8 +207,8 @@ international build, WorkBuddy AI (a separate app with settings in `~/.workbuddy
 
 | Host | Skills folder | Connection |
 | --- | --- | --- |
-| Doubao Work | `~/.agents/skills` (every Skill folder in full, from branch `stable`) | Added by hand: Plugins, Skills and Workbench, then Manage, Connectors, Add, Custom connector; type HTTP, address `https://kabo.sh/mcp-pub`, no headers. Doubao Work then asks to authorize in the browser. |
-| Qwen Work | `~/.qwenworkcn/skills` | `~/.qwenworkcn/mcp.json` with `{"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp-pub"}}}`, then restart and sign in in the browser. |
+| Doubao Work | `~/.agents/skills` (every Skill folder in full, from branch `stable`) | Added by hand: Plugins, Skills and Workbench, then Manage, Connectors, Add, Custom connector; type HTTP, address `https://kabo.sh/mcp`, no headers. Doubao Work then asks to authorize in the browser. |
+| Qwen Work | `~/.qwenworkcn/skills` | `~/.qwenworkcn/mcp.json` with `{"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp"}}}`, then restart and sign in in the browser. |
 | DeepSeek Harness | `~/.agents/skills` | A local `mcp-remote` bridge entry in `~/.dsh/profiles/desktop/cordis.patch.yml` (never `cordis.yml`); see INSTALL.md for the entry. It requests `workspace:write`, and Kabo granted it on first sign-in. |
 | WorkBuddy | Its Skills folder, filled by the install command | Trust Kabo in connector management, then sign in. |
 
@@ -243,18 +243,19 @@ Sandbox network behavior still needs testing in each host. ChatGPT and Claude.ai
 require separate validation of these capabilities; a local installation does not establish web support.
 A successful build also does not establish source-distribution rights or marketplace approval.
 
-The only connection is `https://kabo.sh/mcp-pub`. Follow the host's OAuth flow on first use
-(or during installation in Codex). The host manages login, refresh and revocation. Versions 1.0.0 and later keep
-the `/mcp-pub` address introduced in the old 3.0.1 release. The former `/mcp-directory` endpoint was
-removed and has returned 404 since October 22, 2026. Installations still using that address must update and reconnect. If `/mcp-pub` is unavailable,
-report the failure rather than switching endpoints or reusing a token issued for another audience.
+The only connection is `https://kabo.sh/mcp`. Follow the host's OAuth flow on first use
+(or during installation in Codex). The host manages login, refresh and revocation. Plugin 2.0 and later
+connect to the V2 resource `https://kabo.sh/mcp`; the 1.x releases stay on `/mcp-pub`, which Kabo keeps serving
+for them. The former `/mcp-directory` endpoint was removed and has returned 404 since October 22, 2026.
+If `https://kabo.sh/mcp` is unavailable, report the failure rather than switching endpoints or reusing a token
+issued for another audience.
 
 **Repeated `invalid_token` errors after connecting:** the host may have omitted
-`resource=https://kabo.sh/mcp-pub` (RFC 8707) and obtained a token for another Kabo endpoint.
+`resource=https://kabo.sh/mcp` (RFC 8707) and obtained a token for another Kabo endpoint.
 Disconnect and reconnect Kabo through the host so it uses
-`https://kabo.sh/.well-known/oauth-protected-resource/mcp-pub`. Do not paste a token manually or alter
-requests to bypass authentication. Tokens for `/mcp` or the removed `/mcp-directory` endpoint do not
-work here. Once the corresponding server change is deployed, the 401 response's `authorization_hint`
+`https://kabo.sh/.well-known/oauth-protected-resource/mcp`. Do not paste a token manually or alter
+requests to bypass authentication. Tokens issued for `/mcp-pub` or the removed `/mcp-directory` endpoint
+do not work here. Once the corresponding server change is deployed, the 401 response's `authorization_hint`
 and `WWW-Authenticate` error description provide the same guidance.
 
 Each research run uses a separate local directory and saves complete MCP results. Do not reconstruct
@@ -288,9 +289,10 @@ Normal update commands:
 - Codex: `codex plugin marketplace upgrade kabo-plugin-openai` for a GitHub source, or `git pull` for a
   local clone; then run `codex plugin add kabo@kabo-plugin-openai` again.
 
-The connection and OAuth resource stay at `/mcp-pub` when moving from the old 3.0.1 or 3.1.x versions.
-Renumbering alone does not change authorization. Older installations using `/mcp-directory` must
-reauthorize for `/mcp-pub`. The current package has twenty-two fixed Skills, downloads full evidence, and
+Moving from 1.x to 2.0 changes the connection and OAuth resource from `/mcp-pub` to `https://kabo.sh/mcp`:
+reconnect Kabo once after updating so the host signs in for the new resource (data, video, workspace:read and
+workspace:write). The video Skill changed too: `kabo-make-video` replaces `remake-viral-video`. Older
+installations using `/mcp-directory` must update and reauthorize. The current package has twenty-two fixed Skills, downloads full evidence, and
 stores raw tool results in each run's `host-results/` directory. The old dynamic menu, channel switch,
 download cache and Node runner are no longer included. Validate in a separate workspace before
 updating the existing `kabo` entry. Old research directories are not migrated or deleted automatically.

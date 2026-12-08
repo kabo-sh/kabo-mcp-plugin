@@ -2,7 +2,7 @@
 name: start-with-kabo
 description: "Start here when a creator is new to Kabo or asks, in any language, to get started, set up, be onboarded or be shown how to use Kabo (for example: first time using Kabo, get me started, set me up, onboard me, what are my content pillars). First session with Kabo: explain what Kabo does, link one public Instagram, TikTok or YouTube account, read its recent posts, propose 2-4 content pillars for the creator to confirm, save them to Kabo once, give today's picks, then offer three daily jobs (picks, new-post review, account review). Not a full account review."
 license: MIT
-compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, a persistent workspace the daily Skills reuse (a fixed folder such as ~/kabo-workspace when the host makes a new working folder for every conversation; without one, picks can repeat), and script access to kabo.sh and the signed storage.googleapis.com links in Kabo results. Kabo permissions: data to read the posts; workspace:read for the linked account, profile and picks; workspace:write only to link the account, start the profile and save the confirmed pillars, when the creator agrees."
+compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp, Python 3, a persistent workspace the daily Skills reuse (a fixed folder such as ~/kabo-workspace when the host makes a new working folder for every conversation; without one, picks can repeat), and script access to kabo.sh and the signed storage.googleapis.com links in Kabo results. Kabo permissions: data to read the posts; workspace:read for the linked account, profile and picks; workspace:write only to link the account, start the profile and save the confirmed pillars, when the creator agrees."
 allowed-tools: get_kabo_info list_connected_accounts connect_public_account prepare_creator_profile get_creator_profile update_content_preferences get_for_you_videos collect_account_history collect_video_media get_research_data_download get_research_data_job
 ---
 
@@ -39,7 +39,7 @@ creator waiting in silence. The steps are the same for every platform and every 
   | `not_eligible`, `failed`, a failure code | one plain sentence on why |
   | `analyze-content-video` | break it down |
   | `create-script-and-packaging` | write my version |
-  | `remake-viral-video` | remake it with me in it |
+  | `kabo-make-video` | make a similar video |
   | `review-new-posts` | I'll review it 24 hours after you post |
   | `pick-daily-viral-videos` | today's picks |
 - **Language.** Every line you send the creator is in the language they write in, including each

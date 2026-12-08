@@ -293,13 +293,13 @@ test("reads files only from the pinned commit, ignoring working-tree changes; re
     //   in, not a hard-coded false.
     const proof = "Synthetic test evidence only. No production acceptance was performed.\n";
     const proofHash = createHash("sha256").update(proof).digest("hex");
-    const toolsHash = createHash("sha256").update(await readFile(path.join(repository, "contracts/directory-mcp/tools-list.json"))).digest("hex");
+    const toolsHash = createHash("sha256").update(await readFile(path.join(repository, "contracts/mcp-v2/tools-list.json"))).digest("hex");
     await writeFile(path.join(repository, "proof.txt"), proof);
     const evidence = path.join(repository, "acceptance.json");
     await writeFile(evidence, JSON.stringify({
-      format: "kabo.openai-acceptance.v1", environment: "production", resource: "https://kabo.sh/mcp-pub",
+      format: "kabo.openai-acceptance.v1", environment: "production", resource: "https://kabo.sh/mcp",
       release: { commit, version: "1.0.0", zipSha256: receipt.sha256, toolsSha256: toolsHash },
-      checks: acceptanceChecks.map(id => ({ id, status: "passed", performedAt: "2020-01-01T00:00:00Z", artifact: id === "mcp.tools-list" ? "contracts/directory-mcp/tools-list.json" : "proof.txt", sha256: id === "mcp.tools-list" ? toolsHash : proofHash })),
+      checks: acceptanceChecks.map(id => ({ id, status: "passed", performedAt: "2020-01-01T00:00:00Z", artifact: id === "mcp.tools-list" ? "contracts/mcp-v2/tools-list.json" : "proof.txt", sha256: id === "mcp.tools-list" ? toolsHash : proofHash })),
     }));
     run("accepted", true, evidence);
     const accepted = JSON.parse(await readFile(path.join(repository, "accepted/manifest.json"), "utf8"));

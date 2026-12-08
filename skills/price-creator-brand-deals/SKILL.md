@@ -2,7 +2,7 @@
 name: price-creator-brand-deals
 description: "Price a concrete creator brand deal or UGC brief: break it into deliverables, usage rights, exclusivity, term, geography, revisions and rush, price each line against sourced benchmark bands, and return ranges, open terms and a negotiation reply. Use when a creator asks what to charge, or to review or counter a sponsorship offer. Not for platform ad revenue, finding brands, outreach emails, scam checks or legal review."
 license: MIT
-compatibility: "Requires Python 3 and read and write access to a local workspace. Retrieving account facts also requires the Kabo MCP server at https://kabo.sh/mcp-pub and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission, for account facts only: data."
+compatibility: "Requires Python 3 and read and write access to a local workspace. Retrieving account facts also requires the Kabo MCP server at https://kabo.sh/mcp and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission, for account facts only: data."
 metadata:
   version: "0.4.15"
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download collect_account_history

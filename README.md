@@ -1,6 +1,6 @@
 <h1 align="center">Kabo: your creator partner inside Claude, ChatGPT, Grok Bot and Muse</h1>
 
-> ✨ **AI video generation is free for a limited time.** Remake a viral video with you on camera, at no charge while the offer lasts. [See videos made with Kabo](https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_promo).
+> ✨ **AI video generation is free for a limited time.** Make an animated video like one that went viral, in one of Kabo's styles, at no charge while the offer lasts. [See videos made with Kabo](https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_promo).
 
 <p align="center">
   <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_hero">
@@ -45,10 +45,10 @@ Two things set it apart:
 
 - **One Kabo, four assistants.** The same account, the same saved profile and the same Skills work in
   Claude, ChatGPT, Grok Bot and Muse (and in Claude Code and Codex). Set up once, ask anywhere.
-- **Remake a viral video with you on camera, from your phone.** Send a link to a talking-head video
-  that took off. Kabo breaks it down, drafts your script, and delivers a finished vertical MP4. The
-  video is made on Kabo's servers, so you can start it from an assistant's mobile app and come back
-  for the result. Remakes need plugin 1.0.56 or later: update an older install first.
+- **Make a video like one that took off, from your phone.** Send a link, a script or just a topic.
+  Kabo shows the price, then a storyboard to review, then renders a finished animated MP4 in one of
+  its styles. The video is made on Kabo's servers, so you can start it from an assistant's mobile app
+  and come back for the result. Video making needs plugin 2.0 or later.
 
 New Kabo accounts get 100 daily credits for their first 7 days. Details are on the [pricing page](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free).
 
@@ -62,14 +62,6 @@ Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable
 > whole procedure. For a map of the product, read [kabo.sh/llms.txt](https://kabo.sh/llms.txt).
 
 ## See it in action
-
-<p align="center">
-  <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake">
-    <img src="docs/readme/remake-before-after.png" alt="Remake a viral video. Left: the original talking-head video. Right: the Kabo remake with a different creator on camera, and the same framing, title, list and microphone. Steps: send a link, Kabo breaks it down and drafts your script, you approve the model and the estimate, Kabo delivers a finished vertical MP4." width="100%" />
-  </a>
-</p>
-
-<p align="center"><sub>The original and its Kabo remake, from the pair shown on <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake_caption">kabo.sh</a>, where you can watch both videos in full.</sub></p>
 
 A daily pick, as it reads in the chat:
 
@@ -88,7 +80,7 @@ Kabo  Scanned Instagram Reels from the last 7 days against your two confirmed pi
       2. "A hook so good it's unskippable"            2.4x
       3. "It went viral for the wrong reason"         2.4x
 
-      Next: say "break down pick 1", "write my version", or "remake pick 1 with me in it".
+      Next: say "break down pick 1", "write my version", or "make a video like pick 1".
       Kabo never posts for you. After you publish, ask for a review
       once the post is 24 hours old.
 ```
@@ -124,8 +116,7 @@ The same loop in four assistants, captured in November 2026:
       <sub><b>New-post review</b> in Muse: each post against the creator's own usual numbers, then the next video to make.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/shot-remake-claude-code.png" alt="Claude Code terminal: the remake is finished, with total time 16 minutes 20 seconds, length 20.9 seconds and the cost breakdown." width="100%" /><br />
-      <sub><b>Remake delivered</b> in Claude Code: a finished MP4 with the time, length and cost reported.</sub>
+      <sub><b>Make a video</b>: from 2.0, Kabo makes animated videos in its own styles, with a storyboard to review before the render. New captures will follow.</sub>
     </td>
   </tr>
 </table>
@@ -144,7 +135,7 @@ The same loop in four assistants, captured in November 2026:
 
 - ✅ Three picks every morning, matched to your own content pillars, each measured against its author's typical views.
 - ✅ Every finding carries its source links, time window and sample size, and says what could not be measured.
-- ✅ Send the link and get a finished remake with you on camera, from the assistant you already use.
+- ✅ Send the link, a script or just a topic: review the storyboard, then get a finished animated video, from the assistant you already use.
 
 ## The daily loop
 
@@ -164,7 +155,7 @@ the results when they arrive.
 | Job | What Kabo does | Skills |
 | --- | --- | --- |
 | **Start and keep a daily rhythm** | First-session setup, three picks a day, a review of every new post | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **Make the video** | Remakes a viral talking-head or voice-over video of up to 10 minutes with you in it, makes one from an approved script, or changes a delivered one | `remake-viral-video` |
+| **Make the video** | Makes an animated video in one of Kabo's styles from a sample, a reference video, or just a topic or script; shows the price and the storyboard before the render, and redoes single frames or shots | `kabo-make-video` |
 | **Spot what is working now** | Current trends and the patterns behind high performers, measured against each account's own baseline | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **Study competitors** | Finds comparable accounts, compares their recent content and names positioning gaps | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **Review an account** | What works, what hurts, and what to continue, stop or test. The deep review also watches the videos. Diagnoses a reach drop | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
@@ -180,7 +171,7 @@ Ask in plain language. You do not need to name a Skill.
 ```text
 Get me started with Kabo.
 What should I make today?
-Remake this video with me in it: <link to a talking-head video>
+Make a video like this one in a whiteboard style: <link>
 Why is @handle growing so fast on Instagram?
 Break down the hook of this Reel: <link>
 My TikTok reach dropped this month. What changed?
@@ -218,7 +209,7 @@ above instead.
 | **Grok Bot** | ✅ Supported | Paste the message above into the Bot. It adds Kabo as an app and loads the Skills on the Bot's computer. |
 | **Muse** | ✅ Supported | Paste the message above. Muse adds Kabo as a custom connector and loads the Skills on its computer. |
 | **Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy** | ✅ Supported | Run `npx -y kabo-sh install`, or follow [INSTALL.md](INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) by hand. Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me started". A new connection asks for read and write access. One authorized before 2026-11-16 can still be read-only; Start With Kabo then offers to reconnect before linking an account or saving pillars. |
-| **Cursor and other MCP clients** | Not yet tested | Add `https://kabo.sh/mcp-pub` as a remote MCP server with OAuth, then add the Skills. |
+| **Cursor and other MCP clients** | Not yet tested | Add `https://kabo.sh/mcp` as a remote MCP server with OAuth, then add the Skills. |
 
 You need a Kabo account; signing in with Google creates one. The workflows need Python 3 and a
 workspace the assistant can read and write.
@@ -232,7 +223,7 @@ Step-by-step guides: [kabo.sh/install](https://kabo.sh/install?utm_source=github
 ### Already connected Kabo? Add the Skills only
 
 The connection provides the data tools. The Skills add the workflows. If you connected
-`https://kabo.sh/mcp-pub` yourself, add the Skills with one command and keep your connection:
+`https://kabo.sh/mcp` yourself, add the Skills with one command and keep your connection:
 
 ```sh
 npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
@@ -266,7 +257,7 @@ please [open an issue](https://github.com/kabo-sh/kabo-mcp-plugin/issues).
 | --- | --- | --- | --- | --- |
 | Where you use it | Inside Claude, ChatGPT, Grok Bot and Muse, in the browser, and in iPhone and Android apps | Web app, browser extension and mobile apps, plus an MCP server for ChatGPT, Claude, Muse, Cursor, Grok, Codex and other clients | Chrome extension and mobile app for YouTube | Web app |
 | Platforms | YouTube, Instagram and TikTok | YouTube first, with public Instagram research | YouTube | YouTube |
-| Makes a finished video with you on camera | Yes: remakes a viral talking-head video into a finished MP4 | Its MCP tool list includes clips cut from long videos and AI thumbnails | No: video and thumbnail tools | No: thumbnail search and video ideas |
+| Makes a finished video | Yes: an animated MP4 in one of Kabo's styles, modeled on a reference video, a script or a topic | Its MCP tool list includes clips cut from long videos and AI thumbnails | No: video and thumbnail tools | No: thumbnail search and video ideas |
 | Daily picks matched to your own content pillars | Yes, up to three a day | Daily Ideas for your YouTube channel | Next Video Ideas | Outliers tool with filters |
 | YouTube keyword scores | No dedicated keyword score | Yes | Yes: Keyword Explorer | Not listed |
 | Changes your channel | Never: it does not publish or edit | With your approval it updates titles, descriptions, tags and thumbnails, replies to comments and publishes Instagram Reels | Bulk editing and scheduled publishing | Not listed |
@@ -285,7 +276,7 @@ a finished video. Longer comparisons: [kabo.sh/alternatives](https://kabo.sh/alt
 - **Plans.** Pro and Ultra add daily credits. Current prices are on the
   [pricing page](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_pricing).
 
-Before a remake starts, Kabo shows the model choices and an estimate, and waits for your approval.
+Before any video stage starts, Kabo shows the credits it will use and waits for your approval; you review the storyboard before the final render.
 
 ## Privacy
 
@@ -302,10 +293,13 @@ workspace so that it can link your account and save your pillars, scripts and pr
 
 ## What's new
 
+New in 2.0:
+
+- **Make a video, storyboard first.** `kabo-make-video` makes animated videos in Kabo's styles from a sample, a reference video or just a topic, with the price shown up front and the storyboard to review before the render. It replaces `remake-viral-video`; Kabo connects at `https://kabo.sh/mcp`.
+
 New in November 2026:
 
 - **The daily loop.** `start-with-kabo`, `pick-daily-viral-videos` and `review-new-posts` set you up once, then bring picks and post reviews every day.
-- **Remake from your own files.** `remake-viral-video` now accepts videos and photos from your device as well as public links.
 - **One-message install for any assistant.** [INSTALL.md](INSTALL.md) lets Grok Bot, Muse and other assistants install Kabo for you.
 
 Every release is listed on the [releases page](https://github.com/kabo-sh/kabo-mcp-plugin/releases).
@@ -337,10 +331,10 @@ plugin itself is open source under the MIT license.
 </details>
 
 <details>
-<summary><b>Can I really remake a video from my phone?</b></summary>
+<summary><b>Can I really make a video from my phone?</b></summary>
 
-Yes. The video is made on Kabo's servers, not on your device. Ask for the remake in your assistant's
-mobile app, approve the model and the estimate, and come back for the finished MP4.
+Yes. The video is made on Kabo's servers, not on your device. Ask for it in your assistant's mobile
+app, approve the price and the storyboard, and come back for the finished MP4.
 </details>
 
 <details>

@@ -43,7 +43,7 @@ ARTIFACT_REF_META = "kabo.sh/object_ref"
 RESIGN_TOOL = "get_research_data_download"
 
 
-# The data operations this Skill uses map one-to-one to /mcp-pub tool names; only results of these tools are accepted as evidence.
+# The data operations this Skill uses map one-to-one to /mcp tool names; only results of these tools are accepted as evidence.
 CONNECTOR_TOOLS = {
     "youtube-public/get_video": "youtube_get_video",
     "youtube-public/search_videos": "youtube_search_videos",
@@ -87,7 +87,7 @@ def require_target(target):
 
 
 def public_calls(call):
-    # drive.py still organizes calls by connector/operation; before handing to the model they are replaced one by one with the named tools of /mcp-pub,
+    # drive.py still organizes calls by connector/operation; before handing to the model they are replaced one by one with the named tools of /mcp,
     # batch requests are split into individual calls; aggregate tools are handed out unchanged, and other undeclared tools (including registry tools) are always rejected.
     tool, args = call["tool"], call["arguments"]
     if tool == "data_connector_batch_run":
@@ -589,7 +589,7 @@ def fetch_artifacts(tool, value, structured):
 
 
 # Composite fetch tool (kabo-composite-fetch.v1, docs/skills-spec.md KS8): the backend finishes a multi-round fetch in one call,
-# calls[] is every single-tool call the backend actually issued, and calls[i].result is exactly the same as the result envelope of a single /mcp-pub data tool.
+# calls[] is every single-tool call the backend actually issued, and calls[i].result is exactly the same as the result envelope of a single /mcp data tool.
 # On write, items are split apart: each item goes through the same validation and naming as stage according to calls[i].tool (<id>.json + <id>.meta, bodies byte-identical),
 # the sidecar additionally records composite_tool / composite_id / composite_index / composite_group / composite_parameters;
 # finally a whole-run record <composite_id>.json + .meta is written (sidecar tool is the composite tool, schema_version is COMPOSITE_RECORD),
@@ -602,7 +602,7 @@ COMPOSITE_TOOLS = {"collect_account_history", "collect_tiktok_video_candidates",
 
 
 def failed_composite(value):
-    # When every item fails, the composite result as a whole is status: failed, and /mcp-pub also sets isError, following the research-chain basis, but still carries the full composite result:
+    # When every item fails, the composite result as a whole is status: failed, and /mcp also sets isError, following the research-chain basis, but still carries the full composite result:
     # an item-level failure is the final state of the fetched object (e.g. upstream refuses the download), is written to disk as usual, and is left to the driver to degrade by gap; only an error without a composite result is reported verbatim.
     structured = value.get("structuredContent")
     if structured is None:

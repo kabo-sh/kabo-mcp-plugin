@@ -1,7 +1,7 @@
 # Uploaded-file media envelopes (`kabo-file:<id>`)
 
 `envelopes.json` holds one terminal `public-video-media` envelope per operation for a video the creator
-attached in Kabo, as `/mcp-pub` returns them inside a `collect_video_media` composite. The shapes follow
+attached in Kabo, as `/mcp` returns them inside a `collect_video_media` composite. The shapes follow
 the backend tests that pin them (the uploaded-file branch of the public-video-media adapter):
 
 - `collect_public_metadata`: the same `data.video` keys as a link, platform fields null, plus `width`,
