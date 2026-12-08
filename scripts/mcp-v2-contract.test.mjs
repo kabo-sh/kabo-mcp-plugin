@@ -288,8 +288,10 @@ test("kabo-make-video separates transport retries, re-quotes that need fresh con
   assert.match(transport, /same `idempotency_key` and the same `quote_token`/);
   assert.doesNotMatch(transport, /quote again|new `quote_token`/);
 
-  // 2. quote_stale / quote_price_changed: re-quote, and a higher price needs a fresh explicit yes before retrying.
-  assert.match(requote, /quote_stale or quote_price_changed/);
+  // 2. The quote reasons kabo's video service returns (service.ts: quote_stale when the charge would exceed the
+  // quote, quote_${verifyQuoteToken reason} for expired or repriced tokens): re-quote, and a higher price needs a
+  // fresh explicit yes before retrying.
+  assert.match(requote, /quote_stale, quote_expired or quote_price_changed/);
   assert.match(requote, /quote again first/);
   assert.match(requote, /same or lower, retry with the new `quote_token` and the same `idempotency_key`/);
   assert.match(requote, /changed upward[^.]*free revisions ran out/);

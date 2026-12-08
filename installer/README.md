@@ -13,7 +13,7 @@ command per assistant (`--host all` installs into every one it found). An AI ass
 should always pass its own `--host` and relay only its own steps.
 
 Each result says what was done and what is not done yet (reload, trust, sign-in). Kabo is ready only after
-the sign-in and a successful `get_research_capabilities` call.
+the sign-in and a successful `get_workspace_context` call.
 
 What it does, by assistant:
 

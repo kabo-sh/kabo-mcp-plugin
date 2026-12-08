@@ -23,24 +23,27 @@ real-host acceptance are done.
   `idempotency_key` and `quote_token`; frame revisions need a `pictures` or `revise_frame` checkpoint and retakes a
   `render` one; every revision mode regenerates the picture; a `storyboard_unavailable` failure first prepares the
   storyboard again and, if it repeats on a reference route, offers a narrated script or no-sample route. Retries
-  tell three cases apart: a transport error or timeout reuses the same key and `quote_token`; quote_stale or
-  quote_price_changed re-quotes and needs a fresh yes from the creator when the payable credits went up; a
-  validation or input error is fixed, not retried. A saved `shot_patch` note applies when a `plan` checkpoint
-  continues into `pictures` or on `revise_video_frame`, not on a fresh `pictures` run without a `plan` parent.
+  tell three cases apart: a transport error or timeout reuses the same key and `quote_token`; quote_stale,
+  quote_expired or quote_price_changed re-quotes and needs a fresh yes from the creator when the payable credits
+  went up; a validation or input error is fixed, not retried. A saved `shot_patch` note applies when a `plan`
+  checkpoint continues into `pictures` or on `revise_video_frame`, not on a fresh `pictures` run without a `plan` parent.
 - Manual installs (`INSTALL.md`, `docs/installation.md`) check that the Skills are 2.x before configuring
   `https://kabo.sh/mcp`, tell 1.x users to change the connection from `/mcp-pub` to `https://kabo.sh/mcp` and
   reconnect, verify with the V2-only `get_workspace_context`, and say to inspect the retired `remake-viral-video`
   folder before removing it. The installer accepts only a major-2 bundle whose `.mcp.json` (and `mcp.json`) point
   to `https://kabo.sh/mcp`; on upgrade it removes `remake-viral-video` only when the folder and every file in it
-  are real (no symlinks), `SKILL.md` has the released Kabo header, and every path is in the historical Kabo
-  manifest. Any other such folder is left in place with a manual-review notice.
+  are real (no symlinks), `SKILL.md` has the released Kabo header, every path is in the historical Kabo
+  manifest and every file's SHA-256 matches a released version of that file (so a user edit keeps the folder). A
+  `skill.yaml` is accepted only on Muse, and only byte-identical to the one the Muse install writes. Any other such
+  folder is left in place with a manual-review notice. The installer's readiness check is the V2-only
+  `get_workspace_context`.
 - The connection moves to the V2 resource `https://kabo.sh/mcp` (`mcp.json`, `.mcp.json`, `host-auth.json`,
   `runtime-contract.json`, the installer and every Skill's compatibility line). Scopes match the provider's
   `MCP_V2_RESOURCE_SCOPES`: `openid profile email offline_access` plus `data video workspace:read workspace:write`;
   `scripts/package-standard.mjs` no longer accepts the retired `account:read` / `registry` / `telemetry` set.
   Existing installations reconnect once after updating.
 - `contracts/directory-mcp/` (the `/mcp-pub` snapshot) is replaced by `contracts/mcp-v2/`, pinned to kabo
-  `0a6f99676` (`feat/mcp-v2`, with the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
+  `0f2ea1e67` (`feat/mcp-v2`, with the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
   annotation audit and the data-tool bindings.
 - New `kabo-make-video`: the Make Similar director SOP (catalog, save, quote, storyboard to `plan` or `pictures`,
   single-frame revisions and single-shot retakes, render of voice, shots and mix, status, cancel and resume). It

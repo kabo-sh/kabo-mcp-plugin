@@ -123,7 +123,7 @@ the three cases apart:
 1. **Ambiguous transport error or timeout** (no clear answer from Kabo): retry that same confirmed step
    with the same `idempotency_key` and the same `quote_token`; never mint a new key for a retry, or Kabo
    may hold credits twice or render twice.
-2. **The error says quote_stale or quote_price_changed** (or the quote expired): quote again first, then compare the
+2. **The error reason is quote_stale, quote_expired or quote_price_changed**: quote again first, then compare the
    new payable credits with the amount the creator approved. If they are the same or lower, retry with the
    new `quote_token` and the same `idempotency_key`. If they changed upward (for example, the free
    revisions ran out), show the creator the new quote and wait for a fresh explicit yes before retrying;
