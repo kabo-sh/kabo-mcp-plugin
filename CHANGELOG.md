@@ -44,7 +44,7 @@ real-host acceptance are done.
   `scripts/package-standard.mjs` no longer accepts the retired `account:read` / `registry` / `telemetry` set.
   Existing installations reconnect once after updating.
 - `contracts/directory-mcp/` (the `/mcp-pub` snapshot) is replaced by `contracts/mcp-v2/`, pinned to kabo
-  `bf034e90e` (`feat/mcp-v2`, with the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
+  `ac2186d91` (`feat/mcp-v2`, with the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
   annotation audit and the data-tool bindings.
 - New `kabo-make-video`: the Make Similar director SOP (catalog, save, quote, storyboard to `plan` or `pictures`,
   single-frame revisions and single-shot retakes, render of voice, shots and mix, status, cancel and resume). It
