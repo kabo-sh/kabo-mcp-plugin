@@ -97,11 +97,11 @@ Never ask the creator to paste a file's contents, and never upload a file they d
    given), and the creator's choices: `style_id`, `engine`, `video_model`, `resolution`, `duration_s`,
    `aspect`, `title`. Leave out what they did not choose; the catalog defaults apply. Always send a fresh
    `idempotency_key` for a new save and reuse it only to retry the same save.
-   - It returns `project_id`, `version`, `sample_mode`, `free_revisions_remaining` and `studio_url`.
+   - It returns `project_id`, `version`, `sample_mode` and `free_revisions_remaining`.
    - To change anything later, call it again with `project_id` and `expected_version` (the version you
-     last saw). Each change is a new immutable version; old ones stay. A version conflict means
-     someone changed the project (for example in Kabo Studio): read it again and ask before
-     overwriting.
+     last saw). Each change is a new immutable version; old ones stay. A version conflict means the
+     project was updated elsewhere or in another turn: read it again (`get_video_job` with
+     `project_id`) and ask before retrying.
 2. Call `quote_video_plan` with `project_id`, `project_revision` (the saved version) and
    `target_stage`: `plan` or `pictures` for the storyboard, `render` for the final video.
 3. Show the creator, in plain words, before anything is charged:
@@ -115,6 +115,14 @@ Never ask the creator to paste a file's contents, and never upload a file they d
    (`expires_at`); if the project changed or the quote expired, quote again. When the balance is short,
    say so and stop: never start a stage the creator cannot pay for.
 
+### Retries reuse the same key
+
+Mint a fresh `idempotency_key` for each new step the creator confirms. On any error or timeout, retry
+that same confirmed step with the same `idempotency_key` and the same `quote_token`; never mint a new
+key for a retry, or Kabo may hold credits twice or render twice. Quote again only when the error says the
+quote is stale (quote_stale) or the quote expired, then retry with the new `quote_token` and the same key. This holds
+for `prepare_video_storyboard`, `revise_video_frame`, `retake_video_shot` and `render_reviewed_video`.
+
 ## 4. Storyboard checkpoint
 
 After the creator confirms the storyboard quote, call `prepare_video_storyboard` with `project_id`,
@@ -125,7 +133,7 @@ After the creator confirms the storyboard quote, call `prepare_video_storyboard`
   any pictures. Continue later with `stop_at: "pictures"` and `from_checkpoint_id` set to the ready
   plan checkpoint.
 
-It returns `job_id`, `checkpoint_id` and `studio_review_url`. Check progress with `get_video_job`
+It returns `job_id` and `checkpoint_id`. Check progress with `get_video_job`
 (`job_id` or `checkpoint_id`); it is read-only and safe to call again. Do not call it in a tight loop:
 tell the creator it is working, wait, then check. While it runs, `next_hint` says what is happening.
 
@@ -133,16 +141,18 @@ When `state` is `ready`, present the storyboard:
 
 - Call `get_video_job` with `images` (up to 6) to receive the keyframes as images, and show them with
   each shot's number, seconds, line and description from `storyboard.shots`.
-- Always give `studio_review_url` as well: the full board opens there, and the creator can review and
-  edit it in Kabo Studio.
 - Ask for one of: approve, change a frame, or change the plan (topic, script, style, length).
 
 When `state` is `failed`, say why from `error` in plain words (never invent a cause) and offer to try
-again with a new quote. Say nothing about charges or refunds beyond what `credits_held` shows.
+again with a new quote. If the code is `storyboard_unavailable`, the reference route did not produce a
+reviewable storyboard: offer to continue from a narrated script or with no sample instead. Say nothing about charges or refunds beyond what `credits_held` shows.
 
 ## 5. Revisions before or after the render
 
-Revisions never overwrite: each produces a new checkpoint, and the earlier one stays.
+Review and revision happen here in the chat. Revisions never overwrite: each produces a new
+checkpoint, and the earlier one stays. `revise_video_frame` takes a ready `pictures` or `revise_frame`
+checkpoint, never a `render` one; `retake_video_shot` takes a `render` (or earlier `retake_shot`)
+checkpoint.
 
 **Change one storyboard picture** (video-engine styles):
 
@@ -152,9 +162,10 @@ Revisions never overwrite: each produces a new checkpoint, and the earlier one s
    or what it costs, and wait for a yes.
 2. Call `revise_video_frame` with `project_id`, `checkpoint_id`, `frame_id`, the creator's change as
    `instruction`, `expected_version`, the `quote_token`, a new `idempotency_key` and a `mode`:
-   - `edit`: change part of the picture and keep the rest;
-   - `erase_text`: remove unwanted text from the picture;
-   - `redraw`: draw the picture again from the instruction.
+   - `edit` or `redraw`: the picture is drawn again with the instruction added to its prompt;
+   - `erase_text`: drawn again with an added request to remove visible text.
+   Every mode generates a new picture, so the rest of the frame can change too; do not promise it
+   stays pixel-for-pixel.
 3. Show the new picture from `get_video_job` on the returned checkpoint and ask again.
 
 **Redo one rendered shot** (after a render, video-engine styles): quote with `project_id`,
@@ -182,23 +193,23 @@ Only after the creator approves a ready `pictures` checkpoint:
 2. Call `render_reviewed_video` with `project_id`, `approved_checkpoint_id` (the approved storyboard),
    `expected_version`, the `quote_token` and a new `idempotency_key`. The approved script and pictures
    are pinned; Kabo runs voice, shots and mix in the cloud.
-3. Tell the creator it runs in the background and that they can close the chat. Give a time only from
-   `storyboard.est_seconds` in `get_video_job`, and call it an estimate. Next time, ask about the video
-   and you will look it up (`list_video_projects`, then `get_video_job` with `project_id`).
-4. When `state` is `ready`, give `video_url` as the finished MP4 link and `studio_review_url`. Offer one
-   follow-up: redo a shot, or make another version.
+3. Tell the creator it runs in the background and that they can close the chat. Do not invent or give
+   a render duration: `storyboard.est_seconds` is the planned length of the film, not how long the
+   render takes. Next time, ask about the video and you will look it up (`list_video_projects`, then
+   `get_video_job` with `project_id`).
+4. When `state` is `ready`, give `video_url` as the finished MP4 link. Offer one follow-up: redo a
+   shot, or make another version.
 
 **Cancel** a running stage only when the creator asks: `cancel_video_job` with `job_id` or
 `checkpoint_id` and a new `request_id`. Tell them the credits released (`credits_released`); a stage
 that already finished is not undone.
 
-## Resuming and Kabo Studio
+## Resuming a project
 
-The same project is shared with Kabo Studio on the web. A creator may start in Studio and continue here,
-or the reverse:
+Projects persist, so a creator can come back in a later chat:
 
-- `list_video_projects` lists their projects, newest first, with version, free revisions left, latest
-  checkpoint and `studio_url`.
+- `list_video_projects` lists their projects, newest first, with version, free revisions left and the
+  latest checkpoint.
 - `get_video_job` with `project_id` reads the latest checkpoint of a project.
 - Always act on the latest version; when the version you hold is stale, read again and confirm with the
   creator before changing anything.

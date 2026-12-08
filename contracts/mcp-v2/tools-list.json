@@ -1676,7 +1676,8 @@
                   "input_rejected",
                   "provider_quota",
                   "start_timeout",
-                  "render_failed"
+                  "render_failed",
+                  "storyboard_unavailable"
                 ],
                 "type": "string"
               },

@@ -7,6 +7,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { removeRetiredSkills } = require("./retired-skills.js");
 
 const VERSION = require("../package.json").version;
 const REPO = "kabo-sh/kabo-mcp-plugin";
@@ -355,6 +356,7 @@ function installMuse() {
       return { host: "Muse", ok: false };
     }
   }
+  if (!retireOldSkills(target, (name) => `kabo-${name.replace(/^kabo-/, "")}`)) return { host: "Muse", ok: false };
   return {
     host: "Muse",
     ok: true,
@@ -394,7 +396,21 @@ function copySkillFolders(target) {
     out(`  Could not copy the Skills: ${error.message}`);
     return -1;
   }
-  return names.length;
+  return retireOldSkills(target) ? names.length : -1;
+}
+
+// After an upgrade from 1.x, removes the installer-owned copies of Skills that left the plugin (verified by
+// their SKILL.md), so the retired remake-viral-video is not listed next to kabo-make-video.
+function retireOldSkills(target, folderName) {
+  try {
+    for (const dir of removeRetiredSkills(target, { folderName, dryRun })) {
+      out(`$ rm -r ${dir}  (retired Kabo Skill)`);
+    }
+    return true;
+  } catch (error) {
+    out(`  Could not remove a retired Kabo Skill in ${target}: ${error.message}`);
+    return false;
+  }
 }
 
 // ~/.agents/skills is shared: Doubao Work, DeepSeek Harness and Codex all read it. Installing for one of them also

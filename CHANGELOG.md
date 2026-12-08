@@ -16,14 +16,23 @@ real-host acceptance are done.
   the `stable` branch until they are 2.x, pointing to `npx kabo-sh@0.0 install` meanwhile.
 - Daily picks no longer carry the retired `remake` hint; `start-with-kabo`'s compatibility line is under 500
   characters; `kabo-make-video` lists every required field for quotes, frame revisions and shot retakes, explains
-  `storyboard_ref` with `shot_patch`, and gives no time estimate beyond `get_video_job`'s `storyboard.est_seconds`.
+  `storyboard_ref` with `shot_patch`, and gives no render duration (`storyboard.est_seconds` is the film's planned
+  length, not a render time).
+- `kabo-make-video`: review and revision stay in the chat (the server returns no Studio link yet, so no Kabo Studio
+  review or hand-off is promised); retries of a storyboard, frame revision, shot retake or render reuse the same
+  `idempotency_key` and `quote_token`; frame revisions need a `pictures` or `revise_frame` checkpoint and retakes a
+  `render` one; every revision mode regenerates the picture; a `storyboard_unavailable` failure offers a narrated
+  script or no-sample route.
+- Manual installs (`INSTALL.md`, `docs/installation.md`) check that the Skills are 2.x before configuring
+  `https://kabo.sh/mcp`, and say to remove the retired `remake-viral-video` folder. The installer removes its own
+  verified `remake-viral-video` copy on upgrade and leaves every other folder alone.
 - The connection moves to the V2 resource `https://kabo.sh/mcp` (`mcp.json`, `.mcp.json`, `host-auth.json`,
   `runtime-contract.json`, the installer and every Skill's compatibility line). Scopes match the provider's
   `MCP_V2_RESOURCE_SCOPES`: `openid profile email offline_access` plus `data video workspace:read workspace:write`;
   `scripts/package-standard.mjs` no longer accepts the retired `account:read` / `registry` / `telemetry` set.
   Existing installations reconnect once after updating.
 - `contracts/directory-mcp/` (the `/mcp-pub` snapshot) is replaced by `contracts/mcp-v2/`, pinned to kabo
-  `b36994d05` (`feat/mcp-v2`): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
+  `5c865cb02` (`feat/mcp-v2`, which adds the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
   annotation audit and the data-tool bindings.
 - New `kabo-make-video`: the Make Similar director SOP (catalog, save, quote, storyboard to `plan` or `pictures`,
   single-frame revisions and single-shot retakes, render of voice, shots and mix, status, cancel and resume). It

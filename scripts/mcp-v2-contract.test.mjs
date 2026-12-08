@@ -39,6 +39,8 @@ const VIDEO_TOOLS = [
 test("the pinned V2 artifacts match pin.json and come from the V2 audit export", () => {
   const pin = json("contracts/mcp-v2/pin.json");
   assert.match(pin.sourceCommit, /^[0-9a-f]{40}$/);
+  // skills.lock.json records the same kabo commit as the contract pin.
+  assert.equal(json("skills.lock.json").mcp.sourceCommit, pin.sourceCommit);
   assert.match(pin.sourceCommand, /--surface mcp-v2/);
   assert.deepEqual(Object.keys(pin.files).sort(), ["annotations.md", "data-tool-bindings.json", "prompts-list.json", "tools-list.json"]);
   for (const [name, { sha256: expected }] of Object.entries(pin.files)) assert.equal(sha256(`contracts/mcp-v2/${name}`), expected, name);
@@ -248,11 +250,35 @@ test("each kabo-make-video call names only that tool's fields and, for a charged
   }
 });
 
-test("kabo-make-video gives no time estimate beyond get_video_job's storyboard.est_seconds", () => {
+test("kabo-make-video gives no render duration and never treats storyboard.est_seconds as one", () => {
   const quoteFields = [...schemaWords(pinned.get("quote_video_plan").outputSchema).names];
   assert.deepEqual(quoteFields.filter((name) => /seconds|minutes|eta|estimate|time/i.test(name) && name !== "expires_at"), [],
     "the pinned quote has no time field");
-  assert.ok(toolWords("get_video_job").names.has("est_seconds"));
   assert.doesNotMatch(body, /quote estimates|few minutes|takes (?:about|around|roughly)/i);
-  assert.ok(body.includes("`storyboard.est_seconds`"));
+  // est_seconds is the planned film runtime (the sum of shot durations), not how long the render takes.
+  assert.doesNotMatch(body, /(?:time|estimate|ETA)[^.]*from\s+`storyboard\.est_seconds`/i);
+  assert.doesNotMatch(body, /`storyboard\.est_seconds`[^.]*call it an estimate/i);
+  assert.match(body, /Do not invent or give\s+a render duration/);
+  if (body.includes("est_seconds")) assert.match(body, /`storyboard\.est_seconds` is the planned length of the film, not how long the\s+render takes/);
+});
+
+test("kabo-make-video retries every charged step with the same idempotency_key and quote_token", () => {
+  const section = body.slice(body.indexOf("### Retries reuse the same key"), body.indexOf("## 4. Storyboard checkpoint"));
+  assert.ok(section.length > 0, "the retry rule has its own section");
+  assert.match(section, /fresh `idempotency_key` for each new step/);
+  assert.match(section, /retry\s+that same confirmed step with the same `idempotency_key` and the same `quote_token`/);
+  assert.match(section, /never mint a new\s+key for a retry/);
+  assert.match(section, /quote_stale/);
+  for (const tool of ["prepare_video_storyboard", "revise_video_frame", "retake_video_shot", "render_reviewed_video"]) {
+    assert.ok(section.includes(`\`${tool}\``), `${tool} is covered by the retry rule`);
+  }
+  assert.doesNotMatch(body, /new `idempotency_key` (?:for|on) (?:a|each|every) retry/i);
+});
+
+test("kabo-make-video promises no Kabo Studio review or hand-off while the server returns no Studio link", () => {
+  assert.doesNotMatch(body, /studio_url|studio_review_url|Kabo Studio|start in Studio/i);
+  assert.match(body, /Review and revision happen here in the chat/);
+  assert.match(body, /`revise_video_frame` takes a ready `pictures` or `revise_frame`\s+checkpoint, never a `render` one/);
+  assert.match(body, /`storyboard_unavailable`/);
+  assert.doesNotMatch(body, /keep the rest/);
 });

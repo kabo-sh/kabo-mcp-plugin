@@ -13,15 +13,35 @@ Rules for every host:
   `https://kabo.sh/mcp`. If either is unavailable, report the failure; do not switch to another
   address.
 - Do not claim Kabo is installed until the check under "After installing" has passed.
+- Never pair `https://kabo.sh/mcp` with Skills you have not verified as 2.x (see "Check the Skills are
+  2.x" below). Skills from 1.x call retired tools that this address does not have.
 
 What gets installed:
 
 1. A connection to Kabo's remote MCP server, `https://kabo.sh/mcp` (Streamable HTTP, OAuth with
    dynamic client registration, no API key). Ask for these permissions: `openid profile email
    offline_access data video workspace:read workspace:write`, with `resource=https://kabo.sh/mcp`.
-2. The Skill folders under `skills/` in this repository (branch `stable`). Each Skill is a folder with a
-   `SKILL.md`, and most also have Python 3 scripts; cloud-only Skills such as `kabo-make-video` have no
-   scripts and need no local Python. Keep every file; `SKILL.md` alone is not enough.
+2. The Skill folders under `skills/` in this repository, version 2.x: a `v2.*` release tag, or branch
+   `stable` once it holds 2.x. Each Skill is a folder with a `SKILL.md`, and most also have Python 3
+   scripts; cloud-only Skills such as `kabo-make-video` have no scripts and need no local Python. Keep
+   every file; `SKILL.md` alone is not enough.
+
+### Check the Skills are 2.x (every manual install)
+
+The Claude Code, Codex and ChatGPT plugin installs and the `kabo-sh` 0.1 installer check this themselves.
+Whenever you clone, copy or import the Skills by hand, check before configuring `https://kabo.sh/mcp`:
+
+1. Read `version` in `.claude-plugin/plugin.json` of the checkout the Skills came from.
+2. If it starts with `2.`, continue.
+3. Otherwise (for example `1.0.70` while `stable` still holds 1.x) stop: do not copy those Skills and do
+   not configure `https://kabo.sh/mcp`. Either fetch an explicit 2.x tag instead
+   (`git clone --branch v2.<x>.<y> --single-branch …`, a tag listed under Releases), or follow the
+   `INSTALL.md` inside that 1.x checkout, which installs 1.x with its own connection (or run the
+   previous installer for your host, for example `npx kabo-sh@0.0 install --host doubao`). Tell the user which one you did.
+
+When upgrading a copied install from 1.x, also delete the retired `remake-viral-video` folder from the
+host's Skills folder (only that folder, and only when its `SKILL.md` has `name: remake-viral-video`);
+`kabo-make-video` replaces it.
 
 ## Claude Code
 
@@ -55,6 +75,8 @@ codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,wor
 
 ## Grok Bot
 
+Do step 2 (clone and check) first; add the connection in step 1 only once the Skills are 2.x.
+
 1. Connection. If Kabo appears under Connect apps, add it there. Otherwise add `https://kabo.sh/mcp`
    as a custom app from this chat and show the user the Connect card; they sign in to Kabo in the browser.
 2. Skills. On the Bot's computer:
@@ -63,9 +85,10 @@ codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,wor
    git clone --branch stable --single-branch https://github.com/kabo-sh/kabo-mcp-plugin.git ~/kabo-mcp-plugin
    ```
 
-   Then import each folder under `~/kabo-mcp-plugin/skills/` as a private skill. If import is not
-   available, keep the clone and read the Skill's `SKILL.md` from that folder whenever the user asks for
-   it. To update later: `git -C ~/kabo-mcp-plugin pull --ff-only`.
+   Run "Check the Skills are 2.x" on `~/kabo-mcp-plugin`. Then import each folder under
+   `~/kabo-mcp-plugin/skills/` as a private skill. If import is not available, keep the clone and read
+   the Skill's `SKILL.md` from that folder whenever the user asks for it. To update later:
+   `git -C ~/kabo-mcp-plugin pull --ff-only`, then check the version again.
 3. Confirm that `python3 --version` works on the Bot's computer.
 
 A Bot added from a template does not bring the connection or the scripts with it. Repeat steps 1 and 2
@@ -73,19 +96,21 @@ in the new Bot.
 
 ## Muse
 
-Muse has no field for an MCP address. Use its custom connector flow:
+Muse has no field for an MCP address. Clone and check the Skills as in step 3 first, then use its custom
+connector flow:
 
 1. Register Kabo as a custom connector that signs in with OAuth (authorization code with PKCE and dynamic
    client registration) against `https://kabo.sh/mcp`, with the permissions listed above. Give the
    user the Connect card and wait for them to sign in and approve.
 2. After sign-in, call Kabo over MCP from the connector (JSON-RPC over Streamable HTTP: `tools/list` and
    `tools/call`). Save each complete tool result to a file when a Skill asks for one.
-3. Clone the repository on Muse's computer as in the Grok Bot section, and read a Skill's `SKILL.md` from
+3. Clone the repository on Muse's computer as in the Grok Bot section, check the Skills are 2.x, and read a Skill's `SKILL.md` from
    the clone whenever the user asks for it.
 
 Muse Code (the command-line agent): add a `streamable_http` server named `kabo` with the URL above to
 `mcp_servers`, run `muse mcp login kabo`, and install the Skills with
-`npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'`.
+`npx skills add 'kabo-sh/kabo-mcp-plugin#<ref>' --skill '*'`, where `<ref>` is a `v2.*` tag, or
+`stable` only after "Check the Skills are 2.x" passed on a `stable` checkout.
 
 ## Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy
 
@@ -119,15 +144,16 @@ See [write-access recovery](skills/start-with-kabo/references/write-access.md) f
 
 ### Doubao Work
 
-1. Skills: copy every Skill folder in full from branch `stable` of the repository into
-   `~/.agents/skills`.
+1. Skills: after "Check the Skills are 2.x" passes, copy every Skill folder in full from that checkout
+   into `~/.agents/skills`.
 2. Connection, added by hand in the app: Plugins, Skills and Workbench, then Manage, then Connectors,
    then Add, then Custom connector. Choose type HTTP, address `https://kabo.sh/mcp`, no headers.
    Doubao Work then asks to authorize and opens the browser; the user signs in there.
 
 ### Qwen Work
 
-1. Skills: copy every Skill folder in full from branch `stable` into `~/.qwenworkcn/skills`.
+1. Skills: after "Check the Skills are 2.x" passes, copy every Skill folder in full from that checkout
+   into `~/.qwenworkcn/skills`.
 2. Connection: put this entry in `~/.qwenworkcn/mcp.json` (merge it into any existing servers):
 
    ```json
@@ -140,7 +166,8 @@ See [write-access recovery](skills/start-with-kabo/references/write-access.md) f
 
 ### DeepSeek Harness
 
-1. Skills: copy every Skill folder in full from branch `stable` into `~/.agents/skills`.
+1. Skills: after "Check the Skills are 2.x" passes, copy every Skill folder in full from that checkout
+   into `~/.agents/skills`.
 2. Connection: DeepSeek Harness has no browser sign-in for remote servers, so use a local bridge.
    Add this entry to `~/.dsh/profiles/desktop/cordis.patch.yml` (never edit `cordis.yml`), with the
    absolute path of `npx` on this computer:
@@ -178,14 +205,14 @@ Then ask the user, in the build they use, to:
 3. Send "Please use the start-with-kabo skill to get me started" after the check under "After installing"
    has passed.
 
-By hand, add the Skills to WorkBuddy's Skills folder and the connection `https://kabo.sh/mcp` as a
+By hand, check the Skills are 2.x, add them to WorkBuddy's Skills folder and the connection `https://kabo.sh/mcp` as a
 remote server, then do the same three steps.
 
 ## Any other assistant
 
 You need three things: a remote MCP connection with OAuth, a workspace with files that you can read and
-write, and Python 3. Add `https://kabo.sh/mcp` as a remote MCP server, clone the repository as in the
-Grok Bot section, and load the Skill folders from the clone.
+write, and Python 3. Clone the repository as in the Grok Bot section, run "Check the Skills are 2.x",
+then add `https://kabo.sh/mcp` as a remote MCP server and load the Skill folders from the clone.
 
 ## After installing
 
