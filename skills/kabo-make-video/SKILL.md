@@ -117,11 +117,22 @@ Never ask the creator to paste a file's contents, and never upload a file they d
 
 ### Retries reuse the same key
 
-Mint a fresh `idempotency_key` for each new step the creator confirms. On any error or timeout, retry
-that same confirmed step with the same `idempotency_key` and the same `quote_token`; never mint a new
-key for a retry, or Kabo may hold credits twice or render twice. Quote again only when the error says the
-quote is stale (quote_stale) or the quote expired, then retry with the new `quote_token` and the same key. This holds
-for `prepare_video_storyboard`, `revise_video_frame`, `retake_video_shot` and `render_reviewed_video`.
+Mint a fresh `idempotency_key` for each new step the creator confirms. When a charged step fails, tell
+the three cases apart:
+
+1. **Ambiguous transport error or timeout** (no clear answer from Kabo): retry that same confirmed step
+   with the same `idempotency_key` and the same `quote_token`; never mint a new key for a retry, or Kabo
+   may hold credits twice or render twice.
+2. **The error says quote_stale or quote_price_changed** (or the quote expired): quote again first, then compare the
+   new payable credits with the amount the creator approved. If they are the same or lower, retry with the
+   new `quote_token` and the same `idempotency_key`. If they changed upward (for example, the free
+   revisions ran out), show the creator the new quote and wait for a fresh explicit yes before retrying;
+   never charge more than the creator agreed to.
+3. **Terminal validation or input error** (a missing or invalid field, a wrong checkpoint, a refused
+   save): do not retry blindly. Fix the input, or tell the creator what is wrong and what to change.
+
+This holds for `prepare_video_storyboard`, `revise_video_frame`, `retake_video_shot` and
+`render_reviewed_video`.
 
 ## 4. Storyboard checkpoint
 
@@ -144,8 +155,9 @@ When `state` is `ready`, present the storyboard:
 - Ask for one of: approve, change a frame, or change the plan (topic, script, style, length).
 
 When `state` is `failed`, say why from `error` in plain words (never invent a cause) and offer to try
-again with a new quote. If the code is `storyboard_unavailable`, the reference route did not produce a
-reviewable storyboard: offer to continue from a narrated script or with no sample instead. Say nothing about charges or refunds beyond what `credits_held` shows.
+again with a new quote. If the code is `storyboard_unavailable`, prepare the storyboard again (this handles a parent
+checkpoint that expired); if it repeats on a reference route (`sample_mode: "reference"`), offer to switch to a
+narrated script or a no-sample setup instead. Say nothing about charges or refunds beyond what `credits_held` shows.
 
 ## 5. Revisions before or after the render
 
@@ -179,7 +191,10 @@ first.
 `save_video_project`, quote again and prepare a new storyboard. A note for one shot's picture can go in
 `shot_patch` (`shot_id` and `visual_note`) together with `storyboard_ref`, the id of this project's
 storyboard checkpoint that holds the shot (a `plan`, `pictures` or revised-frame checkpoint); the save is
-refused without it. The note applies the next time that shot's picture is made.
+refused without it. A saved note takes effect when that shot's picture is drawn from this project's
+storyboard: when you continue from a ready `plan` checkpoint into `pictures` (`stop_at: "pictures"` with
+`from_checkpoint_id`), or when you run `revise_video_frame` on that shot. A fresh `pictures` run with no
+`plan` parent does not apply it.
 
 `revise_video_frame` and `retake_video_shot` work on video-engine styles. For a code-engine style, make
 a change by saving a new version and preparing a new storyboard.

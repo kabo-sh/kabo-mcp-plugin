@@ -39,9 +39,12 @@ Whenever you clone, copy or import the Skills by hand, check before configuring 
    `INSTALL.md` inside that 1.x checkout, which installs 1.x with its own connection (or run the
    previous installer for your host, for example `npx kabo-sh@0.0 install --host doubao`). Tell the user which one you did.
 
-When upgrading a copied install from 1.x, also delete the retired `remake-viral-video` folder from the
-host's Skills folder (only that folder, and only when its `SKILL.md` has `name: remake-viral-video`);
-`kabo-make-video` replaces it.
+When upgrading a copied install from 1.x, the retired `remake-viral-video` folder (Muse: `kabo-remake-viral-video`)
+in the host's Skills folder is replaced by `kabo-make-video`. Inspect it before removing it: remove only that folder,
+only when its `SKILL.md` has `name: remake-viral-video` and names the Kabo MCP server, and only after confirming it
+holds nothing but Kabo's own files (`SKILL.md`, `references/`, `scripts/`) and no symlinks. If it contains anything
+else, such as the user's notes or custom files, leave it in place and ask the user to review it. The `kabo-sh` 0.1
+installer applies the same rule and prints a manual-review notice instead of deleting such a folder.
 
 ## Claude Code
 
@@ -216,8 +219,10 @@ then add `https://kabo.sh/mcp` as a remote MCP server and load the Skill folders
 
 ## After installing
 
-1. Check the connection: call the Kabo tool `get_research_capabilities` with an empty object. It uses no
-   allowance. If it fails with an authentication error, ask the user to disconnect and reconnect Kabo; do
-   not retry with a different address.
+1. Check the connection: call the Kabo tool `get_workspace_context` with an empty object. It uses no
+   allowance and exists only on `https://kabo.sh/mcp` (V2), so success also proves the connection is not the
+   1.x `https://kabo.sh/mcp-pub` address. If the tool is missing, the connection points at the old address:
+   change it to `https://kabo.sh/mcp` and reconnect. If it fails with an authentication error, ask the user
+   to disconnect and reconnect Kabo; do not retry with a different address.
 2. Tell the user in one sentence that Kabo is installed and which Skills are available.
 3. Start the first session: follow the `start-with-kabo` Skill.

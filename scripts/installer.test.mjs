@@ -249,13 +249,20 @@ test("WorkBuddy: INSTALL.md says to restart WorkBuddy before trusting the connec
 
 // The installer connects to the V2 address, so it must never hand out the 1.x Skills that stable still holds before
 // 2.0 is released. A local upstream stands in for GitHub, so `git pull --ff-only` runs offline.
+// A 2.x bundle whose MCP config still points to /mcp-pub is refused as well.
 test("skills only: Skills older than 2.x on the stable branch are refused, 2.x Skills are accepted", async (t) => {
   const git = (cwd, ...args) => execFileSync("git", args, { cwd, stdio: "pipe", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" } });
-  for (const [version, accepted] of [["1.0.70", false], ["2.0.0", true]]) {
+  const cases = [
+    ["1.0.70", "https://kabo.sh/mcp-pub", false],
+    ["2.0.0", "https://kabo.sh/mcp", true],
+    ["2.0.0", "https://kabo.sh/mcp-pub", false],
+  ];
+  for (const [version, url, accepted] of cases) {
     const home = await temp(t);
     const upstream = path.join(home, "upstream");
     await mkdir(path.join(upstream, "skills/demo"), { recursive: true });
     await writeFile(path.join(upstream, "plugin.json"), JSON.stringify({ version }));
+    await writeFile(path.join(upstream, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url } } }));
     await writeFile(path.join(upstream, "skills/demo/SKILL.md"), "---\nname: demo\n---\n");
     git(upstream, "init", "-q", "-b", "stable");
     git(upstream, "add", "-A");
@@ -265,7 +272,10 @@ test("skills only: Skills older than 2.x on the stable branch are refused, 2.x S
       env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home },
       encoding: "utf8",
     });
-    assert.equal(result.status === 0, accepted, `${version}: ${result.stdout}${result.stderr}`);
-    assert.equal(result.stdout.includes(`Skills on the stable branch are version ${version}`), !accepted, result.stdout);
+    assert.equal(result.status === 0, accepted, `${version} ${url}: ${result.stdout}${result.stderr}`);
+    const wrongVersion = !version.startsWith("2.");
+    assert.equal(result.stdout.includes(`Skills on the stable branch are version ${version}`), wrongVersion, result.stdout);
+    assert.equal(/does not connect to https:\/\/kabo\.sh\/mcp \(\.mcp\.json points to https:\/\/kabo\.sh\/mcp-pub\)/.test(result.stdout), !wrongVersion && !accepted, result.stdout);
+    assert.equal(result.stdout.includes("Skills are in "), accepted, `${version} ${url}: Skills offered only when accepted`);
   }
 });

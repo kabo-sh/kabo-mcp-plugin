@@ -266,13 +266,54 @@ test("kabo-make-video retries every charged step with the same idempotency_key a
   const section = body.slice(body.indexOf("### Retries reuse the same key"), body.indexOf("## 4. Storyboard checkpoint"));
   assert.ok(section.length > 0, "the retry rule has its own section");
   assert.match(section, /fresh `idempotency_key` for each new step/);
-  assert.match(section, /retry\s+that same confirmed step with the same `idempotency_key` and the same `quote_token`/);
-  assert.match(section, /never mint a new\s+key for a retry/);
+  assert.match(section, /retry\s+that\s+same\s+confirmed\s+step\s+with\s+the\s+same\s+`idempotency_key`\s+and\s+the\s+same\s+`quote_token`/);
+  assert.match(section, /never\s+mint\s+a\s+new\s+key\s+for\s+a\s+retry/);
   assert.match(section, /quote_stale/);
   for (const tool of ["prepare_video_storyboard", "revise_video_frame", "retake_video_shot", "render_reviewed_video"]) {
     assert.ok(section.includes(`\`${tool}\``), `${tool} is covered by the retry rule`);
   }
   assert.doesNotMatch(body, /new `idempotency_key` (?:for|on) (?:a|each|every) retry/i);
+});
+
+test("kabo-make-video separates transport retries, re-quotes that need fresh consent, and terminal errors", () => {
+  const section = body.slice(body.indexOf("### Retries reuse the same key"), body.indexOf("## 4. Storyboard checkpoint"));
+  const flat = section.replace(/\s+/g, " ");
+  const transport = flat.slice(flat.indexOf("1. **"), flat.indexOf("2. **"));
+  const requote = flat.slice(flat.indexOf("2. **"), flat.indexOf("3. **"));
+  const terminal = flat.slice(flat.indexOf("3. **"), flat.indexOf("This holds for"));
+  for (const part of [transport, requote, terminal]) assert.ok(part.length > 40, "each retry case has its own item");
+
+  // 1. Ambiguous transport/timeout: same key, same quote_token, no re-quote.
+  assert.match(transport, /transport error or timeout/i);
+  assert.match(transport, /same `idempotency_key` and the same `quote_token`/);
+  assert.doesNotMatch(transport, /quote again|new `quote_token`/);
+
+  // 2. quote_stale / quote_price_changed: re-quote, and a higher price needs a fresh explicit yes before retrying.
+  assert.match(requote, /quote_stale or quote_price_changed/);
+  assert.match(requote, /quote again first/);
+  assert.match(requote, /same or lower, retry with the new `quote_token` and the same `idempotency_key`/);
+  assert.match(requote, /changed upward[^.]*free revisions ran out/);
+  assert.match(requote, /show the creator the new quote and wait for a fresh explicit yes before retrying/);
+  assert.match(requote, /never charge more than the creator agreed to/);
+
+  // 3. Terminal validation/input errors are not retried blindly.
+  assert.match(terminal, /validation or input error/i);
+  assert.match(terminal, /do not retry blindly/);
+
+  assert.doesNotMatch(flat, /On any error or timeout, retry/);
+});
+
+test("kabo-make-video storyboard_unavailable recovery re-prepares first, then offers a script or no-sample route", () => {
+  const flat = body.replace(/\s+/g, " ");
+  assert.match(flat, /`storyboard_unavailable`, prepare the storyboard again \(this handles a parent checkpoint that expired\); if it repeats on a reference route \(`sample_mode: "reference"`\), offer to switch to a narrated script or a no-sample setup/);
+});
+
+test("kabo-make-video says when a saved shot_patch visual note takes effect", () => {
+  const flat = body.replace(/\s+/g, " ");
+  assert.match(flat, /continue from a ready `plan` checkpoint into `pictures`/);
+  assert.match(flat, /run `revise_video_frame` on that shot/);
+  assert.match(flat, /A fresh `pictures` run with no `plan` parent does not apply it/);
+  assert.doesNotMatch(flat, /The note applies the next time that shot's picture is made/);
 });
 
 test("kabo-make-video promises no Kabo Studio review or hand-off while the server returns no Studio link", () => {

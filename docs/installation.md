@@ -53,8 +53,10 @@ git clone --branch stable --single-branch https://github.com/kabo-sh/kabo-mcp-pl
 Run the [2.x check](#check-2x) on the clone (use `--branch v2.<x>.<y>` instead while `stable` is 1.x).
 Configure your agent to load the complete Skill folders under `kabo-mcp-plugin/skills/`, or copy or
 import those folders into its supported Skills location. Keep all scripts, references and assets.
-Cloning alone does not register Skills with the agent. Keep your existing Kabo MCP connection and
-sign-in.
+Cloning alone does not register Skills with the agent. If your Kabo MCP connection already uses
+`https://kabo.sh/mcp`, keep it and its sign-in. If you are upgrading from 1.x, your connection still points
+to `https://kabo.sh/mcp-pub`, which the 2.x Skills cannot use: change the Kabo MCP server address to
+`https://kabo.sh/mcp`, then disconnect and reconnect so the host runs a fresh V2 OAuth sign-in.
 
 For a clone on `stable`, update from its parent directory with:
 
@@ -90,8 +92,11 @@ the CLI does not target.
 | Cursor | `--agent cursor` |
 
 The command installs all bundled Skills with their scripts and resources. It does not add an MCP
-connection or change your Kabo sign-in. **Keep your existing Kabo connection.** If you have not
-connected yet, follow the [MCP setup guide](https://kabo.sh/docs/mcp#connect). For Codex, the command is
+connection or change your Kabo sign-in. **Upgrading from 1.x: do not keep your existing `/mcp-pub`
+connection.** Change the Kabo MCP server address to `https://kabo.sh/mcp` and reconnect, so the host runs a
+fresh V2 OAuth sign-in; the 2.x Skills call tools only that address has. A connection that already uses
+`https://kabo.sh/mcp` can stay as it is. If you have not connected yet, follow the
+[MCP setup guide](https://kabo.sh/docs/mcp#connect). For Codex, the command is
 `codex mcp add kabo --url https://kabo.sh/mcp`; to sign in again later, use
 `codex mcp login kabo`.
 

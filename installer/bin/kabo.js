@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { removeRetiredSkills } = require("./retired-skills.js");
+const { checkBundle } = require("./bundle-check.js");
 
 const VERSION = require("../package.json").version;
 const REPO = "kabo-sh/kabo-mcp-plugin";
@@ -188,17 +189,17 @@ function cloneSkillsOnce() {
 
 // This installer connects to the V2 address (MCP_URL), which only Plugin 2.x Skills call. Until 2.x reaches the
 // stable branch, stable still holds 1.x Skills written for the old address; pairing them would leave every Skill
-// calling tools the connection does not have, so stop instead of copying them.
+// calling tools the connection does not have, so stop instead of copying them. The bundle must be exactly major 2
+// and its MCP config must point at MCP_URL (a 2.x bundle still on /mcp-pub is refused too).
 function skillsMatchConnection() {
-  let version = "";
-  try {
-    version = String(JSON.parse(fs.readFileSync(path.join(CLONE_DIR, "plugin.json"), "utf8")).version ?? "");
-  } catch {
-    // An unreadable plugin.json is reported below as an unknown version.
+  const verdict = checkBundle(CLONE_DIR, MCP_URL);
+  if (verdict.ok) return true;
+  if (verdict.reason === "endpoint") {
+    out(`  The Kabo bundle on the stable branch does not connect to ${MCP_URL} (${verdict.detail}), so its Skills would not match this installer (kabo-sh ${VERSION}).`);
+    out("  Nothing was copied. Try again later, or install with the previous installer:  npx kabo-sh@0.0 install");
+    return false;
   }
-  const major = /^(\d+)\./.exec(version);
-  if (major && Number(major[1]) >= 2) return true;
-  out(`  The Skills on the stable branch are version ${version || "unknown"}, but this installer (kabo-sh ${VERSION}) needs Kabo 2.x Skills for ${MCP_URL}.`);
+  out(`  The Skills on the stable branch are version ${verdict.version || "unknown"}, but this installer (kabo-sh ${VERSION}) needs Kabo 2.x Skills for ${MCP_URL}.`);
   out("  Kabo 2.0 is not on the stable branch yet. Install with the previous installer instead:  npx kabo-sh@0.0 install");
   return false;
 }
@@ -403,8 +404,13 @@ function copySkillFolders(target) {
 // their SKILL.md), so the retired remake-viral-video is not listed next to kabo-make-video.
 function retireOldSkills(target, folderName) {
   try {
-    for (const dir of removeRetiredSkills(target, { folderName, dryRun })) {
+    const { removed, skipped } = removeRetiredSkills(target, { folderName, dryRun });
+    for (const dir of removed) {
       out(`$ rm -r ${dir}  (retired Kabo Skill)`);
+    }
+    for (const { dir, reason } of skipped) {
+      out(`  Left ${dir} in place for you to review: ${reason}.`);
+      out("  It looks like the retired Kabo remake-viral-video Skill, which kabo-make-video replaces. Check it holds nothing of yours, then delete it yourself.");
     }
     return true;
   } catch (error) {
