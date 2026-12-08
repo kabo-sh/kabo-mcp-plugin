@@ -29,14 +29,6 @@ function sha256File(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
-// Byproducts the host or OS create inside an installed folder without the user writing anything: Python's bytecode
-// cache for the Skill's own shipped scripts, and Finder metadata.
-function isGeneratedByproduct(rel, manifest) {
-  if (path.posix.basename(rel) === ".DS_Store") return true;
-  const pyc = /^(.*)\/__pycache__\/([^/.]+)\.[^/]+\.pyc$/.exec(rel);
-  return Boolean(pyc && manifest.has(`${pyc[1]}/${pyc[2]}.py`));
-}
-
 // The `name:` and `compatibility:` values of a SKILL.md YAML header ("" when absent).
 function frontmatter(text) {
   const header = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
@@ -90,15 +82,10 @@ function listOwnedTree(dir) {
   return { files, dirs };
 }
 
-// Folders a released copy can contain: every parent folder of a manifest path, plus Python's __pycache__ beside
-// a shipped script.
+// Folders a released copy can contain: every parent folder of a manifest path. Nothing else is assumed to be Kabo's,
+// not even a __pycache__ or .DS_Store the host or OS may have written, since those bytes cannot be verified.
 function isKnownFolder(rel, manifest) {
-  const pycache = /^(.*)\/__pycache__$/.exec(rel);
-  const folder = pycache ? pycache[1] : rel;
-  for (const file of manifest) {
-    if (!file.startsWith(`${folder}/`)) continue;
-    if (!pycache || (file.endsWith(".py") && !file.slice(folder.length + 1).includes("/"))) return true;
-  }
+  for (const file of manifest) if (file.startsWith(`${rel}/`)) return true;
   return false;
 }
 
@@ -146,10 +133,9 @@ function inspectRetiredCopy(target, dir, name, { allowMuseDescriptor = false, re
   const tree = listOwnedTree(resolvedDir);
   if (tree.reason) return { action: "skip", reason: tree.reason };
   const manifest = new Set(Object.keys(released));
-  const extra = tree.files.filter(
-    (file) =>
-      !manifest.has(file) && !(allowMuseDescriptor && file === MUSE_DESCRIPTOR) && !isGeneratedByproduct(file, manifest),
-  );
+  // Every file must be a released path whose bytes are verified below (or Muse's exact descriptor); anything else,
+  // including .DS_Store and __pycache__/*.pyc, keeps the folder for manual review.
+  const extra = tree.files.filter((file) => !manifest.has(file) && !(allowMuseDescriptor && file === MUSE_DESCRIPTOR));
   extra.push(...tree.dirs.filter((dir) => !isKnownFolder(dir, manifest)).map((dir) => `${dir}/`));
   if (extra.length) {
     const shown = extra.sort().slice(0, 3).join(", ");

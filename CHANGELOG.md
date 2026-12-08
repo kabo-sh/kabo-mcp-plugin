@@ -35,7 +35,8 @@ real-host acceptance are done.
   are real (no symlinks), `SKILL.md` has the released Kabo header, every path is in the historical Kabo
   manifest and every file's SHA-256 matches a released version of that file (so a user edit keeps the folder). A
   `skill.yaml` is accepted only on Muse, and only byte-identical to the one the Muse install writes. Any other such
-  folder is left in place with a manual-review notice. The installer's readiness check is the V2-only
+  folder, including one holding an unverifiable `.DS_Store` or `__pycache__/*.pyc`, is left in place with a
+  manual-review notice. The installer's readiness check is the V2-only
   `get_workspace_context`.
 - The connection moves to the V2 resource `https://kabo.sh/mcp` (`mcp.json`, `.mcp.json`, `host-auth.json`,
   `runtime-contract.json`, the installer and every Skill's compatibility line). Scopes match the provider's
@@ -43,7 +44,7 @@ real-host acceptance are done.
   `scripts/package-standard.mjs` no longer accepts the retired `account:read` / `registry` / `telemetry` set.
   Existing installations reconnect once after updating.
 - `contracts/directory-mcp/` (the `/mcp-pub` snapshot) is replaced by `contracts/mcp-v2/`, pinned to kabo
-  `0f2ea1e67` (`feat/mcp-v2`, with the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
+  `bf034e90e` (`feat/mcp-v2`, with the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
   annotation audit and the data-tool bindings.
 - New `kabo-make-video`: the Make Similar director SOP (catalog, save, quote, storyboard to `plan` or `pictures`,
   single-frame revisions and single-shot retakes, render of voice, shots and mix, status, cancel and resume). It

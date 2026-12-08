@@ -136,12 +136,9 @@ test("the manifest holds every file main and stable shipped under skills/remake-
   }
 });
 
-test("a clean historical copy is removed, plain and Muse-prefixed, with Python and Finder byproducts", (t) => {
+test("a clean historical copy is removed, plain and Muse-prefixed", (t) => {
   const dir = skillsDir(t);
   writeFullHistoricalCopy(dir, "remake-viral-video");
-  fs.mkdirSync(path.join(dir, "remake-viral-video", "scripts", "__pycache__"));
-  fs.writeFileSync(path.join(dir, "remake-viral-video", "scripts", "__pycache__", "static_host.cpython-312.pyc"), "x");
-  fs.writeFileSync(path.join(dir, "remake-viral-video", ".DS_Store"), "x");
   assert.deepEqual(removeRetiredSkills(dir), { removed: [path.join(dir, "remake-viral-video")], skipped: [] });
   assert.deepEqual(fs.readdirSync(dir), []);
 
@@ -152,6 +149,36 @@ test("a clean historical copy is removed, plain and Muse-prefixed, with Python a
     path.join(dir, "kabo-remake-viral-video"),
   ]);
   assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test("unhashed __pycache__/*.pyc or .DS_Store bytes keep the folder for manual review, untouched", (t) => {
+  const cases = [
+    ["scripts/__pycache__/static_host.personal-copy.pyc", "personal bytecode"],
+    ["scripts/__pycache__/static_host.cpython-312.pyc", "x"],
+    [".DS_Store", "finder"],
+    ["references/.DS_Store", "finder"],
+  ];
+  for (const [rel, body] of cases) {
+    for (const muse of [false, true]) {
+      const dir = skillsDir(t);
+      const folder = muse ? "kabo-remake-viral-video" : "remake-viral-video";
+      writeFullHistoricalCopy(dir, folder);
+      if (muse) writeMuseDescriptor(dir, folder);
+      const file = path.join(dir, folder, ...rel.split("/"));
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, body);
+      const before = fs.readdirSync(path.join(dir, folder), { recursive: true }).sort();
+      const options = muse ? { folderName: (name) => `kabo-${name}`, allowMuseDescriptor: true } : {};
+      const { removed, skipped } = removeRetiredSkills(dir, options);
+      assert.deepEqual(removed, [], rel);
+      assert.equal(skipped.length, 1, rel);
+      assert.equal(skipped[0].dir, path.join(dir, folder));
+      assert.match(skipped[0].reason, /did not install/);
+      assert.ok(skipped[0].reason.includes(rel.includes("__pycache__") ? "scripts/__pycache__" : rel), skipped[0].reason);
+      assert.equal(fs.readFileSync(file, "utf8"), body);
+      assert.deepEqual(fs.readdirSync(path.join(dir, folder), { recursive: true }).sort(), before);
+    }
+  }
 });
 
 test("a symlinked SKILL.md is not followed and the folder is kept for review", (t) => {
