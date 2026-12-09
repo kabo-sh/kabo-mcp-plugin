@@ -74,6 +74,58 @@ function run(bin, args, env) {
   return true;
 }
 
+function runWithOutput(bin, args, env) {
+  const shown = bin === process.execPath ? "node" : bin;
+  out(`$ ${env ? Object.entries(env).map(([k, v]) => `${k}=${v} `).join("") : ""}${shown} ${args.join(" ")}`);
+  if (dryRun) return { ok: true, stdout: "", stderr: "" };
+  const result = spawnSync(bin, args, {
+    encoding: "utf8",
+    shell: process.platform === "win32" && bin !== process.execPath,
+    env: env ? { ...process.env, ...env } : process.env,
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error || result.status !== 0) {
+    out(`  That command did not finish (exit ${result.status ?? result.error.code}).`);
+    return { ok: false, stdout: `${result.stdout || ""}`, stderr: `${result.stderr || ""}` };
+  }
+  return { ok: true, stdout: `${result.stdout || ""}`, stderr: `${result.stderr || ""}` };
+}
+
+function workBuddyBundleDistState(cli) {
+  const distDir = path.resolve(path.dirname(cli), "..", "dist");
+  const hasFull =
+    exists(path.join(distDir, "codebuddy.js")) ||
+    exists(path.join(distDir, "codebuddy.cjs")) ||
+    exists(path.join(distDir, "codebuddy.mjs")) ||
+    exists(path.join(distDir, "codebuddy", "index.js"));
+  const hasLite =
+    exists(path.join(distDir, "codebuddy-lite-wb.mjs")) ||
+    exists(path.join(distDir, "codebuddy-lite-wb.js")) ||
+    exists(path.join(distDir, "codebuddy-lite-wb.cjs"));
+  return { hasFull, hasLite };
+}
+
+// International WorkBuddy AI (5.12.3+) ships only the lite bundle (`dist/codebuddy-lite-wb.mjs`) without
+// `dist/codebuddy.js`, requiring `CODEBUDDY_FORCE_LITE_WB_BUNDLE=1` when invoking the bundled CLI.
+// Domestic WorkBuddy (5.3.14) ships `dist/codebuddy.js` and is left unaffected.
+function resolveWorkBuddyEnv(bin, cli, configDir) {
+  const env = { CODEBUDDY_CONFIG_DIR: configDir };
+  const { hasFull, hasLite } = workBuddyBundleDistState(cli);
+  if (hasLite && !hasFull) {
+    return { ...env, CODEBUDDY_FORCE_LITE_WB_BUNDLE: "1" };
+  }
+  if (!hasFull && !dryRun) {
+    const probe = runCapture(bin, [cli, "plugin", "marketplace", "list"], env);
+    if (!probe.ok && /dist[\\/]codebuddy\b/.test(`${probe.stdout}\n${probe.stderr}`)) {
+      const liteEnv = { ...env, CODEBUDDY_FORCE_LITE_WB_BUNDLE: "1" };
+      const liteProbe = runCapture(bin, [cli, "plugin", "marketplace", "list"], liteEnv);
+      if (liteProbe.ok) return liteEnv;
+    }
+  }
+  return env;
+}
+
 // ---------- detection ----------
 
 // WorkBuddy (Tencent) ships the CodeBuddy command line inside the desktop app. Pointing it at the app's own
@@ -301,12 +353,47 @@ function parsePluginListText(output, pluginKey) {
   return { installed: true, version, scope, status, enabled, installPath };
 }
 
+function parseCodexPluginListText(output, pluginKey) {
+  if (!output) return null;
+  const escaped = pluginKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const lineRe = new RegExp(`^\\s*${escaped}\\s+(.+)$`);
+  for (const rawLine of stripAnsi(output).split(/\r?\n/)) {
+    const match = lineRe.exec(rawLine);
+    if (!match) continue;
+    const rest = match[1].trim();
+    if (/^not installed\b/i.test(rest)) {
+      return { installed: false, version: "", scope: "", enabled: false, installPath: "" };
+    }
+    const installedMatch = /^installed(?:,\s*(enabled|disabled))?\b\s*(.*)$/i.exec(rest);
+    if (!installedMatch) continue;
+    const enabled = (installedMatch[1] || "").toLowerCase() !== "disabled";
+    const trailing = (installedMatch[2] || "").trim();
+    const firstToken = trailing.split(/\s+/)[0] || "";
+    const version =
+      firstToken && !firstToken.startsWith("/") && !firstToken.startsWith("~") && !firstToken.includes("://")
+        ? firstToken
+        : "";
+    return { installed: true, version, scope: "", enabled, installPath: "" };
+  }
+  return null;
+}
+
+function parseCodexInstalledRoot(output) {
+  const match = /^Installed plugin root:\s*(.+)$/m.exec(stripAnsi(output));
+  return match ? match[1].trim() : "";
+}
+
+function isPluginDisabledInSettings(configDir, pluginKey) {
+  if (!configDir) return false;
+  const settings = readJsonFile(path.join(configDir, "settings.json"));
+  return Boolean(settings && settings.enabledPlugins && settings.enabledPlugins[pluginKey] === false);
+}
+
 function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCodex = false, marketplaceName = "" } = {}) {
   if (isCodex) {
     const args = [...pre, "plugin", "list"];
     if (marketplaceName) args.push("--marketplace", marketplaceName);
-    args.push("--json");
-    const jsonProbe = runCapture(bin, args, env);
+    const jsonProbe = runCapture(bin, [...args, "--json"], env);
     if (jsonProbe.ok) {
       const parsed = parseJsonOutput(jsonProbe.stdout);
       const list = parsed && Array.isArray(parsed.installed)
@@ -325,15 +412,21 @@ function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCode
         if (entry) {
           return {
             source: "cli-json",
-            installed: true,
+            installed: entry.installed !== false,
             version: String(entry.version ?? ""),
             scope: String(entry.scope ?? ""),
             enabled: entry.enabled !== false,
-            installPath: (entry.source && typeof entry.source.path === "string" ? entry.source.path : "") || entry.installPath || "",
+            // Never use entry.source.path: in Codex that points to the marketplace checkout, not the active cache.
+            installPath: typeof entry.installPath === "string" ? entry.installPath : "",
           };
         }
         return { source: "cli-json", installed: false, version: "", scope: "", enabled: false, installPath: "" };
       }
+    }
+    const textProbe = runCapture(bin, args, env);
+    if (textProbe.ok && textProbe.stdout.trim()) {
+      const parsed = parseCodexPluginListText(textProbe.stdout, pluginKey);
+      if (parsed) return { source: "cli-text", ...parsed };
     }
     return null;
   }
@@ -382,7 +475,7 @@ function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCode
         installed: true,
         version: typeof first.version === "string" ? first.version : "",
         scope: typeof first.scope === "string" ? first.scope : "",
-        enabled: true,
+        enabled: first.enabled !== false && !isPluginDisabledInSettings(configDir, pluginKey),
         installPath: typeof first.installPath === "string" ? first.installPath : "",
       };
     }
@@ -402,64 +495,72 @@ function installOrUpdatePlugin(bin, pre = [], env, configDir, pluginKey) {
   return { ok: run(bin, [...pre, "plugin", "install", pluginKey], env), ranUpdate: false };
 }
 
-// Finds locally inspectable copies of an installed plugin bundle (CLI-reported installPath, installed_plugins.json,
-// plugin cache, known_marketplaces.json, or marketplace checkout) in priority order from active install to catalog.
-function findInstalledBundleDirs(configDir, marketplaceName, pluginKey, { pluginInfo, extraDirs = [], isCodex = false } = {}) {
-  const dirs = [];
-  const addIfDir = (p) => {
-    if (!p || typeof p !== "string" || dirs.includes(p)) return;
-    try {
-      if (fs.statSync(p).isDirectory()) dirs.push(p);
-    } catch {
-      /* ignore */
-    }
-  };
-  if (pluginInfo && pluginInfo.installPath) addIfDir(pluginInfo.installPath);
-
-  const registry = readJsonFile(path.join(configDir, "plugins", "installed_plugins.json"));
-  if (registry && typeof registry === "object") {
-    const map = registry.plugins && typeof registry.plugins === "object" ? registry.plugins : registry;
-    const entry = map[pluginKey];
-    const items = Array.isArray(entry) ? entry : entry ? [entry] : [];
-    for (const item of items) {
-      if (item && typeof item.installPath === "string") addIfDir(item.installPath);
-    }
+function isInspectableDir(p) {
+  if (!p || typeof p !== "string") return false;
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
   }
-
-  const cacheBase = path.join(configDir, "plugins", "cache", marketplaceName, "kabo");
-  if (exists(cacheBase)) {
-    try {
-      const entries = fs.readdirSync(cacheBase)
-        .map((v) => path.join(cacheBase, v))
-        .filter((p) => {
-          try { return fs.statSync(p).isDirectory(); } catch { return false; }
-        })
-        .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
-      if (entries.length) addIfDir(entries[0]);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  const knownMarketplaces = readJsonFile(path.join(configDir, "plugins", "known_marketplaces.json"));
-  if (knownMarketplaces && typeof knownMarketplaces === "object") {
-    const mp = knownMarketplaces[marketplaceName];
-    if (mp && typeof mp === "object") {
-      if (typeof mp.installLocation === "string") addIfDir(mp.installLocation);
-      if (mp.source && typeof mp.source.path === "string") addIfDir(mp.source.path);
-    }
-  }
-
-  for (const dir of extraDirs) addIfDir(dir);
-  addIfDir(path.join(configDir, "plugins", "marketplaces", marketplaceName));
-  if (isCodex) {
-    addIfDir(path.join(configDir, ".tmp", "marketplaces", marketplaceName));
-  }
-  return dirs;
 }
 
-function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName, { bin, pre = [], env, isCodex = false, extraDirs = [], silent = false } = {}) {
-  if (dryRun) return { ok: true };
+function isSafeVersionSegment(v) {
+  return typeof v === "string" && Boolean(v) && v !== "." && v !== ".." && !v.includes("/") && !v.includes("\\");
+}
+
+// Resolves ONLY the exact active installation path reported by host metadata (CLI installPath, codex plugin add
+// installed root, matching installed_plugins.json entry, or exact version-matched cache directory).
+// Never silently discards an inaccessible active install path and never falls back to a marketplace checkout
+// or an unrelated newest cache directory.
+function resolveActiveBundlePath(configDir, marketplaceName, pluginKey, { pluginInfo, installedRoot = "", isCodex = false } = {}) {
+  if (pluginInfo && pluginInfo.installPath) {
+    return isInspectableDir(pluginInfo.installPath)
+      ? { ok: true, dir: pluginInfo.installPath }
+      : { ok: false, reason: "uninspectable", path: pluginInfo.installPath };
+  }
+
+  if (installedRoot) {
+    return isInspectableDir(installedRoot)
+      ? { ok: true, dir: installedRoot }
+      : { ok: false, reason: "uninspectable", path: installedRoot };
+  }
+
+  if (!isCodex && configDir) {
+    const registry = readJsonFile(path.join(configDir, "plugins", "installed_plugins.json"));
+    if (registry && typeof registry === "object") {
+      const map = registry.plugins && typeof registry.plugins === "object" ? registry.plugins : registry;
+      const entry = map[pluginKey];
+      const items = (Array.isArray(entry) ? entry : entry ? [entry] : []).filter(
+        (item) => item && typeof item === "object" && typeof item.installPath === "string" && item.installPath,
+      );
+      const versionMatches =
+        pluginInfo && pluginInfo.version
+          ? items.filter((item) => item.version === pluginInfo.version)
+          : items;
+      const chosen =
+        (pluginInfo && pluginInfo.scope
+          ? versionMatches.find((item) => item.scope === pluginInfo.scope)
+          : null) || versionMatches[0];
+      if (chosen) {
+        return isInspectableDir(chosen.installPath)
+          ? { ok: true, dir: chosen.installPath }
+          : { ok: false, reason: "uninspectable", path: chosen.installPath };
+      }
+    }
+  }
+
+  if (configDir && pluginInfo && pluginInfo.installed && isSafeVersionSegment(pluginInfo.version)) {
+    const versionCacheDir = path.join(configDir, "plugins", "cache", marketplaceName, "kabo", pluginInfo.version);
+    return isInspectableDir(versionCacheDir)
+      ? { ok: true, dir: versionCacheDir }
+      : { ok: false, reason: "uninspectable", path: versionCacheDir };
+  }
+
+  return { ok: false, reason: "unverified", path: "" };
+}
+
+function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName, { bin, pre = [], env, isCodex = false, installedRoot = "", silent = false } = {}) {
+  if (dryRun) return { ok: true, enabled: true };
   const pluginInfo = bin ? probeInstalledPlugin(bin, pre, env, configDir, pluginKey, { isCodex, marketplaceName }) : null;
 
   if (pluginInfo && pluginInfo.installed && pluginInfo.version && !/^2\./.test(pluginInfo.version)) {
@@ -470,7 +571,7 @@ function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName, 
     return { ok: false, reason: "version", version: pluginInfo.version };
   }
 
-  if (pluginInfo && pluginInfo.source === "cli-json" && !pluginInfo.installed) {
+  if (pluginInfo && (pluginInfo.source === "cli-json" || pluginInfo.source === "cli-text") && !pluginInfo.installed) {
     if (!silent) {
       out(`  ${hostName} does not report ${pluginKey} as installed, so Kabo 2.x (${MCP_URL}) could not be verified.`);
       out("  Check your plugin list and reinstall Kabo 2.x once the marketplace contains it.");
@@ -478,24 +579,30 @@ function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName, 
     return { ok: false, reason: "not-installed" };
   }
 
-  const dirs = findInstalledBundleDirs(configDir, marketplaceName, pluginKey, { pluginInfo, extraDirs, isCodex });
-  if (!dirs.length) {
+  const located = resolveActiveBundlePath(configDir, marketplaceName, pluginKey, { pluginInfo, installedRoot, isCodex });
+  if (!located.ok) {
     if (!silent) {
-      if (pluginInfo && pluginInfo.version) {
-        out(`  ${hostName} reported Kabo version ${pluginInfo.version}, but no installed bundle path could be inspected to confirm that it connects to ${MCP_URL}.`);
+      if (located.reason === "uninspectable" && located.path) {
+        out(`  ${hostName} reported an active Kabo installation at ${located.path}, but it could not be inspected to confirm that it connects to ${MCP_URL}.`);
+      } else if (pluginInfo && pluginInfo.version) {
+        out(`  ${hostName} reported Kabo version ${pluginInfo.version}, but no active installed bundle path could be inspected to confirm that it connects to ${MCP_URL}.`);
       } else {
         out(`  Could not locate or verify the installed Kabo 2.x bundle for ${hostName} (expected version 2.x connecting to ${MCP_URL}).`);
       }
       out("  Check that the installed Kabo plugin is version 2.x pointing to https://kabo.sh/mcp, or remove and reinstall the Kabo marketplace and plugin.");
     }
-    return { ok: false, reason: "unverified", version: pluginInfo ? pluginInfo.version : "" };
+    return { ok: false, reason: located.reason, version: pluginInfo ? pluginInfo.version : "", bundleDir: located.path || "" };
   }
 
-  const bundleDir = dirs[0];
+  const bundleDir = located.dir;
   const verdict = checkBundle(bundleDir, MCP_URL);
+  const enabled = pluginInfo ? pluginInfo.enabled !== false : true;
   if (verdict.ok) {
     out(`  Verified installed Kabo ${verdict.version} bundle (${MCP_URL}) in ${bundleDir}.`);
-    return { ok: true, version: verdict.version, bundleDir };
+    if (!enabled) {
+      out(`  Note: ${pluginKey} is currently disabled in ${hostName}. Kabo was left disabled; enable it in ${hostName} before using it.`);
+    }
+    return { ok: true, version: verdict.version, bundleDir, enabled };
   }
   if (!silent) {
     if (verdict.reason === "endpoint") {
@@ -656,10 +763,10 @@ const connectionNote = `a remote MCP server at ${MCP_URL} (Streamable HTTP, OAut
 
 function installAndVerifyClaudeFamilyPlugin(bin, pre, env, configDir, hostName) {
   const pluginKey = "kabo@kabo-mcp-plugin";
-  if (!addMarketplace(bin, pre, env, configDir)) return false;
+  if (!addMarketplace(bin, pre, env, configDir)) return { ok: false };
   const step = installOrUpdatePlugin(bin, pre, env, configDir, pluginKey);
-  if (!step.ok) return false;
-  if (dryRun) return true;
+  if (!step.ok) return { ok: false };
+  if (dryRun) return { ok: true, enabled: true };
   let verified = verifyInstalledBundle(configDir, "kabo-mcp-plugin", pluginKey, hostName, {
     bin,
     pre,
@@ -668,24 +775,32 @@ function installAndVerifyClaudeFamilyPlugin(bin, pre, env, configDir, hostName) 
   });
   if (!verified.ok && !step.ranUpdate && verified.reason === "version") {
     out(`  ${hostName} kept Kabo version ${verified.version || "unknown"} after install; running plugin update to upgrade to Kabo 2.x.`);
-    if (!run(bin, [...pre, "plugin", "update", pluginKey], env)) return false;
+    if (!run(bin, [...pre, "plugin", "update", pluginKey], env)) return { ok: false };
     verified = verifyInstalledBundle(configDir, "kabo-mcp-plugin", pluginKey, hostName, { bin, pre, env });
   } else if (!verified.ok && !step.ranUpdate) {
     verified = verifyInstalledBundle(configDir, "kabo-mcp-plugin", pluginKey, hostName, { bin, pre, env });
   }
-  return verified.ok;
+  return verified.ok ? { ok: true, enabled: verified.enabled !== false } : { ok: false };
 }
 
 function installClaudeCode() {
   out("Claude Code");
-  const ok = installAndVerifyClaudeFamilyPlugin("claude", [], undefined, path.join(HOME, ".claude"), "Claude Code");
-  if (!ok) return { host: "Claude Code", ok: false };
+  const installed = installAndVerifyClaudeFamilyPlugin("claude", [], undefined, path.join(HOME, ".claude"), "Claude Code");
+  if (!installed.ok) return { host: "Claude Code", ok: false };
+  const disabled = installed.enabled === false;
   return {
     host: "Claude Code",
     ok: true,
-    done: "Kabo plugin installed",
-    pending: "the Kabo connection is not signed in yet",
+    done: disabled ? "Kabo plugin installed (currently disabled)" : "Kabo plugin installed",
+    pending: disabled
+      ? "the Kabo plugin is disabled in Claude Code and must be enabled, and the Kabo connection is not signed in yet"
+      : "the Kabo connection is not signed in yet",
     left: [
+      ...(disabled
+        ? [
+            "Enable the Kabo plugin in Claude Code first (for example:  claude plugin enable kabo@kabo-mcp-plugin  or in /plugin); the installer left it disabled to respect your setting.",
+          ]
+        : []),
       "In Claude Code, run /reload-plugins (or start a new session).",
       `Run /mcp, choose the Kabo server (${MCP_URL}), and sign in to Kabo in your browser. If upgrading from Kabo 1.x (/mcp-pub), reconnect so Claude Code authorizes ${MCP_URL}.`,
       'Then say: "Get me started with Kabo."',
@@ -765,30 +880,35 @@ function prepareCodexMarketplace(configDir) {
 function installCodex() {
   out("Codex");
   const configDir = codexConfigDir();
-  if (!prepareCodexMarketplace(configDir) || !run("codex", ["plugin", "add", "kabo@kabo-plugin-openai"])) {
+  if (!prepareCodexMarketplace(configDir)) {
     return { host: "Codex", ok: false };
   }
+  const addRes = runWithOutput("codex", ["plugin", "add", "kabo@kabo-plugin-openai"]);
+  if (!addRes.ok) {
+    return { host: "Codex", ok: false };
+  }
+  let disabled = false;
   if (!dryRun) {
-    const postProbed = probeCodexMarketplaces();
-    const extraDirs = [];
-    if (postProbed.format === "json") {
-      const mp = postProbed.entries.find((item) => item.name === "kabo-plugin-openai");
-      if (mp && mp.root) extraDirs.push(mp.root);
-      if (mp && mp.sourceType.toLowerCase() === "local" && mp.source) extraDirs.push(mp.source);
-    }
+    const installedRoot = parseCodexInstalledRoot(addRes.stdout);
     const verified = verifyInstalledBundle(configDir, "kabo-plugin-openai", "kabo@kabo-plugin-openai", "Codex", {
       bin: "codex",
       isCodex: true,
-      extraDirs,
+      installedRoot,
     });
     if (!verified.ok) return { host: "Codex", ok: false };
+    disabled = verified.enabled === false;
   }
   return {
     host: "Codex",
     ok: true,
-    done: "Kabo plugin installed",
-    pending: "the Kabo connection is not signed in yet",
+    done: disabled ? "Kabo plugin installed (currently disabled)" : "Kabo plugin installed",
+    pending: disabled
+      ? "the Kabo plugin is disabled in Codex and must be enabled, and the Kabo connection is not signed in yet"
+      : "the Kabo connection is not signed in yet",
     left: [
+      ...(disabled
+        ? ["Enable the Kabo plugin in Codex first (the installer left it disabled to respect your setting)."]
+        : []),
       `Sign in to Kabo (${MCP_URL}): run  codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write  and approve in your browser (required again if upgrading from Kabo 1.x /mcp-pub).`,
       "Open a new task so Codex loads the Kabo tools and Skills.",
       'Then say: "Get me started with Kabo."',
@@ -819,10 +939,11 @@ function installCodeBuddyFamily(host) {
     bin = process.execPath; // the bundled CLI is a Node script
     pre = [cli];
     configDir = path.join(HOME, build.configDir);
-    env = { CODEBUDDY_CONFIG_DIR: configDir };
+    env = resolveWorkBuddyEnv(bin, cli, configDir);
   }
-  const ok = installAndVerifyClaudeFamilyPlugin(bin, pre, env, configDir, name);
-  if (!ok) return { host: name, ok: false };
+  const installed = installAndVerifyClaudeFamilyPlugin(bin, pre, env, configDir, name);
+  if (!installed.ok) return { host: name, ok: false };
+  const disabled = installed.enabled === false;
   const legacyFile = isWorkBuddy ? detectLegacyV1Connection(configDir) : null;
   if (legacyFile) {
     out(`  Detected an older Kabo 1.x connection (/mcp-pub) in ${legacyFile}. Remove or replace it with ${MCP_URL} and sign in again.`);
@@ -830,17 +951,29 @@ function installCodeBuddyFamily(host) {
   return {
     host: name,
     ok: true,
-    done: "Kabo plugin installed",
-    pending: isWorkBuddy
-      ? `${name} has not reloaded it, and the Kabo V2 connector (${MCP_URL}) is not trusted or signed in yet`
-      : "the Kabo connection is not signed in yet",
+    done: disabled ? "Kabo plugin installed (currently disabled)" : "Kabo plugin installed",
+    pending: disabled
+      ? isWorkBuddy
+        ? `the Kabo plugin is disabled in ${name} and must be enabled, ${name} has not reloaded it, and the Kabo V2 connector (${MCP_URL}) is not trusted or signed in yet`
+        : "the Kabo plugin is disabled in CodeBuddy Code and must be enabled, and the Kabo connection is not signed in yet"
+      : isWorkBuddy
+        ? `${name} has not reloaded it, and the Kabo V2 connector (${MCP_URL}) is not trusted or signed in yet`
+        : "the Kabo connection is not signed in yet",
     left: isWorkBuddy
       ? [
+          ...(disabled
+            ? [`Enable the Kabo plugin in ${name} first (the installer left it disabled to respect your setting).`]
+            : []),
           `Quit ${name} completely and open it again so it loads the Kabo plugin. Restarting only ${name} is enough; no other assistant needs a restart.`,
           `Open Connector management, find Kabo (custom connector), confirm its address is ${MCP_URL} (if an older https://kabo.sh/mcp-pub entry is still listed, remove or replace it first), click Trust, then sign in to Kabo in your browser. Skip sign-in only if Kabo is already connected to ${MCP_URL}.`,
           'Then send: "Please use the start-with-kabo skill to get me started."',
         ]
       : [
+          ...(disabled
+            ? [
+                "Enable the Kabo plugin in CodeBuddy Code first (for example:  codebuddy plugin enable kabo@kabo-mcp-plugin  ); the installer left it disabled to respect your setting.",
+              ]
+            : []),
           "In CodeBuddy Code, run /reload-plugins (or start a new session).",
           `Run /mcp, choose the Kabo server (${MCP_URL}), and sign in to Kabo in your browser. If upgrading from Kabo 1.x (/mcp-pub), reconnect for ${MCP_URL}.`,
           'Then say: "Get me started with Kabo."',

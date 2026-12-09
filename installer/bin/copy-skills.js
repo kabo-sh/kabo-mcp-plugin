@@ -4,7 +4,7 @@ const { spawnSync } = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const { museSkillYaml, skillFrontmatter } = require("./muse-skill.js");
+const { museSkillYaml, museSkillYamlFromMeta, parseSkillFrontmatter } = require("./muse-skill.js");
 
 // Marker file written inside every skill folder copied by this installer, recording the exact SHA-256 of every
 // file the installer placed there. On a later update, a destination folder is replaced only when every file and
@@ -74,12 +74,15 @@ function isSafeRelPath(rel) {
   return !rel.split("/").some((part) => !part || part === "." || part === "..");
 }
 
-// Parses `.kabo-managed.json` if present and valid.
-function verifyManagedManifest(dir, name, tree) {
+// Parses `.kabo-managed.json` if present and valid, verifying every installed file in a single read pass and
+// returning the backup snapshot derived from those exact verified bytes.
+function verifyManagedManifest(dir, name, tree, readFileFn = fs.readFileSync) {
   const markerPath = path.join(dir, MANAGED_MARKER);
+  let markerBuf;
   let raw;
   try {
-    raw = JSON.parse(fs.readFileSync(markerPath, "utf8"));
+    markerBuf = readFileFn(markerPath);
+    raw = JSON.parse(markerBuf.toString("utf8"));
   } catch {
     return { ok: false, reason: `${MANAGED_MARKER} is not valid JSON` };
   }
@@ -119,30 +122,57 @@ function verifyManagedManifest(dir, name, tree) {
     const shown = missing.slice(0, 3).join(", ");
     return { ok: false, reason: `is missing installed files (${shown}${missing.length > 3 ? ", ..." : ""})` };
   }
+  const verifiedFiles = { [MANAGED_MARKER]: sha256Buffer(markerBuf) };
   const modified = [];
   for (const rel of actualFiles) {
     let hash;
     try {
-      hash = sha256File(path.join(dir, ...rel.split("/")));
+      hash = sha256Buffer(readFileFn(path.join(dir, ...rel.split("/"))));
     } catch (error) {
       return { ok: false, reason: `could not read ${rel}: ${error.code || error.message}` };
     }
     if (hash !== raw.files[rel]) modified.push(rel);
+    else verifiedFiles[rel] = hash;
   }
   if (modified.length) {
     const shown = modified.slice(0, 3).join(", ");
     return { ok: false, reason: `has locally modified files (${shown}${modified.length > 3 ? ", ..." : ""})` };
   }
-  return { ok: true };
+  return { ok: true, snapshot: { dirs: [...tree.dirs], files: verifiedFiles } };
 }
 
-// Collects the complete file tree (relative path -> git blob SHA-1) of `skills/<name>` for each commit in `repoDir`.
-// Used to verify unmodified legacy (pre-marker) Kabo skill copies against ONE complete release tree rather than a
-// union of blobs across refs.
+// Lists ONLY trusted release refs (remote tracking branches for stable/main and version release tags),
+// strictly excluding arbitrary local branches, unpushed commits, and stashes.
+function trustedReleaseRefs(repoDir) {
+  const res = spawnSync(
+    "git",
+    [
+      "-C",
+      repoDir,
+      "for-each-ref",
+      "--format=%(refname)",
+      "refs/remotes/origin/stable",
+      "refs/remotes/origin/main",
+      "refs/tags/v*",
+    ],
+    { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 },
+  );
+  if (res.error || res.status !== 0) return [];
+  return res.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+// Collects the complete file tree (relative path -> git blob SHA-1) of `skills/<name>` for each commit reachable
+// from trusted release refs in `repoDir`. Used to verify unmodified legacy (pre-marker) Kabo skill copies against
+// ONE complete release tree rather than a union of blobs across refs or local unpushed history.
 function releasedGitTrees(repoDir, name) {
   if (!repoDir || !fs.existsSync(path.join(repoDir, ".git"))) return null;
+  const refs = trustedReleaseRefs(repoDir);
+  if (!refs.length) return null;
   const skillPrefix = `skills/${name}/`;
-  const log = spawnSync("git", ["-C", repoDir, "log", "--all", "--format=%H", "--", `skills/${name}`], {
+  const log = spawnSync("git", ["-C", repoDir, "log", "--format=%H", ...refs, "--", `skills/${name}`], {
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
   });
@@ -186,17 +216,7 @@ function readGitBlobSha256(repoDir, oid) {
   return sha256Buffer(blob.stdout);
 }
 
-function matchesExpectedMuseDescriptor(dir, name) {
-  try {
-    const content = fs.readFileSync(path.join(dir, MUSE_DESCRIPTOR), "utf8");
-    return content === museSkillYaml(name, dir);
-  } catch {
-    return false;
-  }
-}
-
-function fileDigests(file) {
-  const buf = fs.readFileSync(file);
+function bufferDigests(buf) {
   const rawSha256 = sha256Buffer(buf);
   const rawGitSha1 = gitBlobSha1(buf);
   let lfSha256 = null;
@@ -210,18 +230,19 @@ function fileDigests(file) {
 }
 
 // Verifies a legacy copy (one without `.kabo-managed.json`) against either the incoming `source` tree or a SINGLE
-// complete release commit tree in `repoDir`. Every file in that release tree must be present with matching SHA-256
-// hashes (plus Muse's exact skill.yaml when `allowMuseDescriptor` is true), with no missing, extra, or mixed files.
-function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false, repoDir } = {}) {
+// complete release commit tree in `repoDir`. Every file is read once, and the backup snapshot is derived directly
+// from those exact verified bytes.
+function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false, repoDir, readFileFn = fs.readFileSync } = {}) {
   if (!tree.files.includes("SKILL.md")) {
     return { ok: false, reason: "existing folder has no SKILL.md" };
   }
-  let meta;
+  let skillBuf;
   try {
-    meta = skillFrontmatter(path.join(dir, "SKILL.md"));
+    skillBuf = readFileFn(path.join(dir, "SKILL.md"));
   } catch (error) {
     return { ok: false, reason: `could not read SKILL.md: ${error.code || error.message}` };
   }
+  const meta = parseSkillFrontmatter(skillBuf.toString("utf8"));
   if (meta.name !== name || !/\bKabo\b/.test(meta.compatibility || "")) {
     return { ok: false, reason: `existing folder is not a Kabo ${name} Skill` };
   }
@@ -230,19 +251,42 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
   if (hasMuseDescriptor && !allowMuseDescriptor) {
     return { ok: false, reason: `contains files Kabo did not install (${MUSE_DESCRIPTOR})` };
   }
-  if (hasMuseDescriptor && !matchesExpectedMuseDescriptor(dir, name)) {
-    return { ok: false, reason: `${MUSE_DESCRIPTOR} differs from the one the Kabo installer writes` };
+  let museSha256 = null;
+  if (hasMuseDescriptor) {
+    let museBuf;
+    try {
+      museBuf = readFileFn(path.join(dir, MUSE_DESCRIPTOR));
+    } catch (error) {
+      return { ok: false, reason: `could not read ${MUSE_DESCRIPTOR}: ${error.code || error.message}` };
+    }
+    if (museBuf.toString("utf8") !== museSkillYamlFromMeta(name, meta)) {
+      return { ok: false, reason: `${MUSE_DESCRIPTOR} differs from the one the Kabo installer writes` };
+    }
+    museSha256 = sha256Buffer(museBuf);
   }
 
   const checkedFiles = tree.files.filter((f) => !(allowMuseDescriptor && f === MUSE_DESCRIPTOR));
   const actualByPath = new Map();
+  actualByPath.set("SKILL.md", bufferDigests(skillBuf));
   for (const rel of checkedFiles) {
+    if (rel === "SKILL.md") continue;
     try {
-      actualByPath.set(rel, fileDigests(path.join(dir, ...rel.split("/"))));
+      actualByPath.set(rel, bufferDigests(readFileFn(path.join(dir, ...rel.split("/")))));
     } catch (error) {
       return { ok: false, reason: `could not read ${rel}: ${error.code || error.message}` };
     }
   }
+
+  const buildVerifiedSnapshot = () => {
+    const files = {};
+    for (const [rel, digests] of actualByPath.entries()) {
+      files[rel] = digests.rawSha256;
+    }
+    if (hasMuseDescriptor && museSha256 !== null) {
+      files[MUSE_DESCRIPTOR] = museSha256;
+    }
+    return { dirs: [...tree.dirs], files };
+  };
 
   // Fast path: check byte-for-byte identity against the incoming source tree (handles pre-marker copies of the
   // same version, including in offline/non-git tests).
@@ -263,11 +307,11 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
           return false;
         }
       });
-      if (identical) return { ok: true };
+      if (identical) return { ok: true, snapshot: buildVerifiedSnapshot() };
     }
   }
 
-  // Upgrade path: match the COMPLETE relative file set and exact SHA-256 hashes against ONE release tree in `repoDir`.
+  // Upgrade path: match the COMPLETE relative file set and exact SHA-256 hashes against ONE trusted release tree.
   const releases = releasedGitTrees(repoDir, name);
   if (!releases) {
     return { ok: false, reason: "existing folder is not managed by kabo-sh and differs from the incoming Skill" };
@@ -290,7 +334,7 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
       const actual = actualByPath.get(rel);
       return actual.rawSha256 === blobSha256 || (actual.lfSha256 !== null && actual.lfSha256 === blobSha256);
     });
-    if (allSha256Match) return { ok: true };
+    if (allSha256Match) return { ok: true, snapshot: buildVerifiedSnapshot() };
   }
 
   // No single release tree matched completely. Produce a specific diagnostic reason so the user knows why it was kept.
@@ -357,81 +401,97 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
   };
 }
 
-const SYSTEM_SYMLINK_ANCESTORS = new Set(["/tmp", "/var", "/etc"]);
+const SYSTEM_SYMLINK_TARGETS =
+  process.platform === "darwin"
+    ? new Map([
+        ["/tmp", "/private/tmp"],
+        ["/var", "/private/var"],
+        ["/etc", "/private/etc"],
+      ])
+    : new Map();
 
-function resolveSkillsRoot(target) {
-  const resolvedTarget = path.resolve(target);
-  const parentDir = path.dirname(resolvedTarget);
-  let stat;
+function isAllowedSystemSymlink(p) {
+  const expected = SYSTEM_SYMLINK_TARGETS.get(p);
+  if (!expected) return false;
   try {
-    stat = fs.lstatSync(resolvedTarget);
-  } catch (error) {
-    if (error && error.code === "ENOENT") {
-      const tail = [];
-      let cur = resolvedTarget;
-      while (true) {
-        const parent = path.dirname(cur);
-        if (parent === cur) {
-          return { ok: false, reason: "Skills folder has no existing parent directory" };
-        }
-        tail.unshift(path.basename(cur));
-        cur = parent;
-        let ancestorStat;
-        try {
-          ancestorStat = fs.lstatSync(cur);
-        } catch (err) {
-          if (err && err.code === "ENOENT") continue;
-          return { ok: false, reason: `could not inspect Skills parent folder: ${err.code || err.message}` };
-        }
-        if (ancestorStat.isSymbolicLink()) {
-          if (!SYSTEM_SYMLINK_ANCESTORS.has(cur)) {
-            return { ok: false, reason: "Skills parent folder is a symlink" };
-          }
-          try {
-            if (!fs.statSync(cur).isDirectory()) {
-              return { ok: false, reason: "Skills parent folder is not a folder" };
-            }
-          } catch (err) {
-            return { ok: false, reason: `could not inspect Skills parent folder: ${err.code || err.message}` };
-          }
-        } else if (!ancestorStat.isDirectory()) {
-          return { ok: false, reason: "Skills parent folder is not a folder" };
-        }
-        try {
-          const realAncestor = fs.realpathSync(cur);
-          return { ok: true, exists: false, realTarget: path.join(realAncestor, ...tail) };
-        } catch (err) {
-          return { ok: false, reason: `could not resolve Skills parent folder: ${err.code || err.message}` };
-        }
-      }
-    }
-    return { ok: false, reason: `could not inspect Skills folder: ${error.code || error.message}` };
-  }
-  if (stat.isSymbolicLink()) return { ok: false, reason: "Skills folder is a symlink" };
-  if (!stat.isDirectory()) return { ok: false, reason: "Skills folder is not a folder" };
-  if (parentDir !== resolvedTarget) {
-    try {
-      const parentStat = fs.lstatSync(parentDir);
-      if (parentStat.isSymbolicLink() && !SYSTEM_SYMLINK_ANCESTORS.has(parentDir)) {
-        return { ok: false, reason: "Skills parent folder is a symlink" };
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-  try {
-    return { ok: true, exists: true, realTarget: fs.realpathSync(resolvedTarget) };
-  } catch (error) {
-    return { ok: false, reason: `could not resolve Skills folder: ${error.code || error.message}` };
+    return fs.realpathSync(p) === expected;
+  } catch {
+    return false;
   }
 }
 
-function captureSnapshot(dir, tree) {
-  const files = {};
-  for (const rel of tree.files) {
-    files[rel] = sha256File(path.join(dir, ...rel.split("/")));
+// Validates the destination skills root and EVERY existing ancestor up to the filesystem root (for both existing
+// and not-yet-existing roots). Rejects any symlink outside known macOS OS system symlinks (/var, /tmp, /etc).
+function resolveSkillsRoot(target) {
+  const resolvedTarget = path.resolve(target);
+  const chain = [];
+  let cur = resolvedTarget;
+  while (true) {
+    chain.push(cur);
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
   }
-  return { dirs: [...tree.dirs], files };
+
+  let firstExisting = null;
+  let targetExists = false;
+  const missingTail = [];
+
+  for (let i = 0; i < chain.length; i += 1) {
+    const p = chain[i];
+    let stat;
+    try {
+      stat = fs.lstatSync(p);
+    } catch (error) {
+      if (error && error.code === "ENOENT") {
+        if (firstExisting !== null) {
+          return { ok: false, reason: "could not inspect Skills ancestor folder: ENOENT" };
+        }
+        missingTail.unshift(path.basename(p));
+        continue;
+      }
+      if (error && error.code === "ENOTDIR") {
+        return { ok: false, reason: "Skills parent folder is not a folder" };
+      }
+      return { ok: false, reason: `could not inspect Skills folder: ${error.code || error.message}` };
+    }
+
+    if (firstExisting === null) {
+      firstExisting = p;
+      targetExists = i === 0;
+    }
+
+    if (stat.isSymbolicLink()) {
+      if (i === 0) return { ok: false, reason: "Skills folder is a symlink" };
+      if (!isAllowedSystemSymlink(p)) {
+        return {
+          ok: false,
+          reason: i === 1 ? "Skills parent folder is a symlink" : "Skills ancestor folder is a symlink",
+        };
+      }
+      try {
+        if (!fs.statSync(p).isDirectory()) {
+          return { ok: false, reason: "Skills parent folder is not a folder" };
+        }
+      } catch (err) {
+        return { ok: false, reason: `could not inspect Skills parent folder: ${err.code || err.message}` };
+      }
+    } else if (!stat.isDirectory()) {
+      return { ok: false, reason: i === 0 ? "Skills folder is not a folder" : "Skills parent folder is not a folder" };
+    }
+  }
+
+  if (firstExisting === null) {
+    return { ok: false, reason: "Skills folder has no existing parent directory" };
+  }
+
+  try {
+    const realBase = fs.realpathSync(firstExisting);
+    const realTarget = missingTail.length ? path.join(realBase, ...missingTail) : realBase;
+    return { ok: true, exists: targetExists, realTarget };
+  } catch (error) {
+    return { ok: false, reason: `could not resolve Skills folder: ${error.code || error.message}` };
+  }
 }
 
 function verifySnapshot(dir, snapshot) {
@@ -479,7 +539,7 @@ function verifySnapshot(dir, snapshot) {
 //   { action: "install", realTarget, realDest, rootExists }     destination does not exist yet
 //   { action: "replace", realTarget, realDest, rootExists, snapshot } destination is a verifiably unmodified Kabo copy
 //   { action: "skip", reason }                                  destination or root is unsafe or may hold user files
-function inspectSkillDestination(target, dest, name, source, { allowMuseDescriptor = false, repoDir } = {}) {
+function inspectSkillDestination(target, dest, name, source, { allowMuseDescriptor = false, repoDir, readFileFn = fs.readFileSync } = {}) {
   const resolvedTarget = path.resolve(target);
   const resolvedDest = path.resolve(dest);
   const rel = path.relative(resolvedTarget, resolvedDest);
@@ -524,14 +584,14 @@ function inspectSkillDestination(target, dest, name, source, { allowMuseDescript
   if (tree.reason) return { action: "skip", reason: tree.reason };
 
   if (tree.files.includes(MANAGED_MARKER)) {
-    const check = verifyManagedManifest(realDest, name, tree);
+    const check = verifyManagedManifest(realDest, name, tree, readFileFn);
     return check.ok
-      ? { action: "replace", realTarget, realDest, rootExists: true, snapshot: captureSnapshot(realDest, tree) }
+      ? { action: "replace", realTarget, realDest, rootExists: true, snapshot: check.snapshot }
       : { action: "skip", reason: check.reason };
   }
-  const check = verifyLegacyCopy(realDest, name, source, tree, { allowMuseDescriptor, repoDir });
+  const check = verifyLegacyCopy(realDest, name, source, tree, { allowMuseDescriptor, repoDir, readFileFn });
   return check.ok
-    ? { action: "replace", realTarget, realDest, rootExists: true, snapshot: captureSnapshot(realDest, tree) }
+    ? { action: "replace", realTarget, realDest, rootExists: true, snapshot: check.snapshot }
     : { action: "skip", reason: check.reason };
 }
 
@@ -602,9 +662,10 @@ function installSkillFolder({
   dryRun = false,
   copyFn = (src, dst) => fs.cpSync(src, dst, { recursive: true }),
   renameFn = (oldPath, newPath) => fs.renameSync(oldPath, newPath),
+  readFileFn = fs.readFileSync,
 }) {
   const dest = path.join(target, folderName);
-  const verdict = inspectSkillDestination(target, dest, name, source, { allowMuseDescriptor, repoDir });
+  const verdict = inspectSkillDestination(target, dest, name, source, { allowMuseDescriptor, repoDir, readFileFn });
   if (verdict.action === "skip") {
     return { status: "skipped", dir: dest, reason: verdict.reason };
   }
@@ -617,9 +678,9 @@ function installSkillFolder({
 
   const { realTarget, realDest } = verdict;
   fs.mkdirSync(realTarget, { recursive: true });
-  // Re-verify the resolved skills root right after ensuring it exists, before any staging or writes.
-  const targetStat = fs.lstatSync(realTarget);
-  if (targetStat.isSymbolicLink() || !targetStat.isDirectory() || fs.realpathSync(realTarget) !== realTarget) {
+  // Re-verify the resolved skills root and all ancestors right after ensuring it exists, before any staging or writes.
+  const recheck = resolveSkillsRoot(realTarget);
+  if (!recheck.ok || !recheck.exists || recheck.realTarget !== realTarget) {
     return { status: "skipped", dir: dest, reason: "Skills folder is a symlink or changed unexpectedly" };
   }
 

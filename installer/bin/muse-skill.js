@@ -3,10 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Reads `name` and `description` from a SKILL.md YAML header (inline or folded block values).
-function skillFrontmatter(file) {
-  const text = fs.readFileSync(file, "utf8");
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+// Parses `name` and `description` from a SKILL.md YAML header string (inline or folded block values).
+function parseSkillFrontmatter(text) {
+  const match = String(text || "").match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const fields = {};
   if (!match) return fields;
   const lines = match[1].split(/\r?\n/);
@@ -24,11 +23,12 @@ function skillFrontmatter(file) {
   return fields;
 }
 
-// Muse finds custom skills through a skill.yaml descriptor next to SKILL.md (checked 2026-11-12:
-// a copied folder plus this file shows up in Muse's skill_search immediately). The retired-Skill cleanup also uses
-// this to recognise a descriptor the installer wrote, byte for byte.
-function museSkillYaml(name, source) {
-  const meta = skillFrontmatter(path.join(source, "SKILL.md"));
+// Reads `name` and `description` from a SKILL.md YAML header (inline or folded block values).
+function skillFrontmatter(file) {
+  return parseSkillFrontmatter(fs.readFileSync(file, "utf8"));
+}
+
+function museSkillYamlFromMeta(name, meta) {
   const id = `kabo_${(meta.name || name).replace(/^kabo[-_]/, "")}`.replace(/-/g, "_");
   const title = `Kabo - ${(meta.name || name).replace(/-/g, " ")}`;
   const description = meta.description || `Kabo skill ${name}. Use the Kabo connector for data.`;
@@ -42,4 +42,12 @@ function museSkillYaml(name, source) {
   ].join("\n");
 }
 
-module.exports = { skillFrontmatter, museSkillYaml };
+// Muse finds custom skills through a skill.yaml descriptor next to SKILL.md (checked 2026-11-12:
+// a copied folder plus this file shows up in Muse's skill_search immediately). The retired-Skill cleanup also uses
+// this to recognise a descriptor the installer wrote, byte for byte.
+function museSkillYaml(name, source) {
+  const meta = skillFrontmatter(path.join(source, "SKILL.md"));
+  return museSkillYamlFromMeta(name, meta);
+}
+
+module.exports = { parseSkillFrontmatter, skillFrontmatter, museSkillYamlFromMeta, museSkillYaml };

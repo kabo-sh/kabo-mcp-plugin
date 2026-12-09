@@ -182,28 +182,32 @@ test("an unrelated same-name skill folder is preserved untouched", (t) => {
   assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), customSkill);
 });
 
-test("legacy 1.x copy without .kabo-managed.json upgrades cleanly when verified against git history, and skips if edited", (t) => {
+test("legacy 1.x copy without .kabo-managed.json upgrades cleanly when verified against trusted release history, and skips if edited", (t) => {
   const work = tmpDir(t);
+  const upstream = path.join(work, "upstream");
   const repo = path.join(work, "repo");
-  const git = (...args) =>
+  const git = (cwd, ...args) =>
     execFileSync("git", args, {
-      cwd: repo,
+      cwd,
       stdio: "pipe",
       env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" },
     });
 
-  fs.mkdirSync(path.join(repo, "skills", "demo-skill", "scripts"), { recursive: true });
-  fs.writeFileSync(path.join(repo, "skills", "demo-skill", "SKILL.md"), V1_SKILL_MD);
-  fs.writeFileSync(path.join(repo, "skills", "demo-skill", "scripts", "run.py"), "print('v1')\n");
-  git("init", "-q", "-b", "stable");
-  git("add", "-A");
-  git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v1");
+  fs.mkdirSync(path.join(upstream, "skills", "demo-skill", "scripts"), { recursive: true });
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V1_SKILL_MD);
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "scripts", "run.py"), "print('v1')\n");
+  git(upstream, "init", "-q", "-b", "stable");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v1");
 
-  // Advance repo to v2.
-  fs.writeFileSync(path.join(repo, "skills", "demo-skill", "SKILL.md"), V2_SKILL_MD);
-  fs.writeFileSync(path.join(repo, "skills", "demo-skill", "scripts", "run.py"), "print('v2')\n");
-  git("add", "-A");
-  git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+  // Advance upstream to v2.
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V2_SKILL_MD);
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "scripts", "run.py"), "print('v2')\n");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  // Clone just as the installer clones ~/kabo-mcp-plugin so refs/remotes/origin/stable exists.
+  git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
 
   const source = path.join(repo, "skills", "demo-skill");
 
@@ -402,10 +406,11 @@ test("TOCTOU: edit saved into destination folder between pre-check and swap is n
 
 test("legacy ownership requires ONE complete release tree: partial or mixed-version folders are preserved", (t) => {
   const work = tmpDir(t);
+  const upstream = path.join(work, "upstream");
   const repo = path.join(work, "repo");
-  const git = (...args) =>
+  const git = (cwd, ...args) =>
     execFileSync("git", args, {
-      cwd: repo,
+      cwd,
       stdio: "pipe",
       env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" },
     });
@@ -431,20 +436,22 @@ test("legacy ownership requires ONE complete release tree: partial or mixed-vers
     "",
   ].join("\n");
 
-  fs.mkdirSync(path.join(repo, "skills", "create-script-and-packaging", "scripts"), { recursive: true });
-  fs.mkdirSync(path.join(repo, "skills", "create-script-and-packaging", "references"), { recursive: true });
-  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "SKILL.md"), SCRIPT_PACKAGING_V1);
-  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "scripts", "pack.py"), "print('v1')\n");
-  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "references", "guide.md"), "# Ref v1\n");
-  git("init", "-q", "-b", "stable");
-  git("add", "-A");
-  git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v1");
+  fs.mkdirSync(path.join(upstream, "skills", "create-script-and-packaging", "scripts"), { recursive: true });
+  fs.mkdirSync(path.join(upstream, "skills", "create-script-and-packaging", "references"), { recursive: true });
+  fs.writeFileSync(path.join(upstream, "skills", "create-script-and-packaging", "SKILL.md"), SCRIPT_PACKAGING_V1);
+  fs.writeFileSync(path.join(upstream, "skills", "create-script-and-packaging", "scripts", "pack.py"), "print('v1')\n");
+  fs.writeFileSync(path.join(upstream, "skills", "create-script-and-packaging", "references", "guide.md"), "# Ref v1\n");
+  git(upstream, "init", "-q", "-b", "stable");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v1");
 
-  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "SKILL.md"), SCRIPT_PACKAGING_V2);
-  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "scripts", "pack.py"), "print('v2')\n");
-  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "references", "guide.md"), "# Ref v2\n");
-  git("add", "-A");
-  git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+  fs.writeFileSync(path.join(upstream, "skills", "create-script-and-packaging", "SKILL.md"), SCRIPT_PACKAGING_V2);
+  fs.writeFileSync(path.join(upstream, "skills", "create-script-and-packaging", "scripts", "pack.py"), "print('v2')\n");
+  fs.writeFileSync(path.join(upstream, "skills", "create-script-and-packaging", "references", "guide.md"), "# Ref v2\n");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
 
   const source = path.join(repo, "skills", "create-script-and-packaging");
 
@@ -558,6 +565,206 @@ test("Muse rejects symlinked skill.yaml in source or staging BEFORE writing, and
     const res = installSkillFolder({ target, source: src, name: "demo-skill" });
     assert.equal(res.status, "skipped");
     assert.match(res.reason, /Skills parent folder is a symlink/);
+    assert.deepEqual(fs.readdirSync(outside), []);
+  }
+});
+
+test("single-pass snapshot derives hashes from the exact verified bytes (no second read race)", (t) => {
+  const work = tmpDir(t);
+  const srcV1 = makeSkillSource(path.join(work, "src-v1"), "demo-skill", {
+    "SKILL.md": V1_SKILL_MD,
+    "scripts/run.py": "print('v1')\n",
+  });
+  const srcV2 = makeSkillSource(path.join(work, "src-v2"), "demo-skill", {
+    "SKILL.md": V2_SKILL_MD,
+    "scripts/run.py": "print('v2')\n",
+  });
+
+  // Case 1: Managed folder — simulate an edit saved immediately after SKILL.md is read for ownership verification.
+  // Because the snapshot is built directly from the verified bytes (single pass), the edit NEVER enters the snapshot
+  // and the post-move check catches it and restores the user's edited folder intact.
+  {
+    const target = path.join(work, "t-single-pass-managed");
+    installSkillFolder({ target, source: srcV1, name: "demo-skill" });
+    const dest = path.join(target, "demo-skill");
+    const readCounts = new Map();
+    const res = installSkillFolder({
+      target,
+      source: srcV2,
+      name: "demo-skill",
+      readFileFn: (filePath) => {
+        const key = path.basename(filePath);
+        readCounts.set(key, (readCounts.get(key) || 0) + 1);
+        const buf = fs.readFileSync(filePath);
+        if (key === "SKILL.md") {
+          // Concurrent user edit right after ownership verification read completes!
+          fs.appendFileSync(filePath, "\n# Saved right after verify read\n");
+        }
+        return buf;
+      },
+    });
+    assert.equal(readCounts.get("SKILL.md"), 1, "SKILL.md must be read exactly once during verification");
+    assert.equal(readCounts.get("run.py"), 1, "run.py must be read exactly once during verification");
+    assert.equal(readCounts.get(MANAGED_MARKER), 1, "marker must be read exactly once during verification");
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /modified during upgrade \(SKILL\.md\)/);
+    assert.match(res.reason, /restored/);
+    assert.ok(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8").includes("# Saved right after verify read"));
+  }
+
+  // Case 2: Legacy (marker-free) folder — same single-pass guarantee (SKILL.md read once, concurrent edit caught).
+  {
+    const target = path.join(work, "t-single-pass-legacy");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(path.join(dest, "scripts"), { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), V2_SKILL_MD);
+    fs.writeFileSync(path.join(dest, "scripts", "run.py"), "print('v2')\n");
+    const readCounts = new Map();
+    const res = installSkillFolder({
+      target,
+      source: srcV2,
+      name: "demo-skill",
+      readFileFn: (filePath) => {
+        const key = path.basename(filePath);
+        readCounts.set(key, (readCounts.get(key) || 0) + 1);
+        const buf = fs.readFileSync(filePath);
+        if (key === "SKILL.md") {
+          fs.appendFileSync(filePath, "\n# Legacy concurrent edit\n");
+        }
+        return buf;
+      },
+    });
+    assert.equal(readCounts.get("SKILL.md"), 1, "legacy SKILL.md must be read exactly once during verification");
+    assert.equal(readCounts.get("run.py"), 1, "legacy run.py must be read exactly once during verification");
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /modified during upgrade \(SKILL\.md\)/);
+    assert.ok(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8").includes("# Legacy concurrent edit"));
+  }
+});
+
+test("legacy ownership ignores unpushed local branches and stashes, trusting only remote release refs and v* tags", (t) => {
+  const work = tmpDir(t);
+  const upstream = path.join(work, "upstream");
+  const repo = path.join(work, "repo");
+  const git = (cwd, ...args) =>
+    execFileSync("git", args, {
+      cwd,
+      stdio: "pipe",
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" },
+    });
+
+  const V_TAG_SKILL_MD = V1_SKILL_MD.replace("# Demo v1", "# Demo tagged v0.9.0");
+  const V_LOCAL_BRANCH_MD = V1_SKILL_MD.replace("# Demo v1", "# Demo unpushed local branch");
+  const V_STASH_MD = V1_SKILL_MD.replace("# Demo v1", "# Demo local git stash");
+
+  // Seed upstream with v0.9.0 (tagged) -> v1 -> v2 on stable.
+  fs.mkdirSync(path.join(upstream, "skills", "demo-skill"), { recursive: true });
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V_TAG_SKILL_MD);
+  git(upstream, "init", "-q", "-b", "stable");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v0.9.0");
+  git(upstream, "tag", "v0.9.0");
+
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V2_SKILL_MD);
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  // Clone into reusable checkout `repo` (like ~/kabo-mcp-plugin).
+  git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+
+  // Create an unpushed local branch commit in `repo`.
+  git(repo, "checkout", "-q", "-b", "local-wip");
+  fs.writeFileSync(path.join(repo, "skills", "demo-skill", "SKILL.md"), V_LOCAL_BRANCH_MD);
+  git(repo, "add", "-A");
+  git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "local wip");
+  git(repo, "checkout", "-q", "stable");
+
+  // Create a local stash entry in `repo`.
+  fs.writeFileSync(path.join(repo, "skills", "demo-skill", "SKILL.md"), V_STASH_MD);
+  git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "stash", "push", "-q", "-m", "local stash");
+
+  const source = path.join(repo, "skills", "demo-skill");
+
+  // 1. Folder matching ONLY the unpushed local branch commit MUST NOT be treated as installer-owned!
+  {
+    const target = path.join(work, "t-local-branch");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), V_LOCAL_BRANCH_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V_LOCAL_BRANCH_MD);
+  }
+
+  // 2. Folder matching ONLY the local git stash commit MUST NOT be treated as installer-owned!
+  {
+    const target = path.join(work, "t-stash");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), V_STASH_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V_STASH_MD);
+  }
+
+  // 3. Folder matching the trusted release tag (v0.9.0 / origin/stable) upgrades cleanly!
+  {
+    const target = path.join(work, "t-trusted-tag");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), V_TAG_SKILL_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "replaced");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V2_SKILL_MD);
+  }
+});
+
+test("rejects non-system symlink ancestors two or more levels above destination skills root (existing and missing)", (t) => {
+  const work = tmpDir(t);
+  const src = makeSkillSource(path.join(work, "src"), "demo-skill", { "SKILL.md": V2_SKILL_MD });
+
+  // Case 1: Symlink two levels above an EXISTING skills root (grandparent-link/sub/skills).
+  {
+    const outside = path.join(work, "outside-existing");
+    fs.mkdirSync(path.join(outside, "sub", "skills"), { recursive: true });
+    const grandparentLink = path.join(work, "grandparent-existing-link");
+    fs.symlinkSync(outside, grandparentLink, "dir");
+    const target = path.join(grandparentLink, "sub", "skills");
+
+    const res = installSkillFolder({ target, source: src, name: "demo-skill" });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /Skills ancestor folder is a symlink/);
+    assert.deepEqual(fs.readdirSync(path.join(outside, "sub", "skills")), []);
+  }
+
+  // Case 2: Symlink two levels above a MISSING skills root where intermediate dir exists (grandparent-link/sub/skills).
+  {
+    const outside = path.join(work, "outside-partial");
+    fs.mkdirSync(path.join(outside, "sub"), { recursive: true });
+    const grandparentLink = path.join(work, "grandparent-partial-link");
+    fs.symlinkSync(outside, grandparentLink, "dir");
+    const target = path.join(grandparentLink, "sub", "skills");
+
+    const res = installSkillFolder({ target, source: src, name: "demo-skill" });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /Skills ancestor folder is a symlink/);
+    assert.equal(fs.existsSync(path.join(outside, "sub", "skills")), false);
+  }
+
+  // Case 3: Symlink two levels above a MISSING skills root where neither intermediate nor skills dir exists.
+  {
+    const outside = path.join(work, "outside-missing");
+    fs.mkdirSync(outside, { recursive: true });
+    const grandparentLink = path.join(work, "grandparent-missing-link");
+    fs.symlinkSync(outside, grandparentLink, "dir");
+    const target = path.join(grandparentLink, "sub", "skills");
+
+    const res = installSkillFolder({ target, source: src, name: "demo-skill" });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /Skills ancestor folder is a symlink/);
     assert.deepEqual(fs.readdirSync(outside), []);
   }
 });
