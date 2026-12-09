@@ -23,7 +23,7 @@ Which assistants it installs into:
 
 Each result says what was done (plugin installed, Skills copied, connection added) and what is not done yet
 (reload, connector trust, sign-in, the Bot saving its Skills). None of them says Kabo is ready: that needs
-the sign-in and a successful `get_research_capabilities` call (`INSTALL.md`, "After installing").
+the sign-in and a successful `get_workspace_context` call (`INSTALL.md`, "After installing").
 
 `installer/` is not a plugin component: the release ZIP and the OpenAI package leave it out
 (`scripts/package-layout.mjs`).
@@ -64,7 +64,11 @@ those by hand.
 
 3. The tag runs `.github/workflows/installer-publish.yml`. It checks that the tag matches
    `installer/package.json` and points at a commit on main, runs the drift test and the installer's own
-   tests, and publishes with `npm publish`. If the `npm-publish` environment requires a reviewer, approve the run in GitHub Actions.
+   tests, and publishes with `npm publish --access public --tag <tag>`. Prerelease versions (containing `-`)
+   and releases tagged while `origin/stable` still holds 1.x automatically publish to the `next` dist-tag
+   so `npx -y kabo-sh install` never breaks clone-based hosts before `stable` is promoted to 2.x; once
+   `origin/stable` is verified as Kabo 2.x on `https://kabo.sh/mcp`, non-prerelease tags publish to `latest`.
+   If the `npm-publish` environment requires a reviewer, approve the run in GitHub Actions.
 4. Check the result with `npm view kabo-sh version` and `npx kabo-sh@<version> install --dry-run`.
 
 Installer tags (`installer-v*`) are separate from plugin release tags (`v*`) and do not create a GitHub

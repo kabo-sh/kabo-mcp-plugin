@@ -54,7 +54,7 @@ Kabo 是 YouTube、Instagram 和 TikTok 创作者的 AI 搭档。这个仓库就
 
 新注册的 Kabo 账号，前 7 天每天有 100 点积分。详情见[价格页](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free)。
 
-**一条消息完成安装。** 把下面这句话发给你的助手（请保持英文原文，助手需要原样收到）：
+**一条消息完成安装。** 把下面这句话发给你的助手（请保持英文原文，助手需要原样收到；在 2.0 推送到 `stable` 之前，如需安装 2.0 请把 `stable` 换成 `v2.*` 发布标签，并确认 `.claude-plugin/plugin.json` 为 `2.x` 且 `.mcp.json` 指向 `https://kabo.sh/mcp`）：
 
 ```text
 Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable/INSTALL.md, then get me started.
@@ -188,7 +188,7 @@ Kabo 是设计来天天用的，不是用一次就丢。
 
 ## 安装
 
-最快的办法在每个助手上都一样。粘贴下面这条消息，然后按提示登录：
+最快的办法在每个助手上都一样。粘贴下面这条消息，然后按提示登录（在 `stable` 仍提供 1.x 期间，如需 2.0 请把 `stable` 换成 `v2.*` 发布标签；详见 [2.x 核对](../installation.md#check-2x)）：
 
 ```text
 Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable/INSTALL.md, then get me started.
@@ -211,10 +211,10 @@ npx -y kabo-sh install
 | **ChatGPT 和 Codex**（Codex 0.163 或更高版本） | ✅ 已支持 | 打开插件，找到 Kabo 并添加。从终端安装：`codex plugin marketplace add kabo-sh/kabo-mcp-plugin`，然后 `codex plugin add kabo@kabo-plugin-openai`。 |
 | **Grok Bot** | ✅ 已支持 | 把上面的消息粘贴给 Bot。它会把 Kabo 作为应用添加进去，并在 Bot 的电脑上加载技能。 |
 | **Muse** | ✅ 已支持 | 粘贴上面的消息。Muse 会把 Kabo 添加为自定义连接器，并在它的电脑上加载技能。 |
-| **豆包工作、千问工作、DeepSeek Harness 和 WorkBuddy** | ✅ 已支持 | 运行 `npx -y kabo-sh install`，或按 [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) 手动安装。第一条消息请点名技能，例如“请用 start-with-kabo 技能带我上手”。新建的连接会申请读写权限。2026-11-16 之前授权的连接可能仍是只读；这时 Start With Kabo 会在关联账号或保存内容支柱前提出重新连接。 |
+| **豆包工作、千问工作、DeepSeek Harness 和 WorkBuddy** | ✅ 已支持 | 运行 `npx -y kabo-sh install`，或按 [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) 手动安装。第一条消息请点名技能，例如“请用 start-with-kabo 技能带我上手”。新的 V2 连接（`https://kabo.sh/mcp`）会申请读写权限；旧版 V1（`/mcp-pub`）连接需替换为新的 `https://kabo.sh/mcp` 授权，若 `/mcp` 连接仅缺少 `workspace:write`，Start With Kabo 会在关联账号或保存内容支柱前提示重新授权。 |
 | **Cursor 和其他 MCP 客户端** | 尚未测试 | 把 `https://kabo.sh/mcp` 作为支持 OAuth 的远程 MCP 服务器添加进去，再添加技能。 |
 
-你需要一个 Kabo 账号；用 Google 登录就会自动创建。这些工作流需要 Python 3，以及一个助手可以读写的工作区。
+你需要一个 Kabo 账号；用 Google 登录就会自动创建。基于脚本的调研技能需要 Python 3 以及一个助手可以读写的工作区；纯云端的视频制作技能（`kabo-make-video`）不需要本地 Python 或文件访问。
 
 分步指南：[kabo.sh/install](https://kabo.sh/install?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_install) ·
 [MCP 设置](https://kabo.sh/docs/mcp?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_install_mcp) ·
@@ -225,10 +225,11 @@ npx -y kabo-sh install
 ### 已经连接过 Kabo？只需添加技能
 
 连接提供数据工具，技能提供工作流。如果你已经自己连接了
-`https://kabo.sh/mcp`，用一条命令添加技能即可，原来的连接保持不变：
+`https://kabo.sh/mcp`，用一条命令添加 2.x 技能即可，原来的连接保持不变（`<2.x ref>` 请填 `v2.*` 发布标签，
+或仅在确认 `.claude-plugin/plugin.json` 以 `2.` 开头且 `.mcp.json` 指向 `https://kabo.sh/mcp` 后再填 `stable`）：
 
 ```sh
-npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
+npx skills add 'kabo-sh/kabo-mcp-plugin#<2.x ref>' --skill '*'
 ```
 
 之前用 Kabo 1.x 连接过？那个连接指向 `https://kabo.sh/mcp-pub`，2.0 的技能不会用它。请先删掉它并连接

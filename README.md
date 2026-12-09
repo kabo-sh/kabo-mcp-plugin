@@ -52,7 +52,7 @@ Two things set it apart:
 
 New Kabo accounts get 100 daily credits for their first 7 days. Details are on the [pricing page](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free).
 
-**Install in one message.** Paste this to your assistant:
+**Install in one message.** Paste this to your assistant (use a `v2.*` release tag instead of `stable` until 2.0 reaches `stable`, and verify both `.claude-plugin/plugin.json` `2.x` and `.mcp.json` `https://kabo.sh/mcp`):
 
 ```text
 Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable/INSTALL.md, then get me started.
@@ -183,7 +183,7 @@ What should I charge for this sponsorship brief? <paste the brief>
 
 ## Install
 
-The fastest way is the same on every assistant. Paste this message and follow the sign-in prompt:
+The fastest way is the same on every assistant. Paste this message and follow the sign-in prompt (replace `stable` with a `v2.*` release tag while `stable` still serves 1.x; see the [2.x check](docs/installation.md#check-2x)):
 
 ```text
 Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable/INSTALL.md, then get me started.
@@ -208,11 +208,12 @@ above instead.
 | **ChatGPT and Codex** (Codex 0.163 or later) | ✅ Supported | Open Plugins, find Kabo and add it. From a terminal: `codex plugin marketplace add kabo-sh/kabo-mcp-plugin`, then `codex plugin add kabo@kabo-plugin-openai`. |
 | **Grok Bot** | ✅ Supported | Paste the message above into the Bot. It adds Kabo as an app and loads the Skills on the Bot's computer. |
 | **Muse** | ✅ Supported | Paste the message above. Muse adds Kabo as a custom connector and loads the Skills on its computer. |
-| **Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy** | ✅ Supported | Run `npx -y kabo-sh install`, or follow [INSTALL.md](INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) by hand. Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me started". A new connection asks for read and write access. One authorized before 2026-11-16 can still be read-only; Start With Kabo then offers to reconnect before linking an account or saving pillars. |
+| **Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy** | ✅ Supported | Run `npx -y kabo-sh install`, or follow [INSTALL.md](INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) by hand. Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me started". A fresh V2 connection to `https://kabo.sh/mcp` asks for read and write access; an existing V1 `/mcp-pub` connection must be replaced with a fresh `https://kabo.sh/mcp` grant, and a `/mcp` connection missing `workspace:write` prompts once via Start With Kabo before linking an account or saving pillars. |
 | **Cursor and other MCP clients** | Not yet tested | Add `https://kabo.sh/mcp` as a remote MCP server with OAuth, then add the Skills. |
 
-You need a Kabo account; signing in with Google creates one. The workflows need Python 3 and a
-workspace the assistant can read and write.
+You need a Kabo account; signing in with Google creates one. Script-based research Skills need Python 3
+and a workspace the assistant can read and write; cloud-only video making (`kabo-make-video`) needs no
+local Python or file access.
 
 Step-by-step guides: [kabo.sh/install](https://kabo.sh/install?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_install) ·
 [MCP setup](https://kabo.sh/docs/mcp?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_install_mcp) ·
@@ -223,10 +224,12 @@ Step-by-step guides: [kabo.sh/install](https://kabo.sh/install?utm_source=github
 ### Already connected Kabo? Add the Skills only
 
 The connection provides the data tools. The Skills add the workflows. If you connected
-`https://kabo.sh/mcp` yourself, add the Skills with one command and keep your connection:
+`https://kabo.sh/mcp` yourself, add the 2.x Skills with one command (use a `v2.*` release tag as `<2.x ref>`,
+or `stable` only after verifying `.claude-plugin/plugin.json` starts with `2.` and `.mcp.json` points to
+`https://kabo.sh/mcp`) and keep your connection:
 
 ```sh
-npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
+npx skills add 'kabo-sh/kabo-mcp-plugin#<2.x ref>' --skill '*'
 ```
 
 Connected with Kabo 1.x? That connection points to `https://kabo.sh/mcp-pub`, which the 2.0 Skills do not

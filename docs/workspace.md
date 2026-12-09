@@ -11,8 +11,9 @@ and rejects conflicting edits. You can also ask to connect a public Instagram, T
 account. Public Connect uses data allowance and does not start official social OAuth or analysis.
 Connecting Kabo asks for read and write access to your Kabo workspace (`workspace:read` and
 `workspace:write`), because the first session links your account, has Kabo build your profile and
-saves your pillar edits. Connections made before this change have read access only: sign in to Kabo
-again once to get write access (in Codex:
+saves your pillar edits. An existing V1 connection to `https://kabo.sh/mcp-pub` cannot power 2.x Skills:
+remove it and complete a fresh V2 authorization to `https://kabo.sh/mcp`. A `/mcp` connection that is
+merely missing `workspace:write` stays read-only until you sign in again with write access (in Codex:
 `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`;
 in other hosts, disconnect and reconnect Kabo). The onboarding and daily-review Skills offer this
 once when you need to write, then check the permission again. The original public research and local
@@ -54,7 +55,9 @@ names that folder. In a host whose working folder is your own project, the proje
 
 ## Read-only connections
 
-An older connection can still have read permission only, including in Doubao Work, Qwen Work and
+A V1 connection on `https://kabo.sh/mcp-pub` requires switching to `https://kabo.sh/mcp` with a fresh V2
+authorization. Separately, a `https://kabo.sh/mcp` connection can lack `workspace:write` (for example if
+write access was declined or an earlier grant was read-only), including in Doubao Work, Qwen Work and
 WorkBuddy. The Skills read `granted_scopes` from `get_kabo_info` before writing. In an interactive
 run they offer a fresh browser authorization once, then check the permission again. You can decline
 and continue with public reading, local work, and daily picks for an account already linked in Kabo.

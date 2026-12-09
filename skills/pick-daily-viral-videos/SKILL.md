@@ -2,7 +2,7 @@
 name: pick-daily-viral-videos
 description: "Pick today's 3 videos for a creator from Kabo's daily 'for you' list: recent videos in the creator's niche and language, ranked by Kabo by public views. Never repeated across days, never padded, each with its views, its rank, Kabo's reason and concrete next steps. Safe to run unattended from a daily schedule. Use for 'today's picks', 'daily viral videos', 'what should I make today'. Needs an account linked in Kabo (start-with-kabo links one)."
 license: MIT
-compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp with its get_for_you_videos tool, Python 3, and a persistent workspace that remembers which videos were already shown (without one, a video can come back on a later day). Kabo permissions: workspace:read."
+compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp with its get_for_you_videos tool, Python 3, a persistent workspace that remembers shown videos (without one, a video can repeat), and script download access to kabo.sh and signed storage.googleapis.com links when staging downloads. Kabo permissions: workspace:read."
 allowed-tools: list_connected_accounts get_for_you_videos
 ---
 

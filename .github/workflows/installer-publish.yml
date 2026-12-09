@@ -71,6 +71,52 @@ jobs:
       - name: Show the package contents
         working-directory: installer
         run: npm pack --dry-run
+      - name: Choose npm dist-tag
+        id: dist-tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./installer/package.json").version')
+          if [[ "$version" == *-* ]]; then
+            echo "tag=next" >> "$GITHUB_OUTPUT"
+            echo "::notice::Prerelease version $version publishes to npm dist-tag 'next' (not 'latest')."
+            exit 0
+          fi
+          # A 0.1+ installer targets Kabo V2 (https://kabo.sh/mcp) and refuses 1.x Skills on `stable`.
+          # Never publish it to npm `latest` while `origin/stable` still serves 1.x, or `npx -y kabo-sh install`
+          # would break every clone-based host (Muse, Grok Bot, Doubao Work, Qwen Work, DeepSeek Harness).
+          git fetch --no-tags origin stable
+          stable_ok=$(node -e '
+            const { execFileSync } = require("node:child_process");
+            const fs = require("node:fs");
+            const os = require("node:os");
+            const path = require("node:path");
+            const { checkBundle } = require("./installer/bin/bundle-check.js");
+            const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "kabo-stable-check-"));
+            try {
+              for (const rel of ["plugin.json", ".claude-plugin/plugin.json", ".mcp.json", "mcp.json"]) {
+                try {
+                  const buf = execFileSync("git", ["show", `origin/stable:${rel}`], { stdio: ["ignore", "pipe", "ignore"] });
+                  const dst = path.join(tmp, rel);
+                  fs.mkdirSync(path.dirname(dst), { recursive: true });
+                  fs.writeFileSync(dst, buf);
+                } catch {}
+              }
+              const verdict = checkBundle(tmp, "https://kabo.sh/mcp");
+              process.stdout.write(verdict.ok ? "yes" : `no:${verdict.reason}:${verdict.version || verdict.detail || ""}`);
+            } finally {
+              fs.rmSync(tmp, { recursive: true, force: true });
+            }
+          ')
+          if [ "$stable_ok" = "yes" ]; then
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+            echo "::notice::origin/stable verified as Kabo 2.x on https://kabo.sh/mcp; publishing $version to dist-tag 'latest'."
+          else
+            echo "tag=next" >> "$GITHUB_OUTPUT"
+            echo "::warning::origin/stable is not yet a Kabo 2.x bundle ($stable_ok); publishing $version to dist-tag 'next' instead of 'latest' to protect clone-based hosts."
+          fi
       - name: Publish
         working-directory: installer
-        run: npm publish --access public
+        env:
+          DIST_TAG: ${{ steps.dist-tag.outputs.tag }}
+        run: npm publish --access public --tag "$DIST_TAG"

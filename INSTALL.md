@@ -28,12 +28,14 @@ What gets installed:
 
 ### Check the Skills are 2.x (every manual install)
 
-The Claude Code, Codex and ChatGPT plugin installs and the `kabo-sh` 0.1 installer check this themselves.
-Whenever you clone, copy or import the Skills by hand, check before configuring `https://kabo.sh/mcp`:
+The `kabo-sh` 0.1 installer enforces this check automatically (for clones and locally inspectable plugin installs).
+Whenever you clone, copy, update or import the Skills by hand — or verify a marketplace install — check **both** fields
+before configuring `https://kabo.sh/mcp`:
 
-1. Read `version` in `.claude-plugin/plugin.json` of the checkout the Skills came from.
-2. If it starts with `2.`, continue.
-3. Otherwise (for example `1.0.70` while `stable` still holds 1.x) stop: do not copy those Skills and do
+1. Read `version` in `.claude-plugin/plugin.json` of the checkout the Skills came from: it must start with `2.`.
+2. Read `mcpServers.kabo.url` in `.mcp.json`: it must be `https://kabo.sh/mcp` (this rejects both 1.x bundles on
+   `/mcp-pub` and legacy pre-renumbering `2.0.0` bundles on `/mcp-directory`).
+3. If either check fails (for example `1.0.70` while `stable` still holds 1.x), stop: do not copy those Skills and do
    not configure `https://kabo.sh/mcp`. Either fetch an explicit 2.x tag instead
    (`git clone --branch v2.<x>.<y> --single-branch …`, a tag listed under Releases), or follow the
    `INSTALL.md` inside that 1.x checkout, which installs 1.x with its own connection (or run the
@@ -53,24 +55,33 @@ claude plugin marketplace add kabo-sh/kabo-mcp-plugin
 claude plugin install kabo@kabo-mcp-plugin
 ```
 
-Then ask the user to run `/reload-plugins` (or start a new session), run `/mcp`, choose the Kabo server and
-sign in. The plugin contains both the connection and the Skills. In the first new session, the plugin asks
+Then ask the user to run `/reload-plugins` (or start a new session), run `/mcp`, choose the Kabo server
+(`https://kabo.sh/mcp`) and sign in. If the `kabo-mcp-plugin` marketplace was already added earlier, refresh it
+first (`/plugin marketplace update kabo-mcp-plugin`) and confirm the installed bundle passes "Check the Skills are 2.x";
+when upgrading from Kabo 1.x (`/mcp-pub`), reconnect through `/mcp` so Claude Code authorizes `https://kabo.sh/mcp`.
+The plugin contains both the connection and the Skills. In the first new session, the plugin asks
 Claude to offer the Kabo setup once; the user can also type `/kabo:start-with-kabo` at any time.
 
 ## Codex and ChatGPT
 
 Kabo is in the plugin directory that ChatGPT and Codex share. Ask the user to open Plugins, find Kabo and
-add it. From a terminal:
+add it. In ChatGPT (where local files are not inspectable), verify independently after signing in that Kabo
+exposes V2 tools and workflows (`get_workspace_context`, `get_video_catalog`, and `kabo-make-video`) on
+`https://kabo.sh/mcp`. From a terminal in Codex:
 
 ```sh
 codex plugin marketplace add kabo-sh/kabo-mcp-plugin
 codex plugin add kabo@kabo-plugin-openai
 ```
 
+If `kabo-plugin-openai` is already listed in `codex plugin marketplace list`, upgrade it first
+(`codex plugin marketplace upgrade kabo-plugin-openai` for a GitHub source, or `git pull` in a local clone — or
+remove the old listing with `codex plugin marketplace remove kabo-plugin-openai` to switch to GitHub) and confirm
+the bundle passes "Check the Skills are 2.x" before running `codex plugin add kabo@kabo-plugin-openai`.
 The user signs in to Kabo when prompted, then opens a new task so the tools and Skills load. Starting
 with 1.0.46, Codex's Setup entry point runs `start-with-kabo`. After a terminal install, the user can
-also ask Codex to "Use Kabo to get me started." If Kabo was connected before, its old sign-in has no
-write access; sign in again with all permissions:
+also ask Codex to "Use Kabo to get me started." If Kabo was connected before (including on Kabo 1.x `/mcp-pub`
+or with read-only permissions), sign in again with all permissions for `https://kabo.sh/mcp`:
 
 ```sh
 codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write
@@ -78,21 +89,28 @@ codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,wor
 
 ## Grok Bot
 
-Do step 2 (clone and check) first; add the connection in step 1 only once the Skills are 2.x.
+Do step 2 (clone and check) first; add the connection in step 1 only once the Skills pass "Check the Skills are 2.x".
 
-1. Connection. If Kabo appears under Connect apps, add it there. Otherwise add `https://kabo.sh/mcp`
-   as a custom app from this chat and show the user the Connect card; they sign in to Kabo in the browser.
+1. Connection. First check whether a Kabo V2 tool (`get_workspace_context` or `get_video_catalog`) is available
+   and connected to `https://kabo.sh/mcp`; do not skip connector setup just because older Kabo tools from
+   `https://kabo.sh/mcp-pub` are present. If V2 tools are missing or Kabo still points to `/mcp-pub`, remove or
+   replace the old connector, add `https://kabo.sh/mcp` (via Connect apps if listed, or as a custom app from this
+   chat) and show the user the Connect card; they sign in to Kabo in the browser.
 2. Skills. On the Bot's computer:
 
    ```sh
    git clone --branch stable --single-branch https://github.com/kabo-sh/kabo-mcp-plugin.git ~/kabo-mcp-plugin
    ```
 
-   Run "Check the Skills are 2.x" on `~/kabo-mcp-plugin`. Then import each folder under
-   `~/kabo-mcp-plugin/skills/` as a private skill. If import is not available, keep the clone and read
+   Run "Check the Skills are 2.x" on `~/kabo-mcp-plugin` (if `stable` still holds 1.x, clone a `v2.*` release tag
+   instead). Then import each folder under `~/kabo-mcp-plugin/skills/` as a private skill. When upgrading from 1.x,
+   also retire any stale Kabo-owned `kabo-remake-viral-video` entry (delete or disable it if Grok supports removal,
+   or overwrite it with a short notice pointing to `kabo-make-video`, only when its instructions point to
+   `~/kabo-mcp-plugin/skills/remake-viral-video`). If import is not available, keep the clone and read
    the Skill's `SKILL.md` from that folder whenever the user asks for it. To update later:
-   `git -C ~/kabo-mcp-plugin pull --ff-only`, then check the version again.
-3. Confirm that `python3 --version` works on the Bot's computer.
+   `git -C ~/kabo-mcp-plugin pull --ff-only`, then run "Check the Skills are 2.x" again.
+3. Confirm that `python3 --version` works on the Bot's computer (needed for script-based research Skills;
+   `kabo-make-video` runs in Kabo's cloud without Python).
 
 A Bot added from a template does not bring the connection or the scripts with it. Repeat steps 1 and 2
 in the new Bot.
@@ -102,9 +120,12 @@ in the new Bot.
 Muse has no field for an MCP address. Clone and check the Skills as in step 3 first, then use its custom
 connector flow:
 
-1. Register Kabo as a custom connector that signs in with OAuth (authorization code with PKCE and dynamic
-   client registration) against `https://kabo.sh/mcp`, with the permissions listed above. Give the
-   user the Connect card and wait for them to sign in and approve.
+1. Connection. First check whether a Kabo V2 tool (`get_workspace_context` or `get_video_catalog`) is available
+   and connected to `https://kabo.sh/mcp`; do not skip connector setup just because older Kabo tools from
+   `https://kabo.sh/mcp-pub` are present. If V2 tools are missing or Kabo still points to `/mcp-pub`, remove or
+   replace the old connector, register Kabo as a custom connector that signs in with OAuth (authorization code
+   with PKCE and dynamic client registration) against `https://kabo.sh/mcp` with the permissions listed above,
+   give the user the Connect card, and wait for them to sign in and approve.
 2. After sign-in, call Kabo over MCP from the connector (JSON-RPC over Streamable HTTP: `tools/list` and
    `tools/call`). Save each complete tool result to a file when a Skill asks for one.
 3. Clone the repository on Muse's computer as in the Grok Bot section, check the Skills are 2.x, and read a Skill's `SKILL.md` from
@@ -203,8 +224,9 @@ finds, and `--host workbuddy-ai` installs into WorkBuddy AI only. WorkBuddy AI i
 Then ask the user, in the build they use, to:
 
 1. Quit WorkBuddy completely and open it again, so it loads the plugin. No other assistant needs a restart.
-2. Open WorkBuddy's connector management, click Trust on Kabo and sign in to Kabo in the browser. If Kabo
-   already shows as connected, skip this step.
+2. Open WorkBuddy's connector management, confirm Kabo points to `https://kabo.sh/mcp` (if an older
+   `https://kabo.sh/mcp-pub` connection is still listed, remove or replace it first), click Trust on Kabo and
+   sign in to Kabo in the browser. Skip sign-in only if Kabo is already connected to `https://kabo.sh/mcp`.
 3. Send "Please use the start-with-kabo skill to get me started" after the check under "After installing"
    has passed.
 

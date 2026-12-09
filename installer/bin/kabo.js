@@ -8,7 +8,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { removeRetiredSkills } = require("./retired-skills.js");
-const { skillFrontmatter, museSkillYaml } = require("./muse-skill.js");
+const { installSkillFolder } = require("./copy-skills.js");
+const { skillFrontmatter } = require("./muse-skill.js");
 const { checkBundle } = require("./bundle-check.js");
 
 const VERSION = require("../package.json").version;
@@ -88,11 +89,13 @@ const WORKBUDDY_BUILDS = {
 
 function workBuddyCli(host) {
   const build = WORKBUDDY_BUILDS[host];
-  const candidates = [
-    path.join("/Applications", build.app, ...MAC_CLI),
-    path.join(HOME, "Applications", build.app, ...MAC_CLI),
-  ];
-  if (process.env.LOCALAPPDATA && build.windowsDir) {
+  const candidates = process.env.KABO_DETECT_FOLDERS_ONLY === "1"
+    ? [path.join(HOME, "Applications", build.app, ...MAC_CLI)]
+    : [
+        path.join("/Applications", build.app, ...MAC_CLI),
+        path.join(HOME, "Applications", build.app, ...MAC_CLI),
+      ];
+  if (process.env.LOCALAPPDATA && build.windowsDir && process.env.KABO_DETECT_FOLDERS_ONLY !== "1") {
     candidates.push(
       path.join(process.env.LOCALAPPDATA, "Programs", build.windowsDir, "resources", "app.asar.unpacked", "cli", "bin", "codebuddy"),
     );
@@ -155,24 +158,128 @@ function detect() {
 
 // ---------- shared steps ----------
 
-// If a marketplace named kabo-mcp-plugin is already registered (for example a local folder a developer
-// added, or an earlier run), `marketplace add` fails with a source conflict. Reuse the existing one.
-function marketplaceKnown(bin, pre = [], env) {
+// If a marketplace is already registered (for example a local folder a developer added, or an earlier 1.x run),
+// `marketplace add` fails with a source conflict. Inspect the marketplace listing so we refresh existing remote
+// listings instead of silently reusing a stale 1.x copy.
+function probeMarketplaceList(bin, pre = [], env) {
   const probe = spawnSync(bin, [...pre, "plugin", "marketplace", "list"], {
     encoding: "utf8",
     shell: process.platform === "win32" && bin !== process.execPath,
     env: env ? { ...process.env, ...env } : process.env,
   });
-  if (probe.error || probe.status !== 0) return false;
-  return /(^|\s|")kabo-mcp-plugin(\s|"|$)/m.test(`${probe.stdout}`);
+  if (probe.error || probe.status !== 0) return null;
+  return `${probe.stdout || ""}`;
+}
+
+function marketplaceLine(output, name) {
+  if (!output) return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(^|\\s|")${escaped}(\\s|"|:|$)`);
+  for (const line of output.split(/\r?\n/)) {
+    if (re.test(line)) return line;
+  }
+  return null;
 }
 
 function addMarketplace(bin, pre = [], env) {
-  if (marketplaceKnown(bin, pre, env)) {
-    out("  Marketplace kabo-mcp-plugin is already registered; using it.");
+  const listing = probeMarketplaceList(bin, pre, env);
+  if (marketplaceLine(listing, "kabo-mcp-plugin")) {
+    out("  Marketplace kabo-mcp-plugin is already registered; refreshing it to Kabo 2.x.");
+    if (!run(bin, [...pre, "plugin", "marketplace", "update", "kabo-mcp-plugin"], env)) {
+      out("  Could not refresh marketplace kabo-mcp-plugin. If it points to a local clone, run git pull there; otherwise remove and re-add kabo-sh/kabo-mcp-plugin.");
+      return false;
+    }
     return true;
   }
   return run(bin, [...pre, "plugin", "marketplace", "add", REPO], env);
+}
+
+// Finds locally inspectable copies of an installed plugin bundle (installed_plugins.json installPath, plugin cache,
+// or marketplace checkout) and verifies both major version 2.x and the V2 MCP endpoint.
+function findInstalledBundleDirs(configDir, marketplaceName, pluginKey) {
+  const dirs = [];
+  const addIfDir = (p) => {
+    if (!p || dirs.includes(p)) return;
+    try {
+      if (fs.statSync(p).isDirectory()) dirs.push(p);
+    } catch {
+      /* ignore */
+    }
+  };
+  const registryPath = path.join(configDir, "plugins", "installed_plugins.json");
+  if (exists(registryPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+      const map = parsed && typeof parsed === "object" ? (parsed.plugins || parsed) : null;
+      const entry = map && map[pluginKey];
+      const items = Array.isArray(entry) ? entry : entry ? [entry] : [];
+      for (const item of items) {
+        if (item && typeof item.installPath === "string") addIfDir(item.installPath);
+      }
+    } catch {
+      /* ignore malformed registry */
+    }
+  }
+  addIfDir(path.join(configDir, "plugins", "marketplaces", marketplaceName));
+  const cacheBase = path.join(configDir, "plugins", "cache", marketplaceName, "kabo");
+  if (exists(cacheBase)) {
+    try {
+      const entries = fs.readdirSync(cacheBase)
+        .map((v) => path.join(cacheBase, v))
+        .filter((p) => {
+          try { return fs.statSync(p).isDirectory(); } catch { return false; }
+        })
+        .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+      if (entries.length) addIfDir(entries[0]);
+    } catch {
+      /* ignore */
+    }
+  }
+  return dirs;
+}
+
+function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName) {
+  if (dryRun) return true;
+  const dirs = findInstalledBundleDirs(configDir, marketplaceName, pluginKey);
+  if (!dirs.length) return true; // Host layout not locally inspectable; After installing check still verifies V2.
+  const bundleDir = dirs[0];
+  const verdict = checkBundle(bundleDir, MCP_URL);
+  if (verdict.ok) {
+    out(`  Verified installed Kabo ${verdict.version} bundle (${MCP_URL}) in ${bundleDir}.`);
+    return true;
+  }
+  if (verdict.reason === "endpoint") {
+    out(`  ${hostName} installed a Kabo bundle at ${bundleDir} that does not connect to ${MCP_URL} (${verdict.detail}).`);
+  } else {
+    out(`  ${hostName} installed Kabo version ${verdict.version || "unknown"} at ${bundleDir}, but this installer (kabo-sh ${VERSION}) requires Kabo 2.x for ${MCP_URL}.`);
+  }
+  out("  Refresh or remove the old Kabo marketplace/plugin and install again once Kabo 2.x is published to that source.");
+  return false;
+}
+
+// Inspects a WorkBuddy config directory for a legacy 1.x (/mcp-pub or /mcp-directory) Kabo connector entry.
+function detectLegacyV1Connection(configDir) {
+  for (const rel of ["settings.json", "mcp.json", "connectors.json"]) {
+    const file = path.join(configDir, rel);
+    if (!exists(file)) continue;
+    try {
+      const text = fs.readFileSync(file, "utf8");
+      if (/https:\/\/kabo\.sh\/mcp-(?:pub|directory)\b/.test(text)) return file;
+    } catch {
+      /* ignore */
+    }
+  }
+  return null;
+}
+
+function extractLocalPath(line) {
+  if (!line) return null;
+  const fileUrl = /file:\/\/([^\s"']+)/.exec(line);
+  if (fileUrl) return fileUrl[1];
+  const abs = /(?:^|\s)((?:~\/|\/)[^\s"']+)/.exec(line);
+  if (!abs) return null;
+  const raw = abs[1];
+  return raw.startsWith("~/") ? path.join(HOME, raw.slice(2)) : raw;
 }
 
 let cloned;
@@ -218,7 +325,9 @@ const connectionNote = `a remote MCP server at ${MCP_URL} (Streamable HTTP, OAut
 function installClaudeCode() {
   out("Claude Code");
   const ok =
-    addMarketplace("claude") && run("claude", ["plugin", "install", "kabo@kabo-mcp-plugin"]);
+    addMarketplace("claude") &&
+    run("claude", ["plugin", "install", "kabo@kabo-mcp-plugin"]) &&
+    verifyInstalledBundle(path.join(HOME, ".claude"), "kabo-mcp-plugin", "kabo@kabo-mcp-plugin", "Claude Code");
   if (!ok) return { host: "Claude Code", ok: false };
   return {
     host: "Claude Code",
@@ -227,17 +336,48 @@ function installClaudeCode() {
     pending: "the Kabo connection is not signed in yet",
     left: [
       "In Claude Code, run /reload-plugins (or start a new session).",
-      "Run /mcp, choose the Kabo server, and sign in to Kabo in your browser.",
+      `Run /mcp, choose the Kabo server (${MCP_URL}), and sign in to Kabo in your browser. If upgrading from Kabo 1.x (/mcp-pub), reconnect so Claude Code authorizes ${MCP_URL}.`,
       'Then say: "Get me started with Kabo."',
     ],
   };
 }
 
+function prepareCodexMarketplace() {
+  const listing = probeMarketplaceList("codex");
+  const existing = marketplaceLine(listing, "kabo-plugin-openai");
+  if (existing) {
+    const localDir = extractLocalPath(existing);
+    if (localDir) {
+      out(`  Marketplace kabo-plugin-openai is already registered from a local source (${localDir}).`);
+      out("  Pull the latest 2.x changes in that clone, or run  codex plugin marketplace remove kabo-plugin-openai  to switch to GitHub.");
+      if (!dryRun && exists(localDir)) {
+        const verdict = checkBundle(localDir, MCP_URL);
+        if (!verdict.ok) {
+          out(`  Local marketplace ${localDir} failed the Kabo 2.x check (${verdict.reason === "endpoint" ? verdict.detail : `version ${verdict.version || "unknown"}`}); expected Kabo 2.x on ${MCP_URL}.`);
+          return false;
+        }
+      }
+      return true;
+    }
+    out("  Marketplace kabo-plugin-openai is already registered; upgrading it to Kabo 2.x.");
+    if (!run("codex", ["plugin", "marketplace", "upgrade", "kabo-plugin-openai"])) {
+      out("  Could not upgrade marketplace kabo-plugin-openai. Remove it with  codex plugin marketplace remove kabo-plugin-openai  and run this installer again.");
+      return false;
+    }
+    return true;
+  }
+  if (marketplaceLine(listing, "kabo-mcp-plugin")) {
+    out("  Note: marketplace kabo-mcp-plugin is also registered in Codex; Codex uses kabo-plugin-openai for Kabo.");
+  }
+  return run("codex", ["plugin", "marketplace", "add", REPO]);
+}
+
 function installCodex() {
   out("Codex");
   const ok =
-    run("codex", ["plugin", "marketplace", "add", REPO]) &&
-    run("codex", ["plugin", "add", "kabo@kabo-plugin-openai"]);
+    prepareCodexMarketplace() &&
+    run("codex", ["plugin", "add", "kabo@kabo-plugin-openai"]) &&
+    verifyInstalledBundle(path.join(HOME, ".codex"), "kabo-plugin-openai", "kabo@kabo-plugin-openai", "Codex");
   if (!ok) return { host: "Codex", ok: false };
   return {
     host: "Codex",
@@ -245,7 +385,7 @@ function installCodex() {
     done: "Kabo plugin installed",
     pending: "the Kabo connection is not signed in yet",
     left: [
-      "Sign in to Kabo: run  codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write  and approve in your browser.",
+      `Sign in to Kabo (${MCP_URL}): run  codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write  and approve in your browser (required again if upgrading from Kabo 1.x /mcp-pub).`,
       "Open a new task so Codex loads the Kabo tools and Skills.",
       'Then say: "Get me started with Kabo."',
     ],
@@ -262,6 +402,7 @@ function installCodeBuddyFamily(host) {
   let bin = "codebuddy";
   let pre = [];
   let env;
+  let configDir = path.join(HOME, ".codebuddy");
   if (isWorkBuddy) {
     const cli = workBuddyCli(host);
     if (!cli) {
@@ -273,30 +414,42 @@ function installCodeBuddyFamily(host) {
     }
     bin = process.execPath; // the bundled CLI is a Node script
     pre = [cli];
-    env = { CODEBUDDY_CONFIG_DIR: path.join(HOME, build.configDir) };
+    configDir = path.join(HOME, build.configDir);
+    env = { CODEBUDDY_CONFIG_DIR: configDir };
   }
   const ok =
-    addMarketplace(bin, pre, env) && run(bin, [...pre, "plugin", "install", "kabo@kabo-mcp-plugin"], env);
+    addMarketplace(bin, pre, env) &&
+    run(bin, [...pre, "plugin", "install", "kabo@kabo-mcp-plugin"], env) &&
+    verifyInstalledBundle(configDir, "kabo-mcp-plugin", "kabo@kabo-mcp-plugin", name);
   if (!ok) return { host: name, ok: false };
+  const legacyFile = isWorkBuddy ? detectLegacyV1Connection(configDir) : null;
+  if (legacyFile) {
+    out(`  Detected an older Kabo 1.x connection (/mcp-pub) in ${legacyFile}. Remove or replace it with ${MCP_URL} and sign in again.`);
+  }
   return {
     host: name,
     ok: true,
     done: "Kabo plugin installed",
     pending: isWorkBuddy
-      ? `${name} has not reloaded it, and the Kabo connector is not trusted or signed in yet`
+      ? `${name} has not reloaded it, and the Kabo V2 connector (${MCP_URL}) is not trusted or signed in yet`
       : "the Kabo connection is not signed in yet",
     left: isWorkBuddy
       ? [
           `Quit ${name} completely and open it again so it loads the Kabo plugin. Restarting only ${name} is enough; no other assistant needs a restart.`,
-          "Open Connector management, find Kabo (custom connector), click Trust, then sign in to Kabo in your browser. If Kabo already shows as connected there, skip this step.",
+          `Open Connector management, find Kabo (custom connector), confirm its address is ${MCP_URL} (if an older https://kabo.sh/mcp-pub entry is still listed, remove or replace it first), click Trust, then sign in to Kabo in your browser. Skip sign-in only if Kabo is already connected to ${MCP_URL}.`,
           'Then send: "Please use the start-with-kabo skill to get me started."',
         ]
       : [
           "In CodeBuddy Code, run /reload-plugins (or start a new session).",
-          "Run /mcp, choose the Kabo server, and sign in to Kabo in your browser.",
+          `Run /mcp, choose the Kabo server (${MCP_URL}), and sign in to Kabo in your browser. If upgrading from Kabo 1.x (/mcp-pub), reconnect for ${MCP_URL}.`,
           'Then say: "Get me started with Kabo."',
         ],
   };
+}
+
+function reportSkippedActiveSkill(dir, reason) {
+  out(`  Left ${dir} in place for you to review: ${reason}.`);
+  out("  It was not overwritten so your files or edits stay intact. Move or remove it yourself if you want Kabo to install the new version there.");
 }
 
 function installMuse() {
@@ -305,33 +458,50 @@ function installMuse() {
   const target = path.join(HOME, "workspace", "custom-skills");
   const names = dryRun && !exists(path.join(CLONE_DIR, "skills")) ? ["<each skill>"] : skillNames();
   let copied = 0;
+  let skipped = 0;
   for (const name of names) {
     const source = path.join(CLONE_DIR, "skills", name);
-    const dest = path.join(target, `kabo-${name.replace(/^kabo-/, "")}`);
+    const folderName = `kabo-${name.replace(/^kabo-/, "")}`;
+    const dest = path.join(target, folderName);
     out(`$ cp -R ${source} ${dest}  (+ skill.yaml)`);
     if (dryRun) continue;
     try {
-      fs.rmSync(dest, { recursive: true, force: true });
-      fs.cpSync(source, dest, { recursive: true });
-      fs.writeFileSync(path.join(dest, "skill.yaml"), museSkillYaml(name, source));
-      copied += 1;
+      const res = installSkillFolder({
+        target,
+        source,
+        name,
+        folderName,
+        allowMuseDescriptor: true,
+        repoDir: CLONE_DIR,
+      });
+      if (res.status === "skipped") {
+        reportSkippedActiveSkill(res.dir, res.reason);
+        skipped += 1;
+      } else {
+        copied += 1;
+      }
     } catch (error) {
       out(`  Could not copy ${name}: ${error.message}`);
       return { host: "Muse", ok: false };
     }
   }
   if (!retireOldSkills(target, { folderName: (name) => `kabo-${name.replace(/^kabo-/, "")}`, allowMuseDescriptor: true })) return { host: "Muse", ok: false };
+  const doneCount = dryRun
+    ? "Skills would be copied"
+    : skipped
+      ? `${copied} Skills copied (${skipped} left for manual review)`
+      : `${copied} Skills copied`;
   return {
     host: "Muse",
     ok: true,
-    done: dryRun ? "Skills would be copied" : `${copied} Skills copied`,
-    pending: "skill_search has not found them yet, and the Kabo connector is not set up or signed in yet",
+    done: doneCount,
+    pending: "skill_search has not found them yet, and the Kabo V2 connector is not verified or signed in yet",
     left: [
       `${dryRun ? "Skills would be" : `${copied} Skills were`} copied to ${target} (named kabo-<skill>, each with a skill.yaml so skill_search finds it). Run this command again later to update them.`,
       `Check with skill_search that the kabo-* skills are found.`,
-      `Connection: check whether Kabo tools are already available to you. If not, follow your custom-connector-setup skill to register ${connectionNote}, then give the user the Connect card.`,
-      "The user signs in to Kabo in the browser. Never ask for a password, token or API key.",
-      "After sign-in, call the Kabo tool get_workspace_context with {} to confirm, then run the kabo-start-with-kabo skill.",
+      `Connection: first check whether a Kabo V2 tool (get_workspace_context or get_video_catalog) is available and connected to ${MCP_URL}. Do not skip connector setup just because older Kabo tools from https://kabo.sh/mcp-pub are available.`,
+      `If V2 tools are missing or Kabo still points to https://kabo.sh/mcp-pub, remove or replace the old connector, follow your custom-connector-setup skill to register ${connectionNote}, and give the user the Connect card so they sign in in the browser. Never ask for a password, token or API key.`,
+      "After sign-in, call the Kabo tool get_workspace_context with {} to confirm the V2 connection works, then run the kabo-start-with-kabo skill.",
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };
@@ -339,28 +509,39 @@ function installMuse() {
 
 // ---------- Doubao Work, Qwen Work, DeepSeek Harness (desktop apps) ----------
 
-// Copies every Kabo Skill folder in full (all files) into `target`. Only folders whose names are Kabo Skill
-// names are replaced; anything else in `target` stays as it is.
+// Safely copies every Kabo Skill folder in full (all files) into `target` via staged replacement. Only folders
+// verified as unmodified installer-owned Kabo Skills are replaced; customized or unrelated folders are left intact.
 function copySkillFolders(target) {
   const names = dryRun && !exists(path.join(CLONE_DIR, "skills")) ? ["<each skill>"] : skillNames();
   if (!names.length) {
     out("  No Skills were found in the cloned Kabo repository.");
-    return -1;
+    return null;
   }
   out(`$ copy ${names.length} Skill folders  ${path.join(CLONE_DIR, "skills")}/*  ->  ${target}/`);
-  if (dryRun) return names.length;
+  if (dryRun) return { copied: names.length, skipped: 0 };
+  let copied = 0;
+  let skipped = 0;
   try {
     fs.mkdirSync(target, { recursive: true });
     for (const name of names) {
-      const dest = path.join(target, name);
-      fs.rmSync(dest, { recursive: true, force: true });
-      fs.cpSync(path.join(CLONE_DIR, "skills", name), dest, { recursive: true });
+      const res = installSkillFolder({
+        target,
+        source: path.join(CLONE_DIR, "skills", name),
+        name,
+        repoDir: CLONE_DIR,
+      });
+      if (res.status === "skipped") {
+        reportSkippedActiveSkill(res.dir, res.reason);
+        skipped += 1;
+      } else {
+        copied += 1;
+      }
     }
   } catch (error) {
     out(`  Could not copy the Skills: ${error.message}`);
-    return -1;
+    return null;
   }
-  return retireOldSkills(target) ? names.length : -1;
+  return retireOldSkills(target) ? { copied, skipped } : null;
 }
 
 // After an upgrade from 1.x, removes the installer-owned copies of Skills that left the plugin (verified by
@@ -430,13 +611,20 @@ function findBin(name) {
   return undefined;
 }
 
+function formatCopiedSummary(result) {
+  if (dryRun) return "Skills would be copied";
+  return result.skipped
+    ? `${result.copied} Skills copied (${result.skipped} left for manual review)`
+    : `${result.copied} Skills copied`;
+}
+
 function installDoubao() {
   out("Doubao Work");
   if (!cloneSkills()) return { host: "Doubao Work", ok: false };
-  const count = copySkillFolders(AGENTS_SKILLS_DIR);
-  if (count < 0) return { host: "Doubao Work", ok: false };
+  const copied = copySkillFolders(AGENTS_SKILLS_DIR);
+  if (!copied) return { host: "Doubao Work", ok: false };
   const left = [
-    `${dryRun ? "Skills would be" : `${count} Skills were`} copied to ${AGENTS_SKILLS_DIR} (the folder Doubao Work reads). Run this command again later to update them.`,
+    `${dryRun ? "Skills would be" : `${copied.copied} Skills were`} copied to ${AGENTS_SKILLS_DIR} (the folder Doubao Work reads). Run this command again later to update them.`,
     "Doubao has no config file for connections, so add Kabo by hand in the app: open 插件 · 技能 · 工作台 → 管理 → 连接器 → 添加 → 自定义连接器.",
     `  Name: kabo   Type: HTTP   Address: ${MCP_URL}   Headers: leave empty. Save it.`,
     "Doubao then shows 连接器需要授权: click 去授权, and sign in to Kabo in the browser that opens. Never ask for a password, token or API key.",
@@ -447,7 +635,7 @@ function installDoubao() {
   return {
     host: "Doubao Work",
     ok: true,
-    done: dryRun ? "Skills would be copied" : `${count} Skills copied`,
+    done: formatCopiedSummary(copied),
     pending: "the Kabo connection is not added in the app or signed in yet",
     left,
   };
@@ -500,15 +688,15 @@ function installQwenWork() {
     }
     connection = "written";
   }
-  const count = copySkillFolders(path.join(QWEN.dataDir, "skills"));
-  if (count < 0) return { host: "Qwen Work", ok: false };
+  const copied = copySkillFolders(path.join(QWEN.dataDir, "skills"));
+  if (!copied) return { host: "Qwen Work", ok: false };
   return {
     host: "Qwen Work",
     ok: true,
-    done: `${dryRun ? "Skills would be copied" : `${count} Skills copied`} and the Kabo connection ${connection === "written" ? (dryRun ? "would be added" : "added") : "already present"}`,
+    done: `${formatCopiedSummary(copied)} and the Kabo connection ${connection === "written" ? (dryRun ? "would be added" : "added") : "already present"}`,
     pending: "Qwen Work has not reloaded it, and the connection is not signed in yet",
     left: [
-      `${dryRun ? "Skills would be" : `${count} Skills were`} copied to ${path.join(QWEN.dataDir, "skills")}; the Kabo connection ${connection === "written" ? (dryRun ? "would be added to" : "was added to") : "was already in"} ${file}. Run this command again later to update the Skills.`,
+      `${dryRun ? "Skills would be" : `${copied.copied} Skills were`} copied to ${path.join(QWEN.dataDir, "skills")}; the Kabo connection ${connection === "written" ? (dryRun ? "would be added to" : "was added to") : "was already in"} ${file}. Run this command again later to update the Skills.`,
       "Quit Qwen Work (千问工作) completely and open it again so it loads the connection.",
       "Kabo asks you to sign in in the browser. Do it there; never type a password, token or API key into the chat.",
       "Create a Qwen Work project with a working folder you choose, then start Kabo and create daily tasks inside that project. Unattended runs with this setup still need verification.",
@@ -571,10 +759,10 @@ function installDeepSeek() {
       }
     }
   }
-  const count = copySkillFolders(AGENTS_SKILLS_DIR);
-  if (count < 0) return { host: "DeepSeek Harness", ok: false };
+  const copied = copySkillFolders(AGENTS_SKILLS_DIR);
+  if (!copied) return { host: "DeepSeek Harness", ok: false };
   const left = [
-    `${dryRun ? "Skills would be" : `${count} Skills were`} copied to ${AGENTS_SKILLS_DIR} (the folder DeepSeek Harness reads); the Kabo connection ${connection === "unchanged" ? "was already in" : dryRun ? "would be written to" : "was written to"} ${file} (a local bridge, ${npx} -y mcp-remote). Run this command again later to update the Skills.`,
+    `${dryRun ? "Skills would be" : `${copied.copied} Skills were`} copied to ${AGENTS_SKILLS_DIR} (the folder DeepSeek Harness reads); the Kabo connection ${connection === "unchanged" ? "was already in" : dryRun ? "would be written to" : "was written to"} ${file} (a local bridge, ${npx} -y mcp-remote). Run this command again later to update the Skills.`,
     "Quit DeepSeek Harness completely and open it again so it loads the connection.",
     "A browser window opens for you to sign in to Kabo (it asks for write access too). Never type a password, token or API key into the chat. The first start may take a moment while mcp-remote downloads.",
     "Then send:  请用 start-with-kabo 技能带我开始",
@@ -583,7 +771,7 @@ function installDeepSeek() {
   return {
     host: "DeepSeek Harness",
     ok: true,
-    done: `${dryRun ? "Skills would be copied" : `${count} Skills copied`} and the Kabo connection ${connection === "unchanged" ? "already present" : dryRun ? "would be written" : "written"}`,
+    done: `${formatCopiedSummary(copied)} and the Kabo connection ${connection === "unchanged" ? "already present" : dryRun ? "would be written" : "written"}`,
     pending: "DeepSeek Harness has not reloaded it, and the connection is not signed in yet",
     left,
   };
@@ -609,16 +797,18 @@ function installGrokBot() {
     out(`instructions: This is a Kabo skill. Read ${path.join(dir, "SKILL.md")} in full and follow it exactly. Resolve its relative paths (scripts/, references/) inside ${dir}. Get data only from the Kabo connection tools.`);
   });
   out("");
+  out(`RETIRED SKILL CLEANUP: If a previously saved skill named kabo-remake-viral-video exists and its instructions point to ${path.join(CLONE_DIR, "skills", "remake-viral-video")}, delete or disable it if Grok provides a remove/delete skill tool; otherwise overwrite it with UpdateSkill as a retired notice pointing to kabo-make-video. Leave it alone if it does not point to that Kabo path.`);
+  out("");
   return {
     host: "Grok Bot",
     ok: true,
     done: "Skills downloaded",
-    pending: "the Bot has not saved them with UpdateSkill yet, and the Kabo connection is not checked or signed in yet",
+    pending: "the Bot has not saved them with UpdateSkill yet, and the Kabo V2 connection is not verified or signed in yet",
     left: [
-      `Save all ${names.length} skills listed above with UpdateSkill, then tell the user how many were saved.`,
-      `Connection: check whether Kabo tools are already available to you. If not, add ${connectionNote} as a custom app from this chat and show the user the Connect card.`,
-      "The user signs in to Kabo in the browser. Never ask for a password, token or API key.",
-      'After sign-in, call the Kabo tool get_workspace_context with {} to confirm, then run the kabo-start-with-kabo skill.',
+      `Save all ${names.length} skills listed above with UpdateSkill, retire any stale Kabo-owned kabo-remake-viral-video entry (only if it points to ${path.join(CLONE_DIR, "skills", "remake-viral-video")}), then tell the user how many were saved.`,
+      `Connection: first check whether a Kabo V2 tool (get_workspace_context or get_video_catalog) is available and connected to ${MCP_URL}. Do not skip connector setup just because older Kabo tools from https://kabo.sh/mcp-pub are available.`,
+      `If V2 tools are missing or Kabo still points to https://kabo.sh/mcp-pub, remove or replace the old connector, add ${connectionNote} as a custom app from this chat, and show the user the Connect card so they sign in in the browser. Never ask for a password, token or API key.`,
+      'After sign-in, call the Kabo tool get_workspace_context with {} to confirm the V2 connection works, then run the kabo-start-with-kabo skill.',
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };

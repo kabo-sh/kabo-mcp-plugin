@@ -5,10 +5,12 @@ An AI assistant installing Kabo for its user should follow [INSTALL.md](../INSTA
 
 ## Current release
 
-The current GitHub package release is [**1.0.54**](https://github.com/kabo-sh/kabo-mcp-plugin/releases/tag/v1.0.54),
-packaged as `kabo-1.0.54.zip`. Version 1.0.0 reset the public release numbering while retaining the latest
-implementation. Earlier version history and source Skill versions remain separate. OpenAI marketplace
-review and production acceptance remain separate from this GitHub release.
+This branch prepares **Plugin V2 (`2.0.0-alpha.1`)** for the V2 MCP endpoint (`https://kabo.sh/mcp`). Until
+2.0 is promoted to `stable`, the `stable` branch continues to serve the 1.x line on `/mcp-pub` (see
+[GitHub Releases](https://github.com/kabo-sh/kabo-mcp-plugin/releases) for published tags and ZIPs).
+Version 1.0.0 reset the public release numbering while retaining the latest implementation. Earlier version
+history and source Skill versions remain separate. OpenAI marketplace review and production acceptance
+remain separate from GitHub releases.
 
 <a id="skills-only-skills-cli"></a>
 
@@ -32,15 +34,25 @@ Choose Git, ZIP or the optional skills CLI according to your environment and pre
 <a id="check-2x"></a>
 
 **Check the Skills are 2.x before connecting `https://kabo.sh/mcp`.** Only Plugin 2.x Skills call the
-V2 tools; 1.x Skills call retired video tools that `/mcp` does not serve, and `stable` holds 1.x until the 2.0 release reaches it. For every manual method below, read
-`version` in `.claude-plugin/plugin.json` of the checkout, ZIP or ref you install from. Continue only
-when it starts with `2.`; otherwise install an explicit `v2.*` release tag instead, or stay on 1.x with
-that release's own instructions and connection (the previous installer, `npx kabo-sh@0.0 install --host doubao` or another host, does this for the hosts it
-supports). The `kabo-sh` 0.1 installer applies the same check and refuses 1.x Skills.
+V2 tools; 1.x Skills call retired video tools that `/mcp` does not serve, and `stable` holds 1.x until the
+2.0 release reaches it. For every manual method below, verify **both** fields in the checkout, ZIP or ref
+you install from:
 
-When moving a manual copy from 1.x to 2.x, delete the retired `remake-viral-video` folder from the
-Skills location after confirming its `SKILL.md` has `name: remake-viral-video`; `kabo-make-video`
-replaces it. Leave every other folder alone.
+1. `version` in `.claude-plugin/plugin.json` starts with `2.`; and
+2. `mcpServers.kabo.url` in `.mcp.json` is `https://kabo.sh/mcp` (rejecting both 1.x bundles on `/mcp-pub`
+   and legacy pre-renumbering `2.0.0` bundles on `/mcp-directory`).
+
+Continue only when both checks pass; otherwise install an explicit `v2.*` release tag instead, or stay on
+1.x with that release's own instructions and connection (the previous installer,
+`npx kabo-sh@0.0 install --host doubao` or another host, does this for the hosts it supports). The
+`kabo-sh` 0.1 installer applies the same two-part check and refuses 1.x or wrong-endpoint bundles.
+
+When moving a manual copy from 1.x to 2.x, inspect the retired `remake-viral-video` folder (Muse:
+`kabo-remake-viral-video`) before deleting it: remove only that folder, only when its `SKILL.md` has
+`name: remake-viral-video` and names the Kabo MCP server, and only after confirming it holds nothing but
+Kabo's own files (`SKILL.md`, `references/`, `scripts/`) and no symlinks. If it contains your own notes
+or custom files, leave it in place for manual review; `kabo-make-video` replaces it. Leave every other
+folder alone, and do not overwrite an active Skill folder that holds local edits without checking it first.
 
 ### Option 1: Clone the GitHub repository
 
@@ -176,7 +188,10 @@ Or add the marketplace first:
 ```
 
 The terminal equivalents are `claude plugin marketplace add kabo-sh/kabo-mcp-plugin` and
-`claude plugin install kabo@kabo-mcp-plugin`. If you do not have a GitHub SSH key, set
+`claude plugin install kabo@kabo-mcp-plugin`. If `kabo-mcp-plugin` was already added earlier, refresh it
+first (`/plugin marketplace update kabo-mcp-plugin` or `claude plugin marketplace update kabo-mcp-plugin`),
+confirm the installed bundle passes the [2.x check](#check-2x), and reconnect through `/mcp` if upgrading
+from Kabo 1.x (`/mcp-pub`). If you do not have a GitHub SSH key, set
 `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` to clone over HTTPS.
 For development, use `claude --plugin-dir <plugin-root>` to load the working directory directly.
 
@@ -196,10 +211,20 @@ codex plugin marketplace add kabo-sh/kabo-mcp-plugin
 codex plugin add kabo@kabo-plugin-openai
 ```
 
-If you already added `kabo-plugin-openai` from a local clone, run `git pull` there, then run
+If `kabo-plugin-openai` is already listed in `codex plugin marketplace list`, refresh it instead of running
+`marketplace add` again: run `codex plugin marketplace upgrade kabo-plugin-openai` for a GitHub source, or
+`git pull` in a local clone, confirm the bundle passes the [2.x check](#check-2x), then run
 `codex plugin add kabo@kabo-plugin-openai` again. Codex caches plugins by version. Only one marketplace
-can have this name; to switch to a GitHub source, remove the old listing with
+can have this name; to switch from a local source to GitHub, remove the old listing with
 `codex plugin marketplace remove kabo-plugin-openai`, then add the new source.
+
+### ChatGPT Plugins directory
+
+When installing Kabo from the ChatGPT Plugins directory, there is no local checkout to inspect. After
+adding Kabo and signing in, verify independently that you are on Plugin V2: confirm Kabo is connected to
+`https://kabo.sh/mcp` and exposes V2 tools and workflows (`get_workspace_context`, `get_video_catalog`, and
+`kabo-make-video`). Cloud-only workflows (`kabo-make-video` and MCP Prompts) work directly in ChatGPT without
+a local shell; script-based research Skills require a host with Python 3 and workspace file access.
 
 Starting with 1.0.46, Kabo declares `start-with-kabo` as its native Codex onboarding Skill. After
 installation, run Setup in the plugin interface to begin the guided setup. Codex opens it in a new
@@ -232,14 +257,15 @@ international build, WorkBuddy AI (a separate app with settings in `~/.workbuddy
 | Doubao Work | `~/.agents/skills` (every Skill folder in full, from a checkout that passed the [2.x check](#check-2x)) | Added by hand: Plugins, Skills and Workbench, then Manage, Connectors, Add, Custom connector; type HTTP, address `https://kabo.sh/mcp`, no headers. Doubao Work then asks to authorize in the browser. |
 | Qwen Work | `~/.qwenworkcn/skills` (2.x Skills only) | `~/.qwenworkcn/mcp.json` with `{"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp"}}}`, then restart and sign in in the browser. |
 | DeepSeek Harness | `~/.agents/skills` (2.x Skills only) | A local `mcp-remote` bridge entry in `~/.dsh/profiles/desktop/cordis.patch.yml` (never `cordis.yml`); see INSTALL.md for the entry. It requests `workspace:write`, and Kabo granted it on first sign-in. |
-| WorkBuddy | Its Skills folder, filled by the install command | Trust Kabo in connector management, then sign in. |
+| WorkBuddy | Its Skills folder, filled by the install command | Confirm Kabo points to `https://kabo.sh/mcp` (replace any older `/mcp-pub` entry), click Trust in connector management, then sign in. |
 
 Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me
 started"; Doubao Work runs a Skill only when it is named, and Qwen Work picks it from a natural request only some of the time. `~/.agents/skills` is also read by Codex, so a
-user with Kabo installed in Codex sees the Skills twice. Since 2026-11-16 Kabo's
-first sign-in challenge asks for read and write access, so a new connection in these hosts can link an account
-and save pillars. A connection authorized earlier can still be read-only; Start With Kabo checks
-`granted_scopes` and offers one reconnection ([write-access.md](../skills/start-with-kabo/references/write-access.md)).
+user with Kabo installed in Codex sees the Skills twice. A fresh V2 authorization to `https://kabo.sh/mcp`
+requests read and write access (`workspace:read` and `workspace:write`). A V1 connection on `/mcp-pub`
+cannot power 2.x Skills and needs a fresh V2 authorization to `https://kabo.sh/mcp`; a `/mcp` connection
+that is merely missing `workspace:write` stays read-only until you reconnect (Start With Kabo checks
+`granted_scopes` and offers one reconnection; see [write-access.md](../skills/start-with-kabo/references/write-access.md)).
 Not yet confirmed on each real host. These hosts create a new working folder for every conversation,
 so the Skills keep their library in `~/kabo-workspace` (see [workspace.md](workspace.md)); Qwen Work is the exception and needs a project with a working folder.
 
@@ -257,7 +283,8 @@ acceptance testing for the current release; record results against the exact can
 
 ### Requirements and connection
 
-The workflows need Python 3 and workspace file access. Local video analysis also needs ffmpeg and
+The script-based research workflows need Python 3 and workspace file access; cloud-only Skills such as
+`kabo-make-video` run on Kabo's servers and need no local Python or file access. Local video analysis also needs ffmpeg and
 ffprobe. Full evidence normally arrives through download links valid for 10 minutes on
 `storage.googleapis.com`. The scripts download it and check its size and SHA-256. If downloads are
 unavailable, the host must be able to export complete tool results for the `stage` fallback.
@@ -277,8 +304,8 @@ issued for another audience.
 Disconnect and reconnect Kabo through the host so it uses
 `https://kabo.sh/.well-known/oauth-protected-resource/mcp`. Do not paste a token manually or alter
 requests to bypass authentication. Tokens issued for `/mcp-pub` or the removed `/mcp-directory` endpoint
-do not work here. Once the corresponding server change is deployed, the 401 response's `authorization_hint`
-and `WWW-Authenticate` error description provide the same guidance.
+do not work here. The 401 response's `authorization_hint` and `WWW-Authenticate` error description provide
+the same guidance.
 
 Each research run uses a separate local directory and saves complete MCP results. Do not reconstruct
 truncated evidence or read the host's credentials or session logs. Follow the steps in each Skill.
@@ -298,9 +325,10 @@ Skills do not read the host's session or `tool-results` directories.
 ## Updating, uninstalling and rollback
 
 Moving from a development version to 1.0.0 resets the version numbering while keeping the latest
-implementation; see [CHANGELOG](../CHANGELOG.md). SemVer ranks `1.0.0` below the former `3.x`
-versions, so do not rely on automatic upgrade detection. Refresh the marketplace, update the
-installation, and confirm that the host loads `1.0.0` or later. If it retains the old version, uninstall the
+implementation; see [CHANGELOG](../CHANGELOG.md). SemVer ranks both `1.0.0` and `2.0.0` below the former
+pre-1.0.0 `3.x` versions, so do not rely on automatic upgrade detection from a legacy `3.x` install.
+Refresh the marketplace, update the installation, and confirm that the host loads `2.x` on
+`https://kabo.sh/mcp` (or `1.0.0`+ if staying on 1.x). If it retains the old version, uninstall the
 plugin through the host and reinstall it. Keep research files and credentials intact. Host behavior
 when moving to a lower version number still needs testing.
 
@@ -322,6 +350,7 @@ updating the existing `kabo` entry. Old research directories are not migrated or
 Do not roll back to any package from the **pre-1.0.0 numbering scheme** (its 3.x, 2.x and earlier
 ZIPs, such as the old `2.0.0` built before the reset to 1.0.0). That legacy `2.0.0` is unrelated to
 Plugin V2 `2.0.0` on `https://kabo.sh/mcp`; the legacy packages use the removed `/mcp-directory`
-connection, which no longer works. A legacy ZIP is recognizable by `/mcp-directory` in its `mcp.json`. Fix current problems in a new release instead
+connection, which no longer works. Always verify both `.claude-plugin/plugin.json` (`2.x`) and `.mcp.json`
+(`https://kabo.sh/mcp`); a legacy ZIP is recognizable by `/mcp-directory` in its `.mcp.json` or `mcp.json`. Fix current problems in a new release instead
 of replacing signed content with an old package. Uninstall through the host to remove the plugin and
 connection. Delete local research files only when the user asks.

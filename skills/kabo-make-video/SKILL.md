@@ -69,7 +69,9 @@ Exactly one of three starting points, each a field of `save_video_project`:
    file as `kabo-file:<id>`. The new video borrows the reference's structure; it never copies its
    footage, voice or on-screen people.
 3. **No sample**: leave both `sample_id` and `reference_media` out. A `topic` or a `script` alone drives
-   the video. This is the default when the creator has only an idea.
+   the video. This is the default when the creator has only an idea. To switch a saved `reference_media`
+   project to no-sample, create a new project with `save_video_project` without `project_id`, because
+   omitting `reference_media` on an update preserves the existing reference media.
 
 A creator who already has a Kabo analysis or a saved script: read what they want carried over (from the
 analysis report or the script text) and pass it as `topic` or `script`; the project does not link to
@@ -100,13 +102,17 @@ Never ask the creator to paste a file's contents, and never upload a file they d
    - It returns `project_id`, `version`, `sample_mode` and `free_revisions_remaining`.
    - To change anything later, call it again with `project_id` and `expected_version` (the version you
      last saw). Each change is a new immutable version; old ones stay. A version conflict means the
-     project was updated elsewhere or in another turn: read it again (`get_video_job` with
-     `project_id`) and ask before retrying.
+     project was updated elsewhere or in another turn: recover the latest version from the error's
+     current_version (when exposed) or by calling `list_video_projects` and reading `version` from the
+     matching entry in `items` (do not rely on `get_video_job`, which reads the latest checkpoint and can
+     return no job or no project version), then confirm with the creator before retrying.
 2. Call `quote_video_plan` with `project_id`, `project_revision` (the saved version) and
    `target_stage`: `plan` or `pictures` for the storyboard, `render` for the final video.
 3. Show the creator, in plain words, before anything is charged:
    - the credits due now (`credits`) and the whole-video total (`total_credits`: storyboard plus
-     render), and their balance (`available_credits`; or read `credits` from `get_workspace_context`);
+     render), and their balance from `available_credits` in the quote (`get_workspace_context` also
+     returns `credits` if needed, but requires workspace:read whereas `quote_video_plan` returns
+     `available_credits` directly);
    - how many free frame revisions they have (`free_revisions_remaining`);
    - the length, resolution and engine the quote covers;
    - that every stage runs in the cloud, so they can close the chat and come back. The quote has no
@@ -123,7 +129,7 @@ the three cases apart:
 1. **Ambiguous transport error or timeout** (no clear answer from Kabo): retry that same confirmed step
    with the same `idempotency_key` and the same `quote_token`; never mint a new key for a retry, or Kabo
    may hold credits twice or render twice.
-2. **The error reason is quote_stale, quote_expired or quote_price_changed**: quote again first, then compare the
+2. **The error reason is quote_stale, quote_expired, quote_price_changed or quote_mismatch**: quote again first, then compare the
    new payable credits with the amount the creator approved. If they are the same or lower, retry with the
    new `quote_token` and the same `idempotency_key`. If they changed upward (for example, the free
    revisions ran out), show the creator the new quote and wait for a fresh explicit yes before retrying;
@@ -141,8 +147,11 @@ After the creator confirms the storyboard quote, call `prepare_video_storyboard`
 
 - `stop_at: "pictures"` (the usual choice): plan and keyframe pictures, ready to review.
 - `stop_at: "plan"`: only the script and shot list, for a creator who wants to check the words before
-  any pictures. Continue later with `stop_at: "pictures"` and `from_checkpoint_id` set to the ready
-  plan checkpoint.
+  any pictures. To continue later from a ready `plan` checkpoint into `pictures`, first call
+  `quote_video_plan` with `project_id`, `project_revision` and `target_stage: "pictures"` and wait for
+  an explicit yes, then call `prepare_video_storyboard` with `project_id`, `project_revision`, the new
+  `quote_token`, a new `idempotency_key`, `stop_at: "pictures"` and `from_checkpoint_id` set to the
+  ready `plan` checkpoint.
 
 It returns `job_id` and `checkpoint_id`. Check progress with `get_video_job`
 (`job_id` or `checkpoint_id`); it is read-only and safe to call again. Do not call it in a tight loop:
@@ -155,9 +164,9 @@ When `state` is `ready`, present the storyboard:
 - Ask for one of: approve, change a frame, or change the plan (topic, script, style, length).
 
 When `state` is `failed`, say why from `error` in plain words (never invent a cause) and offer to try
-again with a new quote. If the code is `storyboard_unavailable`, prepare the storyboard again (this handles a parent
+again with a new quote. If `get_video_job` returns `error_code` `storyboard_unavailable`, prepare the storyboard again (this handles a parent
 checkpoint that expired); if it repeats on a reference route (`sample_mode: "reference"`), offer to switch to a
-narrated script or a no-sample setup instead. Say nothing about charges or refunds beyond what `credits_held` shows.
+narrated script or a no-sample setup instead (creating a new project without `project_id`). Say nothing about charges or refunds beyond what `credits_held` shows.
 
 ## 5. Revisions before or after the render
 
@@ -201,7 +210,7 @@ a change by saving a new version and preparing a new storyboard.
 
 ## 6. Render the final video
 
-Only after the creator approves a ready `pictures` checkpoint:
+Only after the creator approves a ready `pictures` or `revise_frame` checkpoint:
 
 1. Quote with `project_id`, `project_revision` and `target_stage: "render"`, and wait for a yes to the
    render credits.
@@ -236,6 +245,8 @@ Projects persist, so a creator can come back in a later chat:
 - Prices are what `quote_video_plan` returns, never an estimate of your own. Name the credit amount and
   what it buys in one line.
 - Never promise a result the tools did not return. If a tool returns an error, read its message and
-  say plainly what happened and what can be done; for an authorization error, ask the creator to
-  reconnect Kabo and allow video access.
+  say plainly what happened and what can be done; for a 403 or authorization error, follow the actual
+  scope requested in the error (video tools need video access, while `get_workspace_context` needs
+  workspace:read and `quote_video_plan` itself returns `available_credits`) and ask the creator to
+  reconnect Kabo with that permission.
 - Kabo never publishes. The creator downloads the video and posts it themselves.

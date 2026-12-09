@@ -2,7 +2,7 @@
 name: create-script-and-packaging
 description: "Write a specific next Reel or video proposal from a stated topic, reference post or creator evidence: titles, opening frames, on-screen text, beat plans, scripts, captions and cover copy. Continue or complete an earlier script or story, plan a sequel to a previous post, or adapt a video into written clips or carousel copy. Not for a reference video to be remade with changes as a video, selectable topic lists (including candidate titles and hooks), competitor discovery or account comparisons."
 license: MIT
-compatibility: "Requires Python 3 and read and write access to a local workspace. Optional saved-script access requires the Kabo MCP at https://kabo.sh/mcp. Source-video facts and channel samples come from the creator or existing evidence. Optional image operations need host image download, resize and preview. Kabo permissions, saved scripts only: workspace:read to read, workspace:write to save or replace on request."
+compatibility: "Requires Python 3 and local workspace read/write. Native runs record usage via start_skill_run on the Kabo MCP at https://kabo.sh/mcp (falls back to local-only when unavailable). Saved scripts also use that server. Kabo permission: data (start_skill_run, regular-credit run). Optional Kabo permissions (saved scripts only): workspace:read to read, workspace:write to save or replace on request."
 metadata:
   platform_agnostic: "true"
 allowed-tools: list_scripts get_script save_script update_script start_skill_run
@@ -141,7 +141,7 @@ supplied link or source post, an earlier answer); without one, write for a commo
 vertical format unless the request clearly asks for long-form. In one sentence around the
 deliverable, say which platform's format it follows and that the creator can name another.
 
-**Declare the run.** Right after the run directory is reserved, call the Kabo tool `start_skill_run` once with `skill_id` `create-script-and-packaging` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. If it fails with `credits_exhausted`, tell the user their credits are used up, give them the link in the error, and stop. If the tool is not available, continue without it.
+**Declare the run.** Right after the run directory is reserved for a native package, call the Kabo tool `start_skill_run` once (requires Kabo permission `data`; records one regular-credit run per `run_id`, so never call it again for the same run) with `skill_id` `create-script-and-packaging` and `run_id` set to the last path segment of the run directory. If it fails with `credits_exhausted`, tell the user their credits are used up, give them the link in the error, and stop. Local-only fallback: if `start_skill_run` is unavailable (for example, in a local-only or disconnected workspace without Kabo MCP), continue drafting locally without it; do not bypass a `credits_exhausted` refusal.
 
 ## Request routing
 

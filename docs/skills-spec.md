@@ -14,7 +14,8 @@ Validation: `npm run skills:lint`. Rule IDs correspond directly to `scripts/skil
 
 A skill should run with any model or host (harness) that supports skills and MCP, such as Codex,
 Claude Code or Cursor. Skills must not be tied directly to a particular host or model. ChatGPT
-has no shell, so skills that depend on scripts cannot run there; it is not currently a target host.
+has no local shell, so script-based research skills cannot run there; cloud-only skills (such as
+`kabo-make-video`) and MCP Prompts run on ChatGPT directly over `https://kabo.sh/mcp`.
 
 All skill content (`SKILL.md`, `references/` and script output) must be in English. This document
 is intended for contributors and is also maintained in English.
@@ -87,8 +88,8 @@ This repository implements them in Node, so CI does not need Python for this val
   - Note: `allowed-tools` is experimental in the open specification. Some hosts treat it as a list
     of preauthorized tools. In Kabo, it is a dependency list. Each host's actual behavior must be
     tested individually.
-  - Tool names from the old `/mcp` endpoint are outside this specification's scope; the old endpoint
-    remains available in production.
+  - Legacy 1.x `/mcp-pub` tool names (and the retired pre-1.0.0 `/mcp-directory` endpoint) are outside
+    this specification's scope; Plugin 2.x skills target the V2 `/mcp` endpoint (`https://kabo.sh/mcp`).
 - **KS2.3** (warning): List each dependency beyond the default assumptions in `compatibility`.
   - For example, running `scripts/` requires Python 3 and file read/write access; analyzing local
     video requires ffmpeg.

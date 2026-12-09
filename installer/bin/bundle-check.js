@@ -10,16 +10,24 @@ const MCP_CONFIG_FILES = [
   { file: "mcp.json", required: false },
 ];
 
-// Decides whether the cloned bundle in `dir` is a Kabo 2.x bundle that calls `mcpUrl`. Returns { ok: true, version }
-// or { ok: false, version, reason }. Both the plugin major version (exactly 2) and every MCP config URL must match:
-// a 2.x bundle still pointing at https://kabo.sh/mcp-pub would leave its Skills calling tools the connection lacks.
-function checkBundle(dir, mcpUrl) {
-  let version = "";
-  try {
-    version = String(JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf8")).version ?? "");
-  } catch {
-    // Reported below as an unknown version.
+function readPluginVersion(dir) {
+  for (const rel of ["plugin.json", path.join(".claude-plugin", "plugin.json")]) {
+    const full = path.join(dir, rel);
+    if (!fs.existsSync(full)) continue;
+    try {
+      return String(JSON.parse(fs.readFileSync(full, "utf8")).version ?? "");
+    } catch {
+      return "";
+    }
   }
+  return "";
+}
+
+// Decides whether the cloned or installed bundle in `dir` is a Kabo 2.x bundle that calls `mcpUrl`. Returns
+// { ok: true, version } or { ok: false, version, reason }. Both the plugin major version (exactly 2) and every
+// MCP config URL must match: a 2.x bundle still pointing at https://kabo.sh/mcp-pub or /mcp-directory is refused.
+function checkBundle(dir, mcpUrl) {
+  const version = readPluginVersion(dir);
   const major = /^(\d+)\./.exec(version);
   if (!major || Number(major[1]) !== 2) {
     return { ok: false, version, reason: "version" };

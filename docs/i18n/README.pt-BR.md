@@ -54,7 +54,7 @@ Dois pontos fazem a diferença:
 
 Contas novas do Kabo recebem 100 créditos por dia durante os primeiros 7 dias. Os detalhes estão na [página de preços](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free).
 
-**Instale com uma única mensagem.** Cole esta mensagem no seu assistente (ela deve ser enviada em inglês, exatamente assim, porque o assistente precisa recebê-la sem alterações):
+**Instale com uma única mensagem.** Cole esta mensagem no seu assistente (ela deve ser enviada em inglês, exatamente assim, porque o assistente precisa recebê-la sem alterações; enquanto `stable` ainda estiver na 1.x, troque `stable` por uma tag `v2.*` para instalar a 2.0 e confirme que `.claude-plugin/plugin.json` é `2.x` e `.mcp.json` aponta para `https://kabo.sh/mcp`):
 
 ```text
 Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable/INSTALL.md, then get me started.
@@ -189,7 +189,7 @@ Quanto devo cobrar por esta proposta de patrocínio? <cole a proposta>
 
 ## Instalar
 
-O jeito mais rápido é o mesmo em qualquer assistente. Cole esta mensagem (em inglês, exatamente assim, porque o assistente precisa recebê-la sem alterações) e siga o pedido de login:
+O jeito mais rápido é o mesmo em qualquer assistente. Cole esta mensagem (em inglês, exatamente assim, porque o assistente precisa recebê-la sem alterações; troque `stable` por uma tag `v2.*` enquanto `stable` ainda servir 1.x; veja a [verificação 2.x](../installation.md#check-2x)) e siga o pedido de login:
 
 ```text
 Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable/INSTALL.md, then get me started.
@@ -214,11 +214,12 @@ usando a mensagem acima.
 | **ChatGPT e Codex** (Codex 0.163 ou mais recente) | ✅ Compatível | Abra Plugins, encontre o Kabo e adicione. Pelo terminal: `codex plugin marketplace add kabo-sh/kabo-mcp-plugin`, depois `codex plugin add kabo@kabo-plugin-openai`. |
 | **Grok Bot** | ✅ Compatível | Cole a mensagem acima no Bot. Ele adiciona o Kabo como app e carrega as Skills no computador do Bot. |
 | **Muse** | ✅ Compatível | Cole a mensagem acima. O Muse adiciona o Kabo como conector personalizado e carrega as Skills no computador dele. |
-| **Doubao Work, Qwen Work, DeepSeek Harness e WorkBuddy** | ✅ Compatível | Execute `npx -y kabo-sh install` ou siga o [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) manualmente. Comece com uma mensagem que cite a Skill, por exemplo "Use a skill start-with-kabo para me ajudar a começar". Uma conexão nova pede acesso de leitura e escrita. Uma autorizada antes de 2026-11-16 pode continuar só com leitura; o Start With Kabo então oferece reconectar antes de vincular uma conta ou salvar pilares. |
+| **Doubao Work, Qwen Work, DeepSeek Harness e WorkBuddy** | ✅ Compatível | Execute `npx -y kabo-sh install` ou siga o [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) manualmente. Comece com uma mensagem que cite a Skill, por exemplo "Use a skill start-with-kabo para me ajudar a começar". Uma nova conexão V2 para `https://kabo.sh/mcp` pede acesso de leitura e escrita; uma conexão V1 em `/mcp-pub` precisa ser substituída por uma nova autorização para `https://kabo.sh/mcp`, e uma conexão `/mcp` sem `workspace:write` recebe uma oferta do Start With Kabo para reconectar antes de vincular uma conta ou salvar pilares. |
 | **Cursor e outros clientes MCP** | Ainda não testado | Adicione `https://kabo.sh/mcp` como servidor MCP remoto com OAuth e depois adicione as Skills. |
 
-Você precisa de uma conta do Kabo; entrar com o Google já cria uma. Os fluxos de trabalho precisam de Python 3 e de um
-workspace em que o assistente possa ler e escrever.
+Você precisa de uma conta do Kabo; entrar com o Google já cria uma. As Skills de pesquisa baseadas em scripts
+precisam de Python 3 e de um workspace em que o assistente possa ler e escrever; a criação de vídeos na nuvem
+(`kabo-make-video`) não precisa de Python nem de acesso local a arquivos.
 
 Guias passo a passo: [kabo.sh/install](https://kabo.sh/install?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_install) ·
 [Configuração do MCP](https://kabo.sh/docs/mcp?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_install_mcp) ·
@@ -229,10 +230,12 @@ Guias passo a passo: [kabo.sh/install](https://kabo.sh/install?utm_source=github
 ### Já conectou o Kabo? Adicione só as Skills
 
 A conexão fornece as ferramentas de dados. As Skills acrescentam os fluxos de trabalho. Se você mesmo conectou
-`https://kabo.sh/mcp`, adicione as Skills com um comando e mantenha a sua conexão:
+`https://kabo.sh/mcp`, adicione as Skills 2.x com um comando (use uma tag `v2.*` em `<2.x ref>`, ou `stable`
+apenas depois de confirmar que `.claude-plugin/plugin.json` começa com `2.` e `.mcp.json` aponta para
+`https://kabo.sh/mcp`) e mantenha a sua conexão:
 
 ```sh
-npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
+npx skills add 'kabo-sh/kabo-mcp-plugin#<2.x ref>' --skill '*'
 ```
 
 Conectou o Kabo pela 1.x? Essa conexão aponta para `https://kabo.sh/mcp-pub`, que as Skills da 2.0 não usam.
