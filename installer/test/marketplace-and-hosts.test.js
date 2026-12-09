@@ -689,3 +689,321 @@ process.exit(0);
   const calls = fs.readFileSync(logFile, "utf8").trim().split("\n");
   assert.ok(!calls.some((c) => c.includes("plugin enable")), `must not force-enable disabled plugin:\n${calls.join("\n")}`);
 });
+
+test("P1-3: missing project-scope install must NOT pass via user-scope bundle or mismatched projectPath", (t) => {
+  const work = tmpDir(t);
+  const home = path.join(work, "home");
+  const binDir = path.join(work, "bin");
+  fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+
+  const userBundle = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "2.0.0-alpha.1");
+  writeBundle(userBundle, "2.0.0-alpha.1", "https://kabo.sh/mcp");
+  const otherProjBundle = path.join(work, "other-proj-bundle");
+  writeBundle(otherProjBundle, "2.0.0-alpha.1", "https://kabo.sh/mcp");
+  const activeProjBundle = path.join(work, "active-proj-bundle");
+  writeBundle(activeProjBundle, "2.0.0-alpha.1", "https://kabo.sh/mcp");
+
+  const projectA = path.join(work, "project-a");
+  const projectB = path.join(work, "project-b");
+  fs.mkdirSync(projectA, { recursive: true });
+  fs.mkdirSync(projectB, { recursive: true });
+
+  const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
+
+  // Case 1: CLI selects project scope (without installPath), only a user-scope bundle exists in registry & cache -> MUST FAIL!
+  fs.writeFileSync(
+    path.join(home, ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        "kabo@kabo-mcp-plugin": [
+          { scope: "user", version: "2.0.0-alpha.1", installPath: userBundle },
+        ],
+      },
+    }),
+  );
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", version: "2.0.0-alpha.1", scope: "project", enabled: true }]));
+}
+process.exit(0);
+`,
+  );
+  const projectMissing = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(projectMissing.status, 1, projectMissing.stdout);
+  assert.doesNotMatch(projectMissing.stdout, /Verified installed Kabo/);
+
+  // Case 2: CLI selects project scope with projectPath=projectA, registry only has projectB -> MUST FAIL!
+  fs.writeFileSync(
+    path.join(home, ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        "kabo@kabo-mcp-plugin": [
+          { scope: "user", version: "2.0.0-alpha.1", installPath: userBundle },
+          { scope: "project", projectPath: projectB, version: "2.0.0-alpha.1", installPath: otherProjBundle },
+        ],
+      },
+    }),
+  );
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", version: "2.0.0-alpha.1", scope: "project", projectPath: ${JSON.stringify(projectA)}, enabled: true }]));
+}
+process.exit(0);
+`,
+  );
+  const wrongProject = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(wrongProject.status, 1, wrongProject.stdout);
+  assert.doesNotMatch(wrongProject.stdout, /Verified installed Kabo/);
+
+  // Case 3: Registry includes matching scope=project AND projectPath=projectA -> PASSES and verifies exact activeProjBundle!
+  fs.writeFileSync(
+    path.join(home, ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        "kabo@kabo-mcp-plugin": [
+          { scope: "user", version: "2.0.0-alpha.1", installPath: userBundle },
+          { scope: "project", projectPath: projectB, version: "2.0.0-alpha.1", installPath: otherProjBundle },
+          { scope: "project", projectPath: projectA, version: "2.0.0-alpha.1", installPath: activeProjBundle },
+        ],
+      },
+    }),
+  );
+  const matchedProject = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(matchedProject.status, 0, matchedProject.stdout);
+  assert.match(matchedProject.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
+  assert.ok(matchedProject.stdout.includes(activeProjBundle), matchedProject.stdout);
+});
+
+test("P1-3: version-named cache dir containing a mismatched 2.x manifest version MUST fail verification", (t) => {
+  const work = tmpDir(t);
+  const home = path.join(work, "home");
+  const binDir = path.join(work, "bin");
+  fs.mkdirSync(home, { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+
+  // Case 1 (Claude Code): host reports 2.0.0-alpha.1 (no installPath, no registry), cache dir named 2.0.0-alpha.1
+  // actually holds manifest version 2.0.0-alpha.2 -> MUST FAIL!
+  const claudeCacheDir = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "2.0.0-alpha.1");
+  writeBundle(claudeCacheDir, "2.0.0-alpha.2", "https://kabo.sh/mcp");
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", version: "2.0.0-alpha.1", scope: "user", enabled: true }]));
+}
+process.exit(0);
+`,
+  );
+  const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
+  const claudeMismatch = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(claudeMismatch.status, 1, claudeMismatch.stdout);
+  assert.match(claudeMismatch.stdout, /reported Kabo version 2\.0\.0-alpha\.1.*contains version 2\.0\.0-alpha\.2 instead/);
+  assert.doesNotMatch(claudeMismatch.stdout, /Verified installed Kabo/);
+
+  // Case 2 (Codex): host reports 2.0.0-alpha.1 (no Installed plugin root), cache dir named 2.0.0-alpha.1
+  // holds manifest version 2.0.0-alpha.9 -> MUST FAIL!
+  const codexHome = path.join(home, ".codex");
+  const codexMarketplace = path.join(codexHome, ".tmp", "marketplaces", "kabo-plugin-openai");
+  const codexCacheDir = path.join(codexHome, "plugins", "cache", "kabo-plugin-openai", "kabo", "2.0.0-alpha.1");
+  writeBundle(codexMarketplace, "2.0.0-alpha.1", "https://kabo.sh/mcp");
+  writeBundle(codexCacheDir, "2.0.0-alpha.9", "https://kabo.sh/mcp");
+  makeFakeBin(
+    binDir,
+    "codex",
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify({
+    marketplaces: [{
+      name: "kabo-plugin-openai",
+      root: ${JSON.stringify(codexMarketplace)},
+      marketplaceSource: { sourceType: "git", source: "https://github.com/kabo-sh/kabo-mcp-plugin.git" }
+    }]
+  }));
+} else if (args[0] === "plugin" && args[1] === "list" && args.includes("--json")) {
+  console.log(JSON.stringify({
+    installed: [{
+      pluginId: "kabo@kabo-plugin-openai",
+      name: "kabo",
+      marketplaceName: "kabo-plugin-openai",
+      version: "2.0.0-alpha.1",
+      installed: true,
+      enabled: true
+    }]
+  }));
+}
+process.exit(0);
+`,
+  );
+  const codexMismatch = runCli(["install", "--host", "codex"], { ...env, CODEX_HOME: codexHome });
+  assert.equal(codexMismatch.status, 1, codexMismatch.stdout);
+  assert.match(codexMismatch.stdout, /reported Kabo version 2\.0\.0-alpha\.1.*contains version 2\.0\.0-alpha\.9 instead/);
+  assert.doesNotMatch(codexMismatch.stdout, /Verified installed Kabo/);
+});
+
+test("P2-2: omitted enabled field in CLI JSON/text honors disabled status in settings.json and matching registry entry", (t) => {
+  const work = tmpDir(t);
+  const home = path.join(work, "home");
+  const binDir = path.join(work, "bin");
+  fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+
+  const installedV2 = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "2.0.0-alpha.1");
+  writeBundle(installedV2, "2.0.0-alpha.1", "https://kabo.sh/mcp");
+  const logFile = path.join(work, "claude-omitted-enabled.log");
+
+  // Case 1: CLI JSON omits `enabled`, while settings.json has `enabledPlugins["kabo@kabo-mcp-plugin"]: false`.
+  fs.writeFileSync(
+    path.join(home, ".claude", "settings.json"),
+    JSON.stringify({ enabledPlugins: { "kabo@kabo-mcp-plugin": false } }),
+  );
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const fs = require("fs");
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", version: "2.0.0-alpha.1", scope: "user", installPath: ${JSON.stringify(installedV2)} }]));
+}
+process.exit(0);
+`,
+  );
+  const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
+  const fromSettings = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(fromSettings.status, 0, fromSettings.stdout);
+  assert.match(fromSettings.stdout, /currently disabled in Claude Code/);
+  assert.match(fromSettings.stdout, /Claude Code: Kabo plugin installed \(currently disabled\)\. Not done yet: the Kabo plugin is disabled in Claude Code and must be enabled/);
+  assert.match(fromSettings.stdout, /Enable the Kabo plugin in Claude Code first/);
+  const calls = fs.readFileSync(logFile, "utf8").trim().split("\n");
+  assert.ok(!calls.some((c) => c.includes("plugin enable")), `must not force-enable disabled plugin:\n${calls.join("\n")}`);
+
+  // Case 2: CLI JSON omits `enabled`, settings.json has no enabledPlugins entry, matching registry entry has `enabled: false`.
+  fs.rmSync(path.join(home, ".claude", "settings.json"), { force: true });
+  fs.writeFileSync(
+    path.join(home, ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        "kabo@kabo-mcp-plugin": [
+          { scope: "user", version: "2.0.0-alpha.1", enabled: false, installPath: installedV2 },
+        ],
+      },
+    }),
+  );
+  const fromRegistry = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(fromRegistry.status, 0, fromRegistry.stdout);
+  assert.match(fromRegistry.stdout, /currently disabled in Claude Code/);
+  assert.match(fromRegistry.stdout, /Enable the Kabo plugin in Claude Code first/);
+
+  // Case 3: CLI text omits `Status:` while settings.json has `enabledPlugins["kabo@kabo-mcp-plugin"]: false`.
+  fs.rmSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), { force: true });
+  fs.writeFileSync(
+    path.join(home, ".claude", "settings.json"),
+    JSON.stringify({ enabledPlugins: { "kabo@kabo-mcp-plugin": false } }),
+  );
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  process.exit(1);
+} else if (args.join(" ") === "plugin list") {
+  console.log("Installed plugins:\\n\\n  > kabo@kabo-mcp-plugin\\n    Version: 2.0.0-alpha.1\\n    Scope: user\\n    Path: " + ${JSON.stringify(installedV2)});
+}
+process.exit(0);
+`,
+  );
+  const fromText = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(fromText.status, 0, fromText.stdout);
+  assert.match(fromText.stdout, /currently disabled in Claude Code/);
+  assert.match(fromText.stdout, /Enable the Kabo plugin in Claude Code first/);
+});
+
+test("P1-5: installer refuses a dirty or unpushed reused ~/kabo-mcp-plugin clone instead of trusting its working-tree bytes", (t) => {
+  const work = tmpDir(t);
+  const upstream = path.join(work, "upstream");
+  const git = (cwd, ...args) =>
+    execFileSync("git", args, { cwd, stdio: "pipe", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" } });
+
+  const UPSTREAM_SKILL_MD =
+    '---\nname: kabo-make-video\ndescription: "Make a video"\ncompatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp."\n---\n# Upstream V2\n';
+  const DIRTY_SKILL_MD =
+    '---\nname: kabo-make-video\ndescription: "Make a video"\ncompatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp."\n---\n# Dirty user edit\n';
+
+  fs.mkdirSync(path.join(upstream, "skills", "kabo-make-video"), { recursive: true });
+  fs.writeFileSync(path.join(upstream, "plugin.json"), JSON.stringify({ name: "kabo", version: "2.0.0-alpha.1" }));
+  fs.writeFileSync(path.join(upstream, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp" } } }));
+  fs.writeFileSync(path.join(upstream, "skills", "kabo-make-video", "SKILL.md"), UPSTREAM_SKILL_MD);
+  git(upstream, "init", "-q", "-b", "stable");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  // Case 1: Reused clone has a dirty modification to skills/kabo-make-video/SKILL.md matching user's legacy folder.
+  {
+    const home = path.join(work, "home-dirty");
+    fs.mkdirSync(home, { recursive: true });
+    const cloneDir = path.join(home, "kabo-mcp-plugin");
+    git(home, "clone", "-q", upstream, cloneDir);
+    fs.writeFileSync(path.join(cloneDir, "skills", "kabo-make-video", "SKILL.md"), DIRTY_SKILL_MD);
+
+    const legacyDest = path.join(home, ".agents", "skills", "kabo-make-video");
+    fs.mkdirSync(legacyDest, { recursive: true });
+    fs.writeFileSync(path.join(legacyDest, "SKILL.md"), DIRTY_SKILL_MD);
+
+    const env = { PATH: process.env.PATH, HOME: home, USERPROFILE: home, KABO_DETECT_FOLDERS_ONLY: "1" };
+    const res = runCli(["install", "--host", "doubao"], env);
+    assert.equal(res.status, 1, res.stdout);
+    assert.match(res.stdout, /could not be verified as a clean upstream release/);
+    assert.equal(fs.readFileSync(path.join(legacyDest, "SKILL.md"), "utf8"), DIRTY_SKILL_MD);
+    assert.equal(fs.existsSync(path.join(legacyDest, ".kabo-managed.json")), false);
+  }
+
+  // Case 2: Reused clone has an unpushed local commit on stable (clean working tree, HEAD !== origin/stable).
+  {
+    const home = path.join(work, "home-unpushed");
+    fs.mkdirSync(home, { recursive: true });
+    const cloneDir = path.join(home, "kabo-mcp-plugin");
+    git(home, "clone", "-q", upstream, cloneDir);
+    fs.writeFileSync(path.join(cloneDir, "skills", "kabo-make-video", "SKILL.md"), DIRTY_SKILL_MD);
+    git(cloneDir, "add", "-A");
+    git(cloneDir, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "unpushed");
+
+    const legacyDest = path.join(home, ".agents", "skills", "kabo-make-video");
+    fs.mkdirSync(legacyDest, { recursive: true });
+    fs.writeFileSync(path.join(legacyDest, "SKILL.md"), DIRTY_SKILL_MD);
+
+    const env = { PATH: process.env.PATH, HOME: home, USERPROFILE: home, KABO_DETECT_FOLDERS_ONLY: "1" };
+    const res = runCli(["install", "--host", "doubao"], env);
+    assert.equal(res.status, 1, res.stdout);
+    assert.match(res.stdout, /could not be verified as a clean upstream release/);
+    assert.equal(fs.readFileSync(path.join(legacyDest, "SKILL.md"), "utf8"), DIRTY_SKILL_MD);
+    assert.equal(fs.existsSync(path.join(legacyDest, ".kabo-managed.json")), false);
+  }
+});

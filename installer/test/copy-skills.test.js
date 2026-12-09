@@ -642,7 +642,7 @@ test("single-pass snapshot derives hashes from the exact verified bytes (no seco
   }
 });
 
-test("legacy ownership ignores unpushed local branches and stashes, trusting only remote release refs and v* tags", (t) => {
+test("legacy ownership ignores unpushed local branches, local-only v* tags, and stashes, trusting only upstream remote release refs", (t) => {
   const work = tmpDir(t);
   const upstream = path.join(work, "upstream");
   const repo = path.join(work, "repo");
@@ -655,9 +655,10 @@ test("legacy ownership ignores unpushed local branches and stashes, trusting onl
 
   const V_TAG_SKILL_MD = V1_SKILL_MD.replace("# Demo v1", "# Demo tagged v0.9.0");
   const V_LOCAL_BRANCH_MD = V1_SKILL_MD.replace("# Demo v1", "# Demo unpushed local branch");
+  const V_LOCAL_TAG_MD = V1_SKILL_MD.replace("# Demo v1", "# Demo unpushed local v-tag");
   const V_STASH_MD = V1_SKILL_MD.replace("# Demo v1", "# Demo local git stash");
 
-  // Seed upstream with v0.9.0 (tagged) -> v1 -> v2 on stable.
+  // Seed upstream with v0.9.0 (tagged) -> v2 on stable.
   fs.mkdirSync(path.join(upstream, "skills", "demo-skill"), { recursive: true });
   fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V_TAG_SKILL_MD);
   git(upstream, "init", "-q", "-b", "stable");
@@ -677,6 +678,12 @@ test("legacy ownership ignores unpushed local branches and stashes, trusting onl
   fs.writeFileSync(path.join(repo, "skills", "demo-skill", "SKILL.md"), V_LOCAL_BRANCH_MD);
   git(repo, "add", "-A");
   git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "local wip");
+
+  // Create a local-only v* tag pointing to an unpushed commit (never pushed to origin/stable or origin/main).
+  fs.writeFileSync(path.join(repo, "skills", "demo-skill", "SKILL.md"), V_LOCAL_TAG_MD);
+  git(repo, "add", "-A");
+  git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "local unpushed v9.9.9");
+  git(repo, "tag", "v9.9.9");
   git(repo, "checkout", "-q", "stable");
 
   // Create a local stash entry in `repo`.
@@ -697,7 +704,19 @@ test("legacy ownership ignores unpushed local branches and stashes, trusting onl
     assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V_LOCAL_BRANCH_MD);
   }
 
-  // 2. Folder matching ONLY the local git stash commit MUST NOT be treated as installer-owned!
+  // 2. Folder matching ONLY a local-only v* tag pointing to an unpushed commit MUST NOT authorize replacement!
+  {
+    const target = path.join(work, "t-local-v-tag");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), V_LOCAL_TAG_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V_LOCAL_TAG_MD);
+  }
+
+  // 3. Folder matching ONLY the local git stash commit MUST NOT be treated as installer-owned!
   {
     const target = path.join(work, "t-stash");
     const dest = path.join(target, "demo-skill");
@@ -709,7 +728,7 @@ test("legacy ownership ignores unpushed local branches and stashes, trusting onl
     assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V_STASH_MD);
   }
 
-  // 3. Folder matching the trusted release tag (v0.9.0 / origin/stable) upgrades cleanly!
+  // 4. Folder matching the trusted release tag reachable from origin/stable (v0.9.0) upgrades cleanly!
   {
     const target = path.join(work, "t-trusted-tag");
     const dest = path.join(target, "demo-skill");
@@ -719,6 +738,84 @@ test("legacy ownership ignores unpushed local branches and stashes, trusting onl
     const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
     assert.equal(res.status, "replaced");
     assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V2_SKILL_MD);
+  }
+});
+
+test("dirty or untrusted reused clone working-tree bytes do NOT authorize replacing a legacy skill", (t) => {
+  const work = tmpDir(t);
+  const upstream = path.join(work, "upstream");
+  const git = (cwd, ...args) =>
+    execFileSync("git", args, {
+      cwd,
+      stdio: "pipe",
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" },
+    });
+
+  const USER_CUSTOM_MD = V2_SKILL_MD.replace("# Demo v2", "# User customized skill");
+
+  fs.mkdirSync(path.join(upstream, "skills", "demo-skill"), { recursive: true });
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V2_SKILL_MD);
+  git(upstream, "init", "-q", "-b", "stable");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  // Case 1: Reused clone has dirty working-tree modification matching the user's customized skill.
+  {
+    const repo = path.join(work, "repo-dirty");
+    git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+    const source = path.join(repo, "skills", "demo-skill");
+    fs.writeFileSync(path.join(source, "SKILL.md"), USER_CUSTOM_MD);
+
+    const target = path.join(work, "t-dirty-working-tree");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), USER_CUSTOM_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), USER_CUSTOM_MD);
+
+    // Even if repoDir is omitted, enclosing dirty git repo must NOT certify working-tree bytes!
+    const resNoRepoDir = installSkillFolder({ target, source, name: "demo-skill" });
+    assert.equal(resNoRepoDir.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), USER_CUSTOM_MD);
+  }
+
+  // Case 2: Reused clone has an untracked file matching an extra file in the user's skill folder.
+  {
+    const repo = path.join(work, "repo-untracked");
+    git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+    const source = path.join(repo, "skills", "demo-skill");
+    fs.writeFileSync(path.join(source, "notes.md"), "user notes\n");
+
+    const target = path.join(work, "t-untracked");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), V2_SKILL_MD);
+    fs.writeFileSync(path.join(dest, "notes.md"), "user notes\n");
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "notes.md"), "utf8"), "user notes\n");
+  }
+
+  // Case 3: Reused clone is clean on disk, but HEAD is an unpushed local commit ahead of origin/stable.
+  {
+    const repo = path.join(work, "repo-unpushed-head");
+    git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+    const source = path.join(repo, "skills", "demo-skill");
+    fs.writeFileSync(path.join(source, "SKILL.md"), USER_CUSTOM_MD);
+    git(repo, "add", "-A");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "unpushed local commit");
+
+    const target = path.join(work, "t-unpushed-head");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), USER_CUSTOM_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), USER_CUSTOM_MD);
   }
 });
 

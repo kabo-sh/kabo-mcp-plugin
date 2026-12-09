@@ -76,7 +76,18 @@ function fixtureFor(t, original) {
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, "npx"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
   const preload = path.join(fixture, "isolate.cjs");
-  fs.writeFileSync(preload, `require('node:os').homedir = () => process.env.KABO_INSTALLER_TEST_ROOT;\nrequire('node:child_process').spawnSync = () => ({status: 0, stdout: ''});\n`);
+  fs.writeFileSync(
+    preload,
+    [
+      "require('node:os').homedir = () => process.env.KABO_INSTALLER_TEST_ROOT;",
+      "require('node:child_process').spawnSync = (_cmd, args = []) => {",
+      "  if (args.includes('for-each-ref')) return { status: 0, stdout: 'refs/remotes/origin/stable\\n' };",
+      "  if (args.includes('rev-parse')) return { status: 0, stdout: '0123456789abcdef0123456789abcdef01234567\\n' };",
+      "  return { status: 0, stdout: '' };",
+      "};",
+      "",
+    ].join("\n"),
+  );
   const run = () => spawnSync(process.execPath, ["--require", preload, path.resolve(__dirname, "../bin/kabo.js"), "install", "--host", "deepseek"], {
     env: { ...process.env, KABO_INSTALLER_TEST_ROOT: fixture, PATH: `${bin}${path.delimiter}${process.env.PATH || ""}` },
     encoding: "utf8",

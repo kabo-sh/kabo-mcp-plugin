@@ -141,8 +141,8 @@ function verifyManagedManifest(dir, name, tree, readFileFn = fs.readFileSync) {
   return { ok: true, snapshot: { dirs: [...tree.dirs], files: verifiedFiles } };
 }
 
-// Lists ONLY trusted release refs (remote tracking branches for stable/main and version release tags),
-// strictly excluding arbitrary local branches, unpushed commits, and stashes.
+// Lists ONLY trusted upstream remote tracking refs (origin/stable and origin/main),
+// strictly excluding arbitrary local branches, local-only tags (including unpushed refs/tags/v*), and stashes.
 function trustedReleaseRefs(repoDir) {
   const res = spawnSync(
     "git",
@@ -153,7 +153,6 @@ function trustedReleaseRefs(repoDir) {
       "--format=%(refname)",
       "refs/remotes/origin/stable",
       "refs/remotes/origin/main",
-      "refs/tags/v*",
     ],
     { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 },
   );
@@ -162,6 +161,90 @@ function trustedReleaseRefs(repoDir) {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+}
+
+function canonicalPath(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+function isPathInside(parent, child) {
+  const realParent = canonicalPath(parent);
+  const realChild = canonicalPath(child);
+  const rel = path.relative(realParent, realChild);
+  return Boolean(rel) && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function findEnclosingGitDir(dir) {
+  if (!dir) return null;
+  let cur = canonicalPath(dir);
+  while (true) {
+    if (fs.existsSync(path.join(cur, ".git"))) return cur;
+    const parent = path.dirname(cur);
+    if (parent === cur) return null;
+    cur = parent;
+  }
+}
+
+function resolveGitCommit(repoDir, ref) {
+  const res = spawnSync("git", ["-C", repoDir, "rev-parse", "--verify", `${ref}^{commit}`], {
+    encoding: "utf8",
+    maxBuffer: 1024 * 1024,
+  });
+  if (res.error || res.status !== 0) return "";
+  return res.stdout.trim();
+}
+
+// Verifies that `repoDir` is a clean git checkout whose HEAD matches a trusted upstream release ref
+// (origin/stable or origin/main), with no modified, staged, untracked, or ignored-in-skills files.
+function verifyCleanTrustedCheckout(repoDir) {
+  if (!repoDir || !fs.existsSync(path.join(repoDir, ".git"))) {
+    return { ok: false, reason: "not a git checkout" };
+  }
+  const refs = trustedReleaseRefs(repoDir);
+  if (!refs.length) {
+    return { ok: false, reason: "no trusted upstream release ref (origin/stable or origin/main) found" };
+  }
+  const head = resolveGitCommit(repoDir, "HEAD");
+  if (!head) {
+    return { ok: false, reason: "could not resolve HEAD commit" };
+  }
+  let matchedRef = "";
+  for (const ref of refs) {
+    const refCommit = resolveGitCommit(repoDir, ref);
+    if (refCommit && refCommit === head) {
+      matchedRef = ref;
+      break;
+    }
+  }
+  if (!matchedRef) {
+    return { ok: false, reason: "HEAD does not match a trusted upstream release ref (origin/stable or origin/main)" };
+  }
+  const status = spawnSync("git", ["-C", repoDir, "status", "--porcelain=v1", "--untracked-files=all"], {
+    encoding: "utf8",
+    maxBuffer: 4 * 1024 * 1024,
+  });
+  if (status.error || status.status !== 0) {
+    return { ok: false, reason: "could not inspect git working tree status" };
+  }
+  if (status.stdout.trim()) {
+    return { ok: false, reason: "working tree has local modifications or untracked files" };
+  }
+  const ignoredSkills = spawnSync(
+    "git",
+    ["-C", repoDir, "status", "--porcelain=v1", "--ignored=matching", "--", "skills"],
+    { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 },
+  );
+  if (ignoredSkills.error || ignoredSkills.status !== 0) {
+    return { ok: false, reason: "could not inspect ignored files under skills/" };
+  }
+  if (ignoredSkills.stdout.trim()) {
+    return { ok: false, reason: "skills/ contains ignored untracked files" };
+  }
+  return { ok: true, head, ref: matchedRef };
 }
 
 // Collects the complete file tree (relative path -> git blob SHA-1) of `skills/<name>` for each commit reachable
@@ -288,33 +371,46 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
     return { dirs: [...tree.dirs], files };
   };
 
-  // Fast path: check byte-for-byte identity against the incoming source tree (handles pre-marker copies of the
-  // same version, including in offline/non-git tests).
-  const sourceTree = walkRegularTree(source);
-  if (!sourceTree.reason) {
-    const sourceSet = new Set(sourceTree.files);
-    const sameFiles =
-      checkedFiles.length === sourceTree.files.length &&
-      checkedFiles.every((f) => sourceSet.has(f)) &&
-      tree.dirs.every((d) => isParentOfAny(d, sourceTree.files));
-    if (sameFiles) {
-      const identical = checkedFiles.every((rel) => {
-        try {
-          const srcHash = sha256File(path.join(source, ...rel.split("/")));
-          const actual = actualByPath.get(rel);
-          return actual.rawSha256 === srcHash || (actual.lfSha256 !== null && actual.lfSha256 === srcHash);
-        } catch {
-          return false;
-        }
-      });
-      if (identical) return { ok: true, snapshot: buildVerifiedSnapshot() };
+  // Fast path: check byte-for-byte identity against the incoming source tree ONLY when `source` is not inside a
+  // git repo (offline/non-git tests) OR its git repo is a clean checkout matching a trusted upstream release ref
+  // (origin/stable or origin/main). Dirty or unpushed working-tree bytes never establish legacy ownership.
+  const effectiveRepoDir = repoDir || findEnclosingGitDir(source);
+  const canTrustSourceWorkingTree = !effectiveRepoDir
+    ? true
+    : verifyCleanTrustedCheckout(effectiveRepoDir).ok && isPathInside(effectiveRepoDir, source);
+
+  if (canTrustSourceWorkingTree) {
+    const sourceTree = walkRegularTree(source);
+    if (!sourceTree.reason) {
+      const sourceSet = new Set(sourceTree.files);
+      const sameFiles =
+        checkedFiles.length === sourceTree.files.length &&
+        checkedFiles.every((f) => sourceSet.has(f)) &&
+        tree.dirs.every((d) => isParentOfAny(d, sourceTree.files));
+      if (sameFiles) {
+        const identical = checkedFiles.every((rel) => {
+          try {
+            const srcHash = sha256File(path.join(source, ...rel.split("/")));
+            const actual = actualByPath.get(rel);
+            return actual.rawSha256 === srcHash || (actual.lfSha256 !== null && actual.lfSha256 === srcHash);
+          } catch {
+            return false;
+          }
+        });
+        if (identical) return { ok: true, snapshot: buildVerifiedSnapshot() };
+      }
     }
   }
 
   // Upgrade path: match the COMPLETE relative file set and exact SHA-256 hashes against ONE trusted release tree.
-  const releases = releasedGitTrees(repoDir, name);
+  const releases = releasedGitTrees(effectiveRepoDir, name);
   if (!releases) {
-    return { ok: false, reason: "existing folder is not managed by kabo-sh and differs from the incoming Skill" };
+    return {
+      ok: false,
+      reason: canTrustSourceWorkingTree
+        ? "existing folder is not managed by kabo-sh and differs from the incoming Skill"
+        : "existing folder is not managed by kabo-sh and could not be verified against a clean upstream Kabo release",
+    };
   }
 
   for (const { files: releaseFiles } of releases) {
@@ -329,7 +425,7 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
     });
     if (!allBlobSha1Match) continue;
     const allSha256Match = checkedFiles.every((rel) => {
-      const blobSha256 = readGitBlobSha256(repoDir, releaseFiles.get(rel));
+      const blobSha256 = readGitBlobSha256(effectiveRepoDir, releaseFiles.get(rel));
       if (!blobSha256) return false;
       const actual = actualByPath.get(rel);
       return actual.rawSha256 === blobSha256 || (actual.lfSha256 !== null && actual.lfSha256 === blobSha256);
@@ -775,4 +871,5 @@ module.exports = {
   resolveSkillsRoot,
   inspectSkillDestination,
   installSkillFolder,
+  verifyCleanTrustedCheckout,
 };

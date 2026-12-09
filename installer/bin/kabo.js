@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { removeRetiredSkills } = require("./retired-skills.js");
-const { installSkillFolder, resolveSkillsRoot } = require("./copy-skills.js");
+const { installSkillFolder, resolveSkillsRoot, verifyCleanTrustedCheckout } = require("./copy-skills.js");
 const { skillFrontmatter } = require("./muse-skill.js");
 const { checkBundle } = require("./bundle-check.js");
 
@@ -316,6 +316,7 @@ function parsePluginListText(output, pluginKey) {
   let inBlock = false;
   let version = "";
   let scope = "";
+  let projectPath = "";
   let status = "";
   let installPath = "";
   let readingPath = false;
@@ -337,6 +338,7 @@ function parsePluginListText(output, pluginKey) {
       const val = field[2].trim();
       if (key === "version") version = val.split(/\s+/)[0] || "";
       else if (key === "scope") scope = val.split(/\s+/)[0] || "";
+      else if (key === "project" || key === "project path" || key === "projectpath") projectPath = val;
       else if (key === "status") status = val;
       else if (key === "path" || key === "install path") {
         installPath = val;
@@ -349,8 +351,12 @@ function parsePluginListText(output, pluginKey) {
     }
   }
   if (!inBlock) return null;
-  const enabled = status ? !/\bdisabled\b/i.test(status) : true;
-  return { installed: true, version, scope, status, enabled, installPath };
+  let enabled = null;
+  if (status) {
+    if (/\bdisabled\b/i.test(status)) enabled = false;
+    else if (/\benabled\b/i.test(status)) enabled = true;
+  }
+  return { installed: true, version, scope, projectPath, status, enabled, installPath };
 }
 
 function parseCodexPluginListText(output, pluginKey) {
@@ -362,18 +368,19 @@ function parseCodexPluginListText(output, pluginKey) {
     if (!match) continue;
     const rest = match[1].trim();
     if (/^not installed\b/i.test(rest)) {
-      return { installed: false, version: "", scope: "", enabled: false, installPath: "" };
+      return { installed: false, version: "", scope: "", projectPath: "", enabled: false, installPath: "" };
     }
     const installedMatch = /^installed(?:,\s*(enabled|disabled))?\b\s*(.*)$/i.exec(rest);
     if (!installedMatch) continue;
-    const enabled = (installedMatch[1] || "").toLowerCase() !== "disabled";
+    const stateToken = (installedMatch[1] || "").toLowerCase();
+    const enabled = stateToken === "disabled" ? false : stateToken === "enabled" ? true : null;
     const trailing = (installedMatch[2] || "").trim();
     const firstToken = trailing.split(/\s+/)[0] || "";
     const version =
       firstToken && !firstToken.startsWith("/") && !firstToken.startsWith("~") && !firstToken.includes("://")
         ? firstToken
         : "";
-    return { installed: true, version, scope: "", enabled, installPath: "" };
+    return { installed: true, version, scope: "", projectPath: "", enabled, installPath: "" };
   }
   return null;
 }
@@ -383,10 +390,107 @@ function parseCodexInstalledRoot(output) {
   return match ? match[1].trim() : "";
 }
 
-function isPluginDisabledInSettings(configDir, pluginKey) {
-  if (!configDir) return false;
-  const settings = readJsonFile(path.join(configDir, "settings.json"));
-  return Boolean(settings && settings.enabledPlugins && settings.enabledPlugins[pluginKey] === false);
+function extractProjectPath(item) {
+  if (!item || typeof item !== "object") return "";
+  for (const key of ["projectPath", "projectRoot", "projectDir", "workspacePath", "project"]) {
+    if (typeof item[key] === "string" && item[key].trim()) return item[key].trim();
+  }
+  return "";
+}
+
+function normalizeProjectIdentity(p) {
+  if (!p || typeof p !== "string") return "";
+  let trimmed = p.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("~/")) trimmed = path.join(HOME, trimmed.slice(2));
+  if (path.isAbsolute(trimmed)) {
+    try {
+      return fs.realpathSync(trimmed);
+    } catch {
+      return path.resolve(trimmed);
+    }
+  }
+  return trimmed;
+}
+
+function readSettingsPluginEnabled(configDir, pluginKey, projectPath = "") {
+  const dirs = [];
+  if (projectPath) {
+    const normalized = normalizeProjectIdentity(projectPath);
+    if (normalized) {
+      const configBase = configDir ? path.basename(configDir) : ".claude";
+      dirs.push(path.join(normalized, configBase));
+    }
+  }
+  if (configDir) dirs.push(configDir);
+  for (const dir of dirs) {
+    for (const name of ["settings.local.json", "settings.json"]) {
+      const settings = readJsonFile(path.join(dir, name));
+      if (settings && settings.enabledPlugins && typeof settings.enabledPlugins[pluginKey] === "boolean") {
+        return settings.enabledPlugins[pluginKey];
+      }
+    }
+  }
+  return null;
+}
+
+function readRegistryItems(configDir, pluginKey) {
+  if (!configDir) return null;
+  const registry = readJsonFile(path.join(configDir, "plugins", "installed_plugins.json"));
+  if (!registry || typeof registry !== "object") return null;
+  const map = registry.plugins && typeof registry.plugins === "object" ? registry.plugins : registry;
+  const entry = map[pluginKey];
+  if (entry === undefined) return [];
+  return (Array.isArray(entry) ? entry : entry ? [entry] : []).filter((item) => item && typeof item === "object");
+}
+
+function findMatchingRegistryEntry(configDir, pluginKey, pluginInfo) {
+  const items = readRegistryItems(configDir, pluginKey);
+  if (!items) return { hasRegistry: false, hasPluginEntries: false, entry: null };
+  if (!items.length) return { hasRegistry: true, hasPluginEntries: false, entry: null };
+
+  let candidates = items;
+  if (pluginInfo && pluginInfo.version) {
+    candidates = candidates.filter((item) => String(item.version ?? "") === pluginInfo.version);
+  }
+  if (pluginInfo && pluginInfo.scope) {
+    candidates = candidates.filter((item) => String(item.scope ?? "") === pluginInfo.scope);
+  }
+  const wantedProject = pluginInfo ? normalizeProjectIdentity(pluginInfo.projectPath) : "";
+  if (wantedProject) {
+    candidates = candidates.filter((item) => {
+      const itemProject = normalizeProjectIdentity(extractProjectPath(item));
+      return Boolean(itemProject) && itemProject === wantedProject;
+    });
+  } else if (pluginInfo && (pluginInfo.scope === "project" || pluginInfo.scope === "local") && candidates.length > 1) {
+    const cwdIdentity = normalizeProjectIdentity(process.cwd());
+    const cwdMatches = candidates.filter((item) => normalizeProjectIdentity(extractProjectPath(item)) === cwdIdentity);
+    candidates = cwdMatches.length === 1 ? cwdMatches : [];
+  }
+  const entry =
+    candidates.length === 1
+      ? candidates[0]
+      : candidates.length > 1 && !(pluginInfo && pluginInfo.scope) && !wantedProject
+        ? candidates[0]
+        : null;
+  return { hasRegistry: true, hasPluginEntries: true, entry };
+}
+
+function resolvePluginEnabled(configDir, pluginKey, pluginInfo, { isCodex = false } = {}) {
+  if (pluginInfo && typeof pluginInfo.enabled === "boolean") {
+    return pluginInfo.enabled;
+  }
+  const projectPath = pluginInfo ? pluginInfo.projectPath || "" : "";
+  if (readSettingsPluginEnabled(configDir, pluginKey, projectPath) === false) {
+    return false;
+  }
+  if (!isCodex && configDir) {
+    const match = findMatchingRegistryEntry(configDir, pluginKey, pluginInfo);
+    if (match.entry && match.entry.enabled === false) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCodex = false, marketplaceName = "" } = {}) {
@@ -410,23 +514,30 @@ function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCode
               (item.name === "kabo" && (!marketplaceName || item.marketplaceName === marketplaceName))),
         );
         if (entry) {
-          return {
+          const info = {
             source: "cli-json",
             installed: entry.installed !== false,
             version: String(entry.version ?? ""),
             scope: String(entry.scope ?? ""),
-            enabled: entry.enabled !== false,
+            projectPath: extractProjectPath(entry),
+            enabled: typeof entry.enabled === "boolean" ? entry.enabled : null,
             // Never use entry.source.path: in Codex that points to the marketplace checkout, not the active cache.
             installPath: typeof entry.installPath === "string" ? entry.installPath : "",
           };
+          info.enabled = resolvePluginEnabled(configDir, pluginKey, info, { isCodex: true });
+          return info;
         }
-        return { source: "cli-json", installed: false, version: "", scope: "", enabled: false, installPath: "" };
+        return { source: "cli-json", installed: false, version: "", scope: "", projectPath: "", enabled: false, installPath: "" };
       }
     }
     const textProbe = runCapture(bin, args, env);
     if (textProbe.ok && textProbe.stdout.trim()) {
       const parsed = parseCodexPluginListText(textProbe.stdout, pluginKey);
-      if (parsed) return { source: "cli-text", ...parsed };
+      if (parsed) {
+        const info = { source: "cli-text", ...parsed };
+        info.enabled = resolvePluginEnabled(configDir, pluginKey, info, { isCodex: true });
+        return info;
+      }
     }
     return null;
   }
@@ -444,41 +555,45 @@ function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCode
     if (list) {
       const entry = list.find((item) => item && (item.id === pluginKey || item.pluginId === pluginKey));
       if (entry) {
-        return {
+        const info = {
           source: "cli-json",
           installed: true,
           version: String(entry.version ?? ""),
           scope: String(entry.scope ?? ""),
-          enabled: entry.enabled !== false,
+          projectPath: extractProjectPath(entry),
+          enabled: typeof entry.enabled === "boolean" ? entry.enabled : null,
           installPath: typeof entry.installPath === "string" ? entry.installPath : typeof entry.path === "string" ? entry.path : "",
         };
+        info.enabled = resolvePluginEnabled(configDir, pluginKey, info, { isCodex: false });
+        return info;
       }
-      return { source: "cli-json", installed: false, version: "", scope: "", enabled: false, installPath: "" };
+      return { source: "cli-json", installed: false, version: "", scope: "", projectPath: "", enabled: false, installPath: "" };
     }
   }
 
   const textProbe = runCapture(bin, [...pre, "plugin", "list"], env);
   if (textProbe.ok && textProbe.stdout.trim()) {
     const parsed = parsePluginListText(textProbe.stdout, pluginKey);
-    if (parsed) return { source: "cli-text", ...parsed };
+    if (parsed) {
+      const info = { source: "cli-text", ...parsed };
+      info.enabled = resolvePluginEnabled(configDir, pluginKey, info, { isCodex: false });
+      return info;
+    }
   }
 
-  const registry = configDir ? readJsonFile(path.join(configDir, "plugins", "installed_plugins.json")) : null;
-  if (registry && typeof registry === "object") {
-    const map = registry.plugins && typeof registry.plugins === "object" ? registry.plugins : registry;
-    const entry = map[pluginKey];
-    const items = Array.isArray(entry) ? entry : entry ? [entry] : [];
-    const first = items.find((item) => item && typeof item === "object");
-    if (first) {
-      return {
-        source: "registry",
-        installed: true,
-        version: typeof first.version === "string" ? first.version : "",
-        scope: typeof first.scope === "string" ? first.scope : "",
-        enabled: first.enabled !== false && !isPluginDisabledInSettings(configDir, pluginKey),
-        installPath: typeof first.installPath === "string" ? first.installPath : "",
-      };
-    }
+  const items = readRegistryItems(configDir, pluginKey);
+  if (items && items.length) {
+    const first = items[0];
+    const projectPath = extractProjectPath(first);
+    return {
+      source: "registry",
+      installed: true,
+      version: typeof first.version === "string" ? first.version : "",
+      scope: typeof first.scope === "string" ? first.scope : "",
+      projectPath,
+      enabled: first.enabled !== false && readSettingsPluginEnabled(configDir, pluginKey, projectPath) !== false,
+      installPath: typeof first.installPath === "string" ? first.installPath : "",
+    };
   }
   return null;
 }
@@ -509,50 +624,57 @@ function isSafeVersionSegment(v) {
 }
 
 // Resolves ONLY the exact active installation path reported by host metadata (CLI installPath, codex plugin add
-// installed root, matching installed_plugins.json entry, or exact version-matched cache directory).
-// Never silently discards an inaccessible active install path and never falls back to a marketplace checkout
-// or an unrelated newest cache directory.
+// installed root, matching installed_plugins.json entry for the exact scope/project/version, or exact version-matched
+// cache directory when no conflicting scope/registry entry applies).
+// Never silently discards an inaccessible active install path and never falls back to a different scope, a marketplace
+// checkout, or an unrelated newest cache directory.
 function resolveActiveBundlePath(configDir, marketplaceName, pluginKey, { pluginInfo, installedRoot = "", isCodex = false } = {}) {
   if (pluginInfo && pluginInfo.installPath) {
     return isInspectableDir(pluginInfo.installPath)
-      ? { ok: true, dir: pluginInfo.installPath }
+      ? { ok: true, dir: pluginInfo.installPath, viaVersionCache: false }
       : { ok: false, reason: "uninspectable", path: pluginInfo.installPath };
   }
 
   if (installedRoot) {
     return isInspectableDir(installedRoot)
-      ? { ok: true, dir: installedRoot }
+      ? { ok: true, dir: installedRoot, viaVersionCache: false }
       : { ok: false, reason: "uninspectable", path: installedRoot };
   }
 
+  let registryBlockedCacheFallback = false;
   if (!isCodex && configDir) {
-    const registry = readJsonFile(path.join(configDir, "plugins", "installed_plugins.json"));
-    if (registry && typeof registry === "object") {
-      const map = registry.plugins && typeof registry.plugins === "object" ? registry.plugins : registry;
-      const entry = map[pluginKey];
-      const items = (Array.isArray(entry) ? entry : entry ? [entry] : []).filter(
-        (item) => item && typeof item === "object" && typeof item.installPath === "string" && item.installPath,
-      );
-      const versionMatches =
-        pluginInfo && pluginInfo.version
-          ? items.filter((item) => item.version === pluginInfo.version)
-          : items;
-      const chosen =
-        (pluginInfo && pluginInfo.scope
-          ? versionMatches.find((item) => item.scope === pluginInfo.scope)
-          : null) || versionMatches[0];
-      if (chosen) {
-        return isInspectableDir(chosen.installPath)
-          ? { ok: true, dir: chosen.installPath }
-          : { ok: false, reason: "uninspectable", path: chosen.installPath };
+    const match = findMatchingRegistryEntry(configDir, pluginKey, pluginInfo);
+    if (match.entry) {
+      if (typeof match.entry.installPath === "string" && match.entry.installPath) {
+        return isInspectableDir(match.entry.installPath)
+          ? { ok: true, dir: match.entry.installPath, viaVersionCache: false }
+          : { ok: false, reason: "uninspectable", path: match.entry.installPath };
       }
+    } else if (match.hasPluginEntries) {
+      // Registry lists other installation(s) for this plugin (e.g. a different scope, project, or version),
+      // so never fall back to a shared cache directory that may belong to another installation.
+      registryBlockedCacheFallback = true;
     }
   }
 
-  if (configDir && pluginInfo && pluginInfo.installed && isSafeVersionSegment(pluginInfo.version)) {
+  const requiresScopedMatch =
+    !isCodex &&
+    Boolean(
+      pluginInfo &&
+        ((pluginInfo.scope && pluginInfo.scope !== "user") || pluginInfo.projectPath),
+    );
+
+  if (
+    !registryBlockedCacheFallback &&
+    !requiresScopedMatch &&
+    configDir &&
+    pluginInfo &&
+    pluginInfo.installed &&
+    isSafeVersionSegment(pluginInfo.version)
+  ) {
     const versionCacheDir = path.join(configDir, "plugins", "cache", marketplaceName, "kabo", pluginInfo.version);
     return isInspectableDir(versionCacheDir)
-      ? { ok: true, dir: versionCacheDir }
+      ? { ok: true, dir: versionCacheDir, viaVersionCache: true }
       : { ok: false, reason: "uninspectable", path: versionCacheDir };
   }
 
@@ -596,7 +718,16 @@ function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName, 
 
   const bundleDir = located.dir;
   const verdict = checkBundle(bundleDir, MCP_URL);
-  const enabled = pluginInfo ? pluginInfo.enabled !== false : true;
+  if (verdict.ok && located.viaVersionCache && pluginInfo && pluginInfo.version && verdict.version !== pluginInfo.version) {
+    if (!silent) {
+      out(
+        `  ${hostName} reported Kabo version ${pluginInfo.version}, but the cache directory at ${bundleDir} contains version ${verdict.version || "unknown"} instead.`,
+      );
+      out("  Refresh or remove the old Kabo marketplace/plugin and install again once Kabo 2.x is published to that source.");
+    }
+    return { ok: false, reason: "version-mismatch", version: verdict.version, bundleDir };
+  }
+  const enabled = resolvePluginEnabled(configDir, pluginKey, pluginInfo, { isCodex });
   if (verdict.ok) {
     out(`  Verified installed Kabo ${verdict.version} bundle (${MCP_URL}) in ${bundleDir}.`);
     if (!enabled) {
@@ -731,7 +862,15 @@ function cloneSkillsOnce() {
   const ok = exists(path.join(CLONE_DIR, ".git"))
     ? run("git", ["-C", CLONE_DIR, "pull", "--ff-only"])
     : run("git", ["clone", "--branch", "stable", "--single-branch", `${REPO_URL}.git`, CLONE_DIR]);
-  return ok && (dryRun || skillsMatchConnection());
+  if (!ok) return false;
+  if (dryRun) return true;
+  const checkout = verifyCleanTrustedCheckout(CLONE_DIR);
+  if (!checkout.ok) {
+    out(`  The Kabo clone at ${CLONE_DIR} could not be verified as a clean upstream release (${checkout.reason}).`);
+    out(`  Nothing was copied. Clean or remove ${CLONE_DIR} and run this installer again.`);
+    return false;
+  }
+  return skillsMatchConnection();
 }
 
 // This installer connects to the V2 address (MCP_URL), which only Plugin 2.x Skills call. Until 2.x reaches the
