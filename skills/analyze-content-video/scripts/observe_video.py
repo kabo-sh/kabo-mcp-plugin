@@ -850,6 +850,7 @@ def finish_media(mode: str) -> dict[str, Any]:
     media_state = collect_media.state()
     placed = media_state.setdefault("placed", {})
     envelopes, pending, usable, gone, duration, metadata = [], [], False, False, None, False
+    too_large = False
     read, frames_note, overview_legend = None, None, []
     for operation, call in calls.items():
         body = json.loads(Path(call["path"]).read_text())
@@ -859,6 +860,7 @@ def finish_media(mode: str) -> dict[str, Any]:
         envelopes.append(placed[operation])
         data = body.get("data") if isinstance(body.get("data"), dict) else {}
         gone = gone or data.get("source_unavailable") is True
+        too_large = too_large or data.get("too_large") is True
         done = body.get("status") in {"completed", "completed_partial"}
         if (body.get("status") == "completed"
                 and (body.get("operation") or operation) == collect_media.OPERATIONS["metadata"]
@@ -897,7 +899,7 @@ def finish_media(mode: str) -> dict[str, Any]:
         if operation not in placed and job.get("job_id") and job.get("status") in static_host.PENDING:
             pending.append(f"{operation}={job['job_id']}")
     return {"envelopes": envelopes, "pending": pending, "usable": usable, "source_unavailable": gone, "read": read,
-            "metadata": metadata,
+            "metadata": metadata, "too_large": too_large,
             "duration_s": duration, "frames_note": frames_note, "overview_legend": overview_legend}
 
 
@@ -948,9 +950,39 @@ def fall_back(current: dict[str, Any], failed: str, code: str | None) -> int | N
                                f"as the observation order says.")
 
 
+def media_too_large() -> bool:
+    """Whether a media result already says the video is too long to analyse (`data.too_large`)."""
+    for record in static_host.composite_records(MEDIA_TOOL):
+        for call in record.get("calls") or []:
+            try:
+                body = json.loads(Path(call["path"]).read_text())
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if isinstance(body, dict) and isinstance(body.get("data"), dict) and body["data"].get("too_large") is True:
+                return True
+    return False
+
+
+def too_large_stop(current: dict[str, Any], media: dict[str, Any]) -> int:
+    """The video is too long to analyse: one statement for the creator, no evidence, no fallback, nothing else to wait
+    for."""
+    current["done"] = True
+    save_state(current)
+    say(json.dumps({"status": observation_order.TOO_LARGE, "source": current["source"], "tried": current["tried"],
+                    "whole_video": None, "media_pending": media["pending"], "timed_out": []}, ensure_ascii=False))
+    say("Evidence: " + observation_order.TOO_LARGE_MARK + " There is nothing to analyse: do not build the evidence, a "
+        "report or an answer about the video's content, and do not call anything else for it. Follow *Stops and "
+        "gaps* in the Skill: send the creator this statement, in their language, and nothing more, then stop: "
+        + observation_order.TOO_LARGE_REPLY)
+    return 0
+
+
 def settle(current: dict[str, Any]) -> int:
     """Everything this source started is terminal (or out of time): fall back or hand over the evidence."""
     media = finish_media(current["mode"]) if current["media"].get("active") else None
+    if media is not None and media["too_large"]:
+        # Before any fallback: a viewing of a video this long brings nothing either.
+        return too_large_stop(current, media)
     if media is not None and current.get("duration_s") is None and media["duration_s"] is not None:
         # The media call reports the duration: a fallback reads it, so an over-long video never starts a viewing.
         current["duration_s"] = media["duration_s"]
@@ -1337,6 +1369,13 @@ def resume(args: argparse.Namespace) -> int:
     handed_at = current.get("handed_at")
     current["awaiting"] = []
     save_state(current)
+    if current["media"].get("active") and media_too_large():
+        # The media step knew the size seconds in: stop now, without waiting for the other jobs or a viewing.
+        current["media"]["done"] = True
+        if current["viewer"].get("active"):
+            current["viewer"]["done"] = True
+        save_state(current)
+        return settle(current)
 
     viewer = current["viewer"]
     retry = viewer.pop("legacy_retry", None)

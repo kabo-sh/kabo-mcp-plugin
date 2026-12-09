@@ -268,6 +268,24 @@ def matched_song(evidence: dict[str, Any]) -> dict[str, Any] | None:
             "url": url if isinstance(url, str) and url.startswith("https://") else None}
 
 
+def restore_line_breaks(view_document: dict[str, Any]) -> int:
+    """Turn a card's escaped line breaks (a backslash and `n`) into real ones, in place; returns how many changed.
+
+    `why_for_you` is three lines. Some models write the separator escaped once too often, so the saved JSON holds a
+    literal backslash-n and the card reads as one line (production, 2026-12-08: several runs failed the
+    line count this way and rewrote the whole view). Only a field with no real line break is touched, and nothing
+    else in the text changes.
+    """
+    view = record(view_document.get("creator_view")) or view_document
+    changed = 0
+    for card in view.get("cards") or []:
+        text = record(card).get("why_for_you")
+        if isinstance(text, str) and "\\n" in text and "\n" not in text:
+            card["why_for_you"] = text.replace("\\r\\n", "\n").replace("\\n", "\n")
+            changed += 1
+    return changed
+
+
 def build(view_document: dict[str, Any], analysis: dict[str, Any], evidence: dict[str, Any],
           request: dict[str, Any]) -> dict[str, Any]:
     view = record(view_document.get("creator_view")) or view_document
@@ -395,6 +413,7 @@ def main() -> int:
             parser.error(f"--{name.replace('_', '-')} is required when building a result")
 
     document = load(args.creator_view)
+    restore_line_breaks(document)
     # A finished result handed here is passed through: a replay, or a view written before this step
     # existed, must not have its envelope rebuilt underneath it.
     if document.get("schema_version") == SCHEMA_VERSION and document.get("creator_view"):

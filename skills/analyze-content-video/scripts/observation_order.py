@@ -52,13 +52,21 @@ PUBLIC_SOURCES = ("server_frames", "whole_video", "combined")
 # When the server could not fetch the video itself (deleted, private, region-limited), another, paid path cannot
 # fetch it either: no fallback after that.
 SOURCE_UNAVAILABLE = "source_unavailable"
-NO_FALLBACK_AFTER = {SOURCE_UNAVAILABLE}
+# A long video whose file is over the size the media step can read (a 2-hour YouTube video is 300-560 MB at 480p, the
+# limit is 256 MB). The media step says so (`data.too_large`) as soon as the size is known, and the run stops there
+# with one statement: a paid whole-video viewing of a video this long brought nothing in production either.
+TOO_LARGE = "too_large"
+NO_FALLBACK_AFTER = {SOURCE_UNAVAILABLE, TOO_LARGE}
 # The one evidence marker for that case (a limitation line, whichever script records it) and the one statement the
 # creator gets, the same on every path: the observation, the evidence builder and the brief all use these two.
 SOURCE_UNAVAILABLE_MARK = ("source_unavailable: the video itself could not be fetched (it may be deleted, private "
                            "or limited to some regions), so nothing in it was seen or heard.")
 SOURCE_UNAVAILABLE_REPLY = ("This video can't be opened: it may have been deleted, made private or limited to some "
                             "regions. Send another public link or the video file and I'll analyse that instead.")
+TOO_LARGE_MARK = ("too_large: the video is too long to analyse; its file is over the size the media step can read, "
+                  "so no frames or measurements were taken.")
+TOO_LARGE_REPLY = ("This video is too long for me to analyse: its file is larger than the analysis can read. Send a "
+                   "shorter cut, such as the part you want feedback on, and I'll analyse that.")
 # The one total observation deadline, counted from the first fetch and the same on every host. Kabo Web ends a turn
 # at 500 seconds: a throttled download once held the fetch step for 477 seconds and the turn died with no reply.
 # 330 seconds is a safety net, not the expected wait: it stops only a fetch that is stuck (a throttled platform), and
@@ -337,7 +345,9 @@ def choose(order: dict[str, Any], *, platform: str | None, duration_s: float | N
     tried = list(failed)
     if tried:
         if failure_code in NO_FALLBACK_AFTER:
-            return None, f"{tried[-1]} failed with {failure_code}: the video itself cannot be fetched"
+            return None, (f"{tried[-1]} failed with {failure_code}: "
+                          + ("the video is too long to analyse" if failure_code == TOO_LARGE
+                             else "the video itself cannot be fetched"))
         candidates = order["fallback"].get(tried[-1], [])
     else:
         candidates = order["default"]

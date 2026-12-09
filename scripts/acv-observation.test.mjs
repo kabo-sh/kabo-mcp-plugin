@@ -146,7 +146,7 @@ const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 // Drive one public-link observation to the end with the given tool answers; returns the run, its final output and
 // every call handed over, in order. `mediaFailed` fails the media call's observing jobs (true, or a function of the
 // media call's number in this run); `afterRound` runs after each round's results are saved, before the resume.
-const OBSERVED = /"status": "(?:observed|timed_out|metadata_only|source_unavailable)"/;
+const OBSERVED = /"status": "(?:observed|timed_out|metadata_only|source_unavailable|too_large)"/;
 async function observe(t, source, { viewerSteps = [viewerFixture], mediaFailed = false, mode = "diagnosis", duration,
   emptyTranscript, afterRound, frameTimes, args = [], cues, url = TIKTOK, measuredDuration, youtube = youtubeVideo(), heard } = {}) {
   const run = await newRun(t);
@@ -1852,6 +1852,50 @@ function creatorView({ long = false, decision = "borrow" } = {}) {
     cards: [card("What works", "Show the result before the reason."), second, third], next_actions: ["Film your own result shot."] } };
 }
 
+// Two habits of a model writing the judgment and the view (production, 2026-12-08), each of which used to cost a rewrite
+// of a whole file: observations without an observation_id crashed the reference check, and a why_for_you whose line
+// breaks were escaped once too often (a literal backslash-n) read as one line.
+test("a judgment without observation ids gets obs-<n> saved by the reference check, and escaped card line breaks still make three lines", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  const { observation_id: _, ...first } = JUDGMENT.observations[0];
+  const second = { ...first, statement: "The pan stays in frame for the first second." };
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify({ ...JUDGMENT,
+    observations: [first, { ...second, observation_id: "obs-1" }, second] }));
+  const checked = python("compose_video_analysis.py", ["--check-judgment-refs", "--judgment", "analysis/video_judgment.json",
+    "--evidence", "analysis/content_evidence.json", "--reference-index", "analysis/content_evidence.references.json"], run);
+  assert.equal(checked.code, 0, checked.out);
+  const result = JSON.parse(checked.out);
+  assert.equal(result.status, "ready", checked.out);
+  // Numbered by position, skipping an id the author already used; nothing else in the observations changes.
+  assert.deepEqual(result.assigned_observation_ids, { "observations[0].observation_id": "obs-2",
+    "observations[2].observation_id": "obs-3" });
+  const saved = await readJson(path.join(run, "analysis/video_judgment.json"));
+  assert.deepEqual(saved.observations.map((item) => item.observation_id), ["obs-2", "obs-1", "obs-3"]);
+  assert.deepEqual(saved.observations.map((item) => item.statement), [first.statement, second.statement, second.statement]);
+  assert.deepEqual(result.view_contract.creator_view.cards.evidence_refs.at_least_one_from,
+    ["observations.obs-2", "observations.obs-1", "observations.obs-3"]);
+  // A second check finds nothing to fill.
+  assert.equal(JSON.parse(python("compose_video_analysis.py", ["--check-judgment-refs", "--judgment", "analysis/video_judgment.json",
+    "--evidence", "analysis/content_evidence.json", "--reference-index", "analysis/content_evidence.references.json"], run).out)
+    .assigned_observation_ids, undefined);
+
+  const view = creatorView();
+  for (const card of view.creator_view.cards) card.why_for_you = card.why_for_you.replaceAll("\n", "\\n");
+  assert.ok(!view.creator_view.cards[0].why_for_you.includes("\n"));
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(view));
+  const ready = python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run);
+  assert.equal(ready.code, 0, ready.out);
+  const report = await readFile(path.join(run, "report/VIDEO_DIAGNOSIS.md"), "utf8");
+  assert.match(report, /First line/);
+  assert.match(report, /Third line/);
+  assert.doesNotMatch(report, /\\n/);
+  const built = await readJson(path.join(run, "analysis/creator-task-result.json"));
+  assert.equal(built.creator_view.cards[0].why_for_you, "First line\nSecond line\nThird line");
+});
+
 test("finish_diagnosis --check lists every view violation and writes nothing; a failed finish leaves no report", async (t) => {
   const { run, out } = await observe(t, null);
   await writeRequest(run);
@@ -2709,6 +2753,36 @@ test("source unavailable: one marker and one statement, from the observation, th
   const refused = await prepare(run, ["--mode", "diagnosis"]);
   assert.equal(refused.code, 2, refused.out);
   assert.ok(JSON.parse(refused.out.split("\n")[0]).error.includes(statement), refused.out);
+});
+
+// A long video whose file is over what the media step can read: the media step says so (data.too_large) seconds in, and
+// the run stops there with one statement, without waiting for the other jobs or starting a paid viewing.
+test("too large: the first result saying so stops the observation with one statement, no evidence and no viewing", async (t) => {
+  const statement = "This video is too long for me to analyse: its file is larger than the analysis can read. Send a shorter cut, such as the part you want feedback on, and I'll analyse that.";
+  const run = await newRun(t);
+  const first = python("observe_video.py", ["--url", TIKTOK, "--mode", "diagnosis"], run);
+  const { out, handed } = await driveWith(run, first.out, {
+    media: (args) => withPending(args, ["fetch_transcript"], (value) => {
+      for (const call of value.calls) {
+        if (call.group.endsWith("/extract_keyframes")) {
+          call.result.status = "completed_partial";
+          call.result.data = { too_large: true, frame_count: 0, frames: [], selection: "none", artifacts: [] };
+        }
+      }
+      return value;
+    }),
+  });
+  assert.match(out, /"status": "too_large"/);
+  assert.ok(out.includes("Evidence: too_large: the video is too long to analyse"), out);
+  assert.ok(out.includes(statement), out);
+  assert.doesNotMatch(out, /Pass these to build_content_evidence\.py/);
+  // One media call and nothing after it: the transcript still running is not waited for, and no viewing starts.
+  assert.equal(handed.filter((call) => call.tool === "collect_video_media").length, 1);
+  assert.equal(handed.filter((call) => call.tool === "analyze_content_video").length, 0);
+  assert.equal(existsSync(path.join(run, "analysis/content_evidence.json")), false);
+  const order = shell(`python3 -B -c "import sys; sys.path.insert(0, '${scripts}'); import observation_order as o; `
+    + `print(o.choose(o.load_order(), platform='youtube', duration_s=7345, failed=['server_frames'], failure_code='too_large', mode='diagnosis'))"`);
+  assert.match(order.out, /None, 'server_frames failed with too_large: the video is too long to analyse'/);
 });
 
 // Side calls: a find-the-song request adds one identify_video_song call and the audience-response card one

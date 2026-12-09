@@ -123,6 +123,32 @@ def bound_evidence(evidence_path: Path, index_path: Path) -> tuple[dict[str, Any
     return evidence, expected
 
 
+def assign_missing_observation_ids(judgment: dict[str, Any]) -> dict[str, str]:
+    """Give each observation written without an `observation_id` the next free `obs-<n>`, in place.
+
+    The id is lineage, not a reading of the video: nothing the author wrote changes. Some models leave it out
+    (production, 2026-12-08: five runs crashed here on a missing id and rewrote the whole judgment to add one). The
+    number follows the observation's position, which is how the brief's example numbers them, so a revision that
+    already cites `obs-2` keeps pointing at the second observation. Returns each filled path with its new id.
+    """
+    observations = judgment.get("observations")
+    if not isinstance(observations, list):
+        return {}
+    used = {item.get("observation_id") for item in observations
+            if isinstance(item, dict) and isinstance(item.get("observation_id"), str) and item["observation_id"]}
+    filled: dict[str, str] = {}
+    for index, item in enumerate(observations):
+        if not isinstance(item, dict) or item.get("observation_id") not in (None, ""):
+            continue
+        number = index + 1
+        while f"obs-{number}" in used:
+            number += 1
+        item["observation_id"] = f"obs-{number}"
+        used.add(item["observation_id"])
+        filled[f"observations[{index}].observation_id"] = item["observation_id"]
+    return filled
+
+
 def judgment_reference_issues(judgment: dict[str, Any], evidence: dict[str, Any]) -> list[dict[str, str]]:
     # Only authored citation errors are correctable. Shapes, evidence/index I/O and internal
     # errors propagate normally; never turn a data or execution fault into a successful pause.
@@ -166,7 +192,7 @@ def grounding_review(judgment: dict[str, Any], evidence: dict[str, Any]) -> dict
         sources.append({"ref": ref, "kind": "comment_summary", "source": copy.deepcopy(value),
                         "sample_size": audience.get("sample_size")})
     for index, observation in enumerate(judgment.get("observations") or []):
-        ref = f"observations.{observation['observation_id']}"
+        ref = f"observations.{record(observation).get('observation_id')}"
         if ref in refs:
             sources.append({"ref": ref, "kind": "authored_observation",
                             "path": f"observations[{index}]", "source": copy.deepcopy(observation)})
@@ -469,9 +495,15 @@ def main() -> int:
             parser.error("reference preflight requires --judgment, --evidence and --reference-index")
         evidence, refs = bound_evidence(args.evidence, args.reference_index)
         judgment = load(args.judgment)
+        filled = assign_missing_observation_ids(judgment)
+        if filled:
+            # Saved, so the final composition, the grounding review and the view all cite the same ids.
+            args.judgment.write_text(json.dumps(judgment, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         issues = judgment_reference_issues(judgment, evidence)
         result = {"status": "needs_correction" if issues else "ready",
                   "artifact": str(args.judgment), "issues": issues}
+        if filled:
+            result["assigned_observation_ids"] = filled
         if not issues:
             result["grounding_review"] = grounding_review(judgment, evidence)
             # The creator view's author contract comes with a ready judgment, so writing the view needs no command
@@ -494,6 +526,8 @@ def main() -> int:
             parser.error(f"--{name} is required when composing an analysis")
 
     judgment = load(args.judgment)
+    # The same ids the reference check saved; a judgment that skipped the check gets them here.
+    assign_missing_observation_ids(judgment)
     evidence = load(args.evidence)
     # A whole analysis keeps its lineage. A run that already has one -- a
     # replay, or a judgment written before this step existed -- must not have its own lineage
