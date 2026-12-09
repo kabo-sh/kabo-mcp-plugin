@@ -312,6 +312,9 @@ Its deliverables are the `.txt` / `.srt` files it writes. It never invents missi
   `status: source_unavailable` with one statement, and `prepare_analysis.py` refuses with the same one.
   Send the creator that statement in their language, nothing more, and stop. Do not build a report or
   describe its content.
+- When the video is too long to analyse (a result carries `data.too_large: true`: its file is over the
+  size the media step can read, as with some videos of two hours or more), `observe_video.py` prints
+  `status: too_large` with one statement as soon as the size is known. Send it the same way and stop.
 - If measurements, a long video's words, real video (a photo post) or an edit are out of reach,
   follow *When part of the media is out of reach* in `references/diagnosis-runtime.md`.
 - An unavailable field stays unavailable: name only the missing source, never a blanket "No data was
