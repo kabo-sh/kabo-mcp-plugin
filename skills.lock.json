@@ -6,7 +6,7 @@
   },
   "mcp": {
     "sourceRepository": "https://github.com/kabo-sh/kabo",
-    "sourceCommit": "c2f6437b257035ca0b5e9564e862d3cc826d3091",
+    "sourceCommit": "38f9b93eaf9cca765d75cc45aa26b2caac5dc206",
     "sourceCommand": "pnpm --filter @kabo/api mcp:audit --surface mcp-v2",
     "sha256": "80ae39c715568841d98cc39421c46e86963467da6734403d718525da43d0454a"
   },
