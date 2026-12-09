@@ -146,9 +146,9 @@ def limits_for(length: str | None) -> tuple[dict[str, int], int]:
 # Skill ids are this repository's (skills.lock.json; a test keeps the two in step), since the Skill ships alone.
 SKILL_IDS = (
     "analyze-content-video", "analyze-creator-competitors", "analyze-tiktok-competitors",
-    "create-script-and-packaging", "develop-content-ideas", "diagnose-reach-drop", "optimize-creator-brand",
-    "pick-daily-viral-videos", "plan-content-calendar", "plan-platform-monetization", "price-creator-brand-deals",
-    "recommend-publish-timing", "remake-viral-video", "research-instagram-trends", "research-tiktok-trends",
+    "create-script-and-packaging", "develop-content-ideas", "diagnose-reach-drop", "kabo-make-video",
+    "optimize-creator-brand", "pick-daily-viral-videos", "plan-content-calendar", "plan-platform-monetization",
+    "price-creator-brand-deals", "recommend-publish-timing", "research-instagram-trends", "research-tiktok-trends",
     "research-youtube-trends", "review-creator-account", "review-creator-account-deep", "review-new-posts",
     "review-thumbnail", "start-with-kabo", "verify-platform-rule",
 )

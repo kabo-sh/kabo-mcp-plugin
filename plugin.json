@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kabo",
-  "version": "1.0.70",
-  "description": "Public creator research with bundled workflows and Kabo MCP evidence.",
+  "version": "2.0.0-alpha.1",
+  "description": "Research YouTube, Instagram and TikTok creators, and make animated videos with Kabo.",
   "author": {
     "name": "Dealism",
     "email": "support@kabo.sh",
@@ -15,14 +15,14 @@
       "onboardingSkill": "./skills/start-with-kabo/SKILL.md",
       "interface": {
         "displayName": "Kabo",
-        "shortDescription": "Research for video creators",
-        "longDescription": "Research public YouTube, Instagram and TikTok accounts, compare competitors, find content trends, and analyze videos. Turn the evidence into content ideas and text scripts, with sources, sample sizes and limitations. Public evidence cannot establish private reach, retention or revenue. Kabo does not publish posts or send messages.\n\nThe bundled workflows require a host with Python 3, workspace file access, and a way to save complete tool results or download evidence. Local video files also require ffmpeg and ffprobe. Connect your Kabo account through the host\u2019s OAuth flow. Requests may use your existing Kabo allowance.",
+        "shortDescription": "Creator research and video",
+        "longDescription": "Research public YouTube, Instagram and TikTok accounts, compare competitors, find content trends, and analyze videos. Turn the evidence into content ideas and text scripts, with sources, sample sizes and limitations. Make animated videos in Kabo's styles from a sample, a reference video or just a topic: Kabo quotes the credits first and shows the storyboard for review before the final render, all in Kabo's cloud. Public evidence cannot establish private reach, retention or revenue. Kabo does not publish posts or send messages.\n\nThe research workflows require a host with Python 3, workspace file access, and a way to save complete tool results or download evidence. Local video files also require ffmpeg and ffprobe. Making videos needs no local tools. Connect your Kabo account through the host\u2019s OAuth flow. Requests may use your existing Kabo allowance.",
         "developerName": "Dealism",
         "category": "Productivity",
         "capabilities": [
           "Research public creator accounts, competitors and trends",
           "Analyze public videos and develop content ideas and text scripts",
-          "Read complete research reports with sources and limitations"
+          "Make animated videos with a reviewed storyboard and quoted credits"
         ],
         "websiteURL": "https://kabo.sh",
         "supportURL": "https://kabo.sh/support",
@@ -33,11 +33,11 @@
         "defaultPrompt": [
           "Use Kabo to research my channel and identify what to improve.",
           "Find the strongest videos in my niche and explain the evidence.",
-          "Develop three video ideas from my creator research."
+          "Make a 30-second animated video about my best topic with Kabo."
         ]
       },
       "publication": {
-        "release_notes": "Kabo 1.0.59 brings remake-viral-video's live content into the release (1.0.19), so Kabo Web can take this release and the analyze-content-video rebuild from 1.0.58 together. Includes all twenty-two Skills. OpenAI marketplace review remains separate."
+        "release_notes": "Kabo 2.0 adds video making: send a sample, a reference video or just a topic, see the credits up front, review the storyboard, then get a finished animated video in one of Kabo's styles. You can change a single picture or redo a single shot, and the work runs in Kabo's cloud, so you can close the chat and come back. Kabo now connects at https://kabo.sh/mcp: if you connected an earlier version, reconnect Kabo once after updating."
       }
     }
   }

@@ -54,7 +54,7 @@ export function assessAcceptance({ evidencePath, commit, version, zipSha256, too
     const receipt = JSON.parse(raw);
     if (!exactKeys(receipt, ["format", "environment", "resource", "release", "checks"]) ||
         receipt.format !== "kabo.openai-acceptance.v1" || receipt.environment !== "production" ||
-        receipt.resource !== "https://kabo.sh/mcp-pub" ||
+        receipt.resource !== "https://kabo.sh/mcp" ||
         !exactKeys(receipt.release, ["commit", "version", "zipSha256", "toolsSha256"]) ||
         !/^[a-f0-9]{40}$/.test(commit ?? "") || !digest(zipSha256) || !digest(toolsSha256) ||
         receipt.release.commit !== commit || receipt.release.version !== version ||

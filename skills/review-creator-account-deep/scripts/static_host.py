@@ -33,8 +33,7 @@ DOWNLOAD_HOST = "storage.googleapis.com"
 DOWNLOAD_PREFIX = "https://" + DOWNLOAD_HOST + "/"
 DOWNLOAD_TIMEOUT = 60
 # Upper bound on frames in a frame-extraction request, added to the input by job-call; consistent with the planned value in plan_media_jobs.py, since viewing frame by frame is too slow.
-FRAME_CAPS = dict.fromkeys(("public_video_extract_keyframes", "public_video_extract_keyframes_hosted_media",
-                            "public_video_extract_keyframes_hosted_stream"), 60)
+FRAME_CAPS = {"public_video_extract_keyframes": 60}
 # Closed set of types an artifact download may declare -> file extension to write. Text is written as .txt, the same as stage's inline text: .json would be read in by
 # persist_envelope as an envelope candidate. Anything outside the set (including application/octet-stream) is not written.
 ARTIFACT_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
@@ -44,7 +43,7 @@ ARTIFACT_REF_META = "kabo.sh/object_ref"
 RESIGN_TOOL = "get_research_data_download"
 
 
-# The data operations this Skill uses correspond one to one with the /mcp-pub tool names; only results from these tools are accepted as evidence.
+# The data operations this Skill uses correspond one to one with the /mcp tool names; only results from these tools are accepted as evidence.
 # The first six are the synchronous tools that the runtime without the standard edition's fetch_catalog.py uses to fetch one page of the post catalog.
 CONNECTOR_TOOLS = {
     "instagram-discovery/resolve_profile": "instagram_resolve_profile",
@@ -56,9 +55,16 @@ CONNECTOR_TOOLS = {
     "public-video-media/collect_public_metadata": "public_video_collect_public_metadata",
     "public-video-media/fetch_transcript": "public_video_fetch_transcript",
     "public-video-media/extract_keyframes": "public_video_extract_keyframes",
+    # Inbound only: collect_video_media names each composite call after the operation that answered, so a frame job
+    # the server routed to hosted media comes back under one of these two names. They are accepted for staging,
+    # polling and re-signing; job-call never issues them (OUTBOUND_TOOLS), every new frame call is public_video_extract_keyframes.
     "public-video-media/extract_keyframes_hosted_media": "public_video_extract_keyframes_hosted_media",
     "public-video-media/extract_keyframes_hosted_stream": "public_video_extract_keyframes_hosted_stream",
 }
+# Response names that are not tools on the V2 /mcp surface: job-call refuses them, and any hint to call a tool again
+# names the tool that is actually called (OUTBOUND_NAMES).
+INBOUND_ONLY_TOOLS = {"public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream"}
+OUTBOUND_NAMES = dict.fromkeys(INBOUND_ONLY_TOOLS, "public_video_extract_keyframes")
 # The final state of an async task and the artifact bytes are returned by these two tools, and can likewise be saved as evidence.
 JOB_TOOLS = {"get_research_data_job", "read_research_data_artifacts"}
 # This Skill has no business-level tool that returns a fixed projection; the shared expiry hint uses this to decide whether re-signing is possible.
@@ -388,6 +394,8 @@ def renew_hint(tool, envelope):
         aliases = globals().get("ROUTE_ALIASES", {})
         original = next((name for key, name in CONNECTOR_TOOLS.items()
                          if actual == key or actual in aliases.get(key, ())), "the original data tool")
+    # A response-only name (OUTBOUND_NAMES, where a Skill declares it) is called again under the tool it answers for.
+    original = globals().get("OUTBOUND_NAMES", {}).get(original, original)
     ref = envelope.get("evidence_ref")
     # What re-signing a projection tool returns is the raw envelope of the answering route, not the projection; the only option is to call the original tool once more.
     if isinstance(ref, str) and ref and original not in PROJECTIONS:
@@ -571,7 +579,7 @@ def fetch_artifacts(tool, value, structured):
 
 
 # Composite fetch tool (kabo-composite-fetch.v1, docs/skills-spec.md KS8): the backend finishes a multi-round fetch in one call,
-# calls[] is every single-tool call the backend actually issued, and calls[i].result is exactly the same as the result envelope of a single /mcp-pub data tool.
+# calls[] is every single-tool call the backend actually issued, and calls[i].result is exactly the same as the result envelope of a single /mcp data tool.
 # On write, items are split apart: each item goes through the same validation and naming as stage according to calls[i].tool (<id>.json + <id>.meta, bodies byte-identical),
 # the sidecar additionally records composite_tool / composite_id / composite_index / composite_group / composite_parameters;
 # finally a whole-run record <composite_id>.json + .meta is written (sidecar tool is the composite tool, schema_version is COMPOSITE_RECORD),
@@ -584,7 +592,7 @@ COMPOSITE_TOOLS = {"collect_account_history", "collect_tiktok_video_candidates",
 
 
 def failed_composite(value):
-    # When every item fails, the composite result as a whole is status: failed, and /mcp-pub also sets isError, following the research-chain basis, but still carries the full composite result:
+    # When every item fails, the composite result as a whole is status: failed, and /mcp also sets isError, following the research-chain basis, but still carries the full composite result:
     # an item-level failure is the final state of the fetched object (e.g. upstream refuses the download), is written to disk as usual, and is left to the driver to degrade by gap; only an error without a composite result is reported verbatim.
     structured = value.get("structuredContent")
     if structured is None:
@@ -847,7 +855,9 @@ KEY_LIMIT = 128
 
 def job_call(tool, raw_parameters, attempt):
     """The arguments of one deferred media call, with its idempotency_key beside `parameters`."""
-    if not (tool.startswith("public_video_") and tool in CONNECTOR_TOOLS.values()):
+    # Response-only names (INBOUND_ONLY_TOOLS, where a Skill declares them) are accepted as results but never called.
+    if not (tool.startswith("public_video_") and tool in CONNECTOR_TOOLS.values()
+            and tool not in globals().get("INBOUND_ONLY_TOOLS", ())):
         raise ValueError("Not a deferred media tool of this Skill: " + tool)
     if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
         raise ValueError("--attempt must be a positive integer")

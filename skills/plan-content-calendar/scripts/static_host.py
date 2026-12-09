@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 SKILL = Path(__file__).resolve().parent.parent
-# This Skill calls no /mcp-pub data tools and has no tool results to stage, so only init is kept;
+# This Skill calls no /mcp data tools and has no tool results to stage, so only init is kept;
 # the directory layout stays consistent with other Skills' init, making runs easy to recognise in the same workspace.
 
 

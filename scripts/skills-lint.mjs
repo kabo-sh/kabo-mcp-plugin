@@ -124,7 +124,7 @@ export function lintSkill(id, files, { toolNames, skillIds, toolScopes = new Map
       add("KS1.4", "error", "SKILL.md", `metadata.data_results may only be "staged", not ${JSON.stringify(dataResults)}.`);
   }
 
-  // KS2: the only runtime dependencies are /mcp-pub tools
+  // KS2: the only runtime dependencies are /mcp tools
   const readable = [...files].filter(([file, bytes]) => file === "SKILL.md" || (file.startsWith("references/") && textFile(bytes))).map(([file, bytes]) => [file, decode(bytes) ?? ""]);
   // A contract such as mcp-bindings.json lists every tool, so it cannot count as a dependency.
   const instructions = readable.filter(([file]) => !dataFile(file));
@@ -136,7 +136,7 @@ export function lintSkill(id, files, { toolNames, skillIds, toolScopes = new Map
     if (typeof meta["allowed-tools"] !== "string") add("KS2.2", "error", "SKILL.md", "allowed-tools must be a space-separated string.");
     else declared = new Set(meta["allowed-tools"].split(/\s+/).filter(Boolean));
     for (const tool of declared) {
-      if (!toolNames.has(tool)) add("KS2.2", "error", "SKILL.md", `${tool} in allowed-tools is not in the /mcp-pub tool list.`);
+      if (!toolNames.has(tool)) add("KS2.2", "error", "SKILL.md", `${tool} in allowed-tools is not in the /mcp tool list.`);
     }
   }
   const used = new Set();
@@ -200,7 +200,7 @@ export function lintSkill(id, files, { toolNames, skillIds, toolScopes = new Map
 
   // KS6: non-standard files
   if (files.has("manifest.json")) add("KS6.1", "error", "manifest.json", "manifest.json is not part of the open spec; move its content to frontmatter per the spec, then delete it.");
-  if (files.has("references/mcp-bindings.json")) add("KS6.2", "error", "references/mcp-bindings.json", "The logical connector mapping is replaced by allowed-tools and direct calls to /mcp-pub tool names.");
+  if (files.has("references/mcp-bindings.json")) add("KS6.2", "error", "references/mcp-bindings.json", "The logical connector mapping is replaced by allowed-tools and direct calls to /mcp tool names.");
   for (const file of files.keys())
     if (file.startsWith("agents/")) add("KS6.3", "error", file, "agents/ directory is not allowed; implicit invocation is on by default and MCP is declared by the plugin's mcp.json.");
 
@@ -217,7 +217,7 @@ export function lintSkill(id, files, { toolNames, skillIds, toolScopes = new Map
 }
 
 export function lintSkills({ directory = root, only } = {}) {
-  const tools = JSON.parse(readFileSync(path.join(directory, "contracts/directory-mcp/tools-list.json"), "utf8")).tools;
+  const tools = JSON.parse(readFileSync(path.join(directory, "contracts/mcp-v2/tools-list.json"), "utf8")).tools;
   const toolNames = new Set(tools.map(tool => tool.name));
   const toolScopes = new Map(tools.map(tool => [tool.name, (tool.securitySchemes ?? []).flatMap(scheme => scheme.scopes ?? [])]));
   const enforced = new Set(JSON.parse(readFileSync(path.join(directory, "skills-spec.json"), "utf8")).enforced);

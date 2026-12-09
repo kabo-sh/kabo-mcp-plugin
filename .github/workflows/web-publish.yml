@@ -1,7 +1,8 @@
 name: Publish a release to Kabo Web
 
 # Kabo Web runs the Skills of the latest GitHub release; desktop and the old plugin stay on their
-# frozen Registry channel. This workflow packs each Skill of a release into a content-addressed
+# frozen Registry channel. Plugin V2 (2.x tags or a plugin.json major of 2 or more) is refused before any
+# credential is requested, and plugin-web.mjs refuses it again. This workflow packs each Skill of a release into a content-addressed
 # bundle and rewrites the Web overlay (scripts/web-publish/plugin-web.mjs). It never writes a
 # channel index, the release, the package or any marketplace.
 #
@@ -76,6 +77,11 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $tag" >&2; exit 1; }
           gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft -q 'if .isDraft then error("draft release") else "ok" end' >/dev/null
           commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" -q .sha)
+          # Plugin V2 (2.x) connects to https://kabo.sh/mcp and never reaches Kabo Web. Refuse it here, before any GCP
+          # identity is requested: by the tag's major version and by plugin.json at the release commit.
+          [[ "$tag" =~ ^v([0-9]+)\. ]] && (( BASH_REMATCH[1] < 2 )) || { echo "::error::$tag is a Plugin V2 (2.x) tag; Kabo Web serves only 1.x releases" >&2; exit 1; }
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/plugin.json?ref=$commit" -q .content | base64 -d | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(String(JSON.parse(s).version??"")))')
+          [[ "$version" =~ ^([0-9]+)\.[0-9]+\.[0-9]+ ]] && (( BASH_REMATCH[1] < 2 )) || { echo "::error::plugin.json at $tag is version '$version'; Kabo Web serves only 1.x releases" >&2; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "target=$REQUESTED_TARGET" >> "$GITHUB_OUTPUT"

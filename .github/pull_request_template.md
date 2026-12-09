@@ -15,7 +15,7 @@
 - **R0**: no behaviour change (comments, tests, docs, dead code).
 - **R1**: pure refactor; CLI and outputs byte-for-byte unchanged.
 - **R2**: changes rendering, validation, or the commands and steps SKILL.md asks for.
-- **R3**: changes `static_host.py`, `persist_*.py`, `contracts/directory-mcp/` pins, tool bindings or the package build. Link an explicit owner approval.
+- **R3**: changes `static_host.py`, `persist_*.py`, `contracts/mcp-v2/` pins, tool bindings or the package build. Link an explicit owner approval.
 
 ## Evidence before merge
 
@@ -26,4 +26,4 @@
 
 ## Real-host check (R2 and above)
 
-<!-- Local Codex with this branch installed against https://kabo.sh/mcp-pub: the queries run, the Skill each one activated, the artifacts and whether validation passed. Say what is not covered yet. -->
+<!-- Local Codex with this branch installed against https://kabo.sh/mcp: the queries run, the Skill each one activated, the artifacts and whether validation passed. Say what is not covered yet. -->

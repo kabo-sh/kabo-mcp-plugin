@@ -125,7 +125,7 @@ test("the three Skills' instructions no longer reference removed commands, files
   // After kabo#2185 pinned it: the declare_pillars and get_creator_profile pillars input and the
   // declaredPillars output are in the contract, with shapes matching the script.
   {
-    const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map(tool => [tool.name, tool]));
+    const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map(tool => [tool.name, tool]));
     const write = tools.get("update_content_preferences").inputSchema;
     assert.ok(write.properties.action.enum.includes("declare_pillars"));
     assert.deepEqual(write.properties.pillars.items.required.sort(), ["definition", "name", "searchPhrases"]);
@@ -170,7 +170,7 @@ test("the three Skills' instructions no longer reference removed commands, files
   for (const id of ["pick-daily-viral-videos", "review-new-posts"]) assert.equal(allowed(id).includes("prepare_creator_profile"), false, id);
   // The two new tools are in the pinned tools/list, with scopes matching the Skill's compatibility; all input
   // keys are in inputSchema.
-  const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map(tool => [tool.name, tool]));
+  const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map(tool => [tool.name, tool]));
   const scopes = (name) => pinned.get(name).securitySchemes.flatMap(scheme => scheme.scopes);
   assert.deepEqual(scopes("get_for_you_videos"), ["workspace:read"]);
   assert.deepEqual(scopes("prepare_creator_profile"), ["workspace:write"]);
@@ -197,7 +197,7 @@ test("the three Skills' instructions no longer reference removed commands, files
   assert.match(texts["start-with-kabo"], /"include": \["author_id"\]/);
   assert.match(texts["pick-daily-viral-videos"], /exactly as the `author` field gives it/);
   {
-    const forYouTool = JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.find(tool => tool.name === "get_for_you_videos");
+    const forYouTool = JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.find(tool => tool.name === "get_for_you_videos");
     assert.deepEqual(forYouTool.inputSchema.properties.include.items.enum, ["author_id"]);
     assert.deepEqual(Object.keys(forYouTool.inputSchema.properties).sort(), ["account_id", "include"]);
     const item = forYouTool.outputSchema.properties.windows.anyOf[0].properties["7d"].items;
@@ -498,7 +498,7 @@ test("prepare_creator_profile: ready reads the profile; generating waits strictl
 // gets relayed, the actual output of every branch,
 // and the quoted example sentences in SKILL.md that prescribe "say it this way to the creator" must not
 // contain technical terms, tool names, field names, status codes, or Skill ids.
-const PINNED_TOOL_NAMES = JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map(tool => tool.name);
+const PINNED_TOOL_NAMES = JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map(tool => tool.name);
 const JARGON = new RegExp(String.raw`\b(backend|server|sync\w*|api|mcp|database|scopes?|tools?|status|library|json|run directory|workspace:\w+|` +
   [...PINNED_TOOL_NAMES, "classification_unavailable", "context_changed", "insufficient_posts", "not_eligible", "niche_required",
    "model_invalid_output", "validation_error", "not_found", "failure_code", "retry_after_seconds", "declaredPillars", "declared_pillars",
@@ -615,12 +615,10 @@ test("daily picks: the 7-day window takes priority by rank, then 30-day and 24-h
   assert.deepEqual(day1.skipped, { shown_on_earlier_day: 0, own_post: 1, same_author: 1, same_video_in_another_window: 1, no_link: 1, below_views_floor: 0 });
   assert.equal(day1.picks[0].reason, "Popular in your niche (a)");
   assert.equal(day1.picks[0].views, 99000);
-  // No duration: remake only says "will check first" and does not guess.
-  assert.match(day1.picks[0].remake, /checks whether this video qualifies/);
   assert.equal(day1.recorded, true);
   assert.equal(day1.generated_at, "2026-11-11T00:00:00Z");
-  // Evidence is only the basis the backend gives: no multiple, no pillar.
-  for (const key of ["multiple", "author_typical_views", "pillar_id"]) assert.equal(key in day1.picks[0], false);
+  // Evidence is only the basis the backend gives: no multiple, no pillar, and no hint about the retired remake.
+  for (const key of ["multiple", "author_typical_views", "pillar_id", "remake"]) assert.equal(key in day1.picks[0], false);
 
   // Running again the same day: do not reselect or overwrite, even if the backend gives a different result
   // this time.
@@ -657,12 +655,10 @@ test("daily picks: the 7-day window takes priority by rank, then 30-day and 24-h
   const day4 = await forYou(ready({ "7d": [video("f", "phi", 1, { content_id: "" })] }), "2026-11-14");
   assert.deepEqual(day4.picks.map(pick => pick.url), ["https://www.instagram.com/reel/f/"]);
   assert.deepEqual(day4.picks[0].keys, ["url:instagram.com/reel/f"]);
-  // The contract has no duration: remake is always "will check first"; when platform is missing, infer it
-  // from the link; when there is no title, use caption.
+  // When platform is missing, infer it from the link; when there is no title, use caption.
   const day5 = await forYou(ready({ "7d": [video("g", "g1", 1, { platform: null, title: null, caption: "caption g" })] }), "2026-11-15");
   assert.equal(day5.picks[0].platform, "instagram");
   assert.equal(day5.picks[0].title, "caption g");
-  assert.match(day5.picks[0].remake, /checks whether this video qualifies/);
 });
 
 // Codex measured (YouTube account): author_handle is null for all 30 picks, and the links are watch?v=....
@@ -1278,7 +1274,7 @@ test("connect-request generates an idempotency key: first bind and replacement b
   const longest = run("connect-request", "--platform", "instagram", "--handle", "a".repeat(64), "--expected-account-id",
     "4779b7a3-ef7b-479f-9d5f-014f20296077", "--expected-binding-version", "c498edb2-1111-4111-8111-111111111111").idempotency_key;
   assert.ok(longest.length <= 128 && /^[A-Za-z0-9._:-]{8,128}$/.test(longest), String(longest.length));
-  const contract = JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.find(tool => tool.name === "connect_public_account").inputSchema.properties.idempotency_key;
+  const contract = JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.find(tool => tool.name === "connect_public_account").inputSchema.properties.idempotency_key;
   assert.deepEqual([contract.minLength, contract.maxLength], [8, 128]);
   assert.match(refuse("connect-request", "--platform", "youtube", "--handle", "x", "--expected-account-id", "4779b7a3-ef7b-479f-9d5f-014f20296077").stderr, /needs both/);
   assert.match(refuse("connect-request", "--platform", "youtube", "--handle", "x", "--expected-account-id", "a", "--expected-binding-version", "nope").stderr, /bindingVersion uuid/);

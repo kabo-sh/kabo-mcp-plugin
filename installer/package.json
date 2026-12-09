@@ -1,6 +1,6 @@
 {
   "name": "kabo-sh",
-  "version": "0.0.5",
+  "version": "0.1.0",
   "description": "Install Kabo (creator research tools and skills for YouTube, Instagram and TikTok) into your AI assistant: Claude Code, Codex, WorkBuddy, CodeBuddy, Doubao Work, Qwen Work, DeepSeek Harness, Grok Bot, Muse and other MCP clients.",
   "bin": {
     "kabo-sh": "bin/kabo.js",

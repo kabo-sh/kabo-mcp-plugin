@@ -17,7 +17,7 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 export function checkPins() {
   for (const directory of [
     "schemas/agent-plugins-1.0.0",
-    "contracts/directory-mcp",
+    "contracts/mcp-v2",
   ]) {
     const pin = jsonFile(`${directory}/pin.json`);
     for (const [name, expected] of Object.entries(pin.files)) {
@@ -37,15 +37,17 @@ const pluginSchema = ajv.compile(
 const mcpSchema = ajv.compile(
   jsonFile("schemas/agent-plugins-1.0.0/mcp.schema.json"),
 );
-const publicEndpoint = "https://kabo.sh/mcp-pub";
+// Plugin V2 connects to the Kabo V2 MCP resource. Its scopes match the provider's MCP_V2_RESOURCE_SCOPES
+//   (packages/auth resource-policy): the OIDC base scopes plus data, video, workspace:read and workspace:write.
+//   The legacy account:read / registry / telemetry scopes of the old /mcp resource are retired.
+// workspace:write goes into the first authorization (user decision, 2026-11-11): in a real host Codex
+// authorizes by defaultScopes in host-auth.json and does not top up permissions on a 403 challenge, so
+//   start-with-kabo could not get write access
+// for binding an account, generating the profile or saving pillar edits. Users with an old authorization are
+//   still covered by each Skill's insufficient_scope fallback prompt to re-authorize.
+export const publicEndpoint = "https://kabo.sh/mcp";
+export const baseScopes = ["openid", "profile", "email", "offline_access"];
 const scopesByResource = new Map([
-  ["https://kabo.sh/mcp", ["account:read", "registry", "telemetry", "data"]],
-  // workspace:write goes into the first authorization (user decision, 2026-11-11, overriding the on-demand
-  //   top-up of e2801c0): in a real host Codex
-  // authorizes by defaultScopes in host-auth.json and does not top up permissions on a 403 challenge, so
-  //   start-with-kabo could not get write access
-  // for binding an account, generating the profile or saving pillar edits. Users with an old authorization are
-  //   still covered by each Skill's insufficient_scope fallback prompt to re-authorize.
   [publicEndpoint, ["data", "video", "workspace:read", "workspace:write"]],
 ]);
 
@@ -81,8 +83,7 @@ export function validateManifests(manifest, mcp, auth) {
     auth.resource !== server.url ||
     !keys(auth.client, ["mode"]) ||
     auth.client.mode !== "dcr" ||
-    JSON.stringify(auth.baseScopes) !==
-      JSON.stringify(server.url === publicEndpoint ? ["openid", "profile", "email", "offline_access"] : ["openid", "email", "offline_access"]) ||
+    JSON.stringify(auth.baseScopes) !== JSON.stringify(baseScopes) ||
     JSON.stringify(auth.defaultScopes) !== JSON.stringify(scopesByResource.get(server.url))
   )
     throw new Error("OAuth configuration must match the actual MCP resource, DCR and its scopes.");
@@ -236,7 +237,7 @@ export function validateRuntime(files, mcp) {
     throw new Error("Static host execution boundary is invalid.");
   const lock = validateStaticSkills(files);
   checkPins();
-  const approved = jsonFile("contracts/directory-mcp/data-tool-bindings.json");
+  const approved = jsonFile("contracts/mcp-v2/data-tool-bindings.json");
   const same = (actual, expected) => Array.isArray(actual) && new Set(actual).size === actual.length && JSON.stringify([...actual].sort()) === JSON.stringify([...expected].sort());
   if (!same(runtime.requiredTools, approved.requiredTools) || !same(runtime.optionalTools, Object.values(approved.connectorTools)) || !object(runtime.connectorTools) ||
       JSON.stringify(Object.entries(runtime.connectorTools).sort()) !== JSON.stringify(Object.entries(approved.connectorTools).sort()))
@@ -290,15 +291,15 @@ export function assessSubmission(files, acceptance = {}) {
   const mcp = JSON.parse(decoder.decode(byName.get("mcp.json").bytes));
   const blockers = [];
   if (mcp.mcpServers.kabo.url !== publicEndpoint)
-    blockers.push({ code: "MCP_SURFACE_NOT_DIRECTORY", message: "The plugin must connect to the public directory's standalone OAuth resource." });
+    blockers.push({ code: "MCP_SURFACE_NOT_DIRECTORY", message: "The plugin must connect to the Kabo V2 MCP OAuth resource." });
   const runtime = byName.get("runtime-contract.json");
   if (runtime) {
     const requirements = JSON.parse(decoder.decode(runtime.bytes));
-    const available = new Set(jsonFile("contracts/directory-mcp/tools-list.json").tools.map(tool => tool.name));
+    const available = new Set(jsonFile("contracts/mcp-v2/tools-list.json").tools.map(tool => tool.name));
     const missing = [...requirements.requiredTools, ...requirements.optionalTools].filter(name => !available.has(name));
     if (missing.length) blockers.push({ code: "PUBLIC_TOOL_CONTRACT_GAP", tools: [...new Set(missing)].sort(), message: "The directory contract lacks business tools the plugin depends on; do not bypass this gate or expose a generic executor." });
   }
-  const checked = assessAcceptance({ ...acceptance, toolsSha256: digest(readFileSync(new URL('../contracts/directory-mcp/tools-list.json', import.meta.url))) });
+  const checked = assessAcceptance({ ...acceptance, toolsSha256: digest(readFileSync(new URL('../contracts/mcp-v2/tools-list.json', import.meta.url))) });
   blockers.push(...checked.blockers);
   return { submissionReady: blockers.length === 0, blockers, acceptanceEvidence: checked.evidence };
 }

@@ -2,11 +2,11 @@
 
 > 本页是英文版 [README](../../README.md) 的翻译；内容有出入时以英文版为准。
 
-> ✨ **AI 视频生成限时免费。** 优惠期内，免费把一条爆款视频翻拍成由你本人出镜的版本。[看看用 Kabo 做出来的视频](https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_promo)。
+> ✨ **AI 视频生成限时免费。** 优惠期内，免费照着一条爆款视频，用 Kabo 的画风做一条你自己的动画视频。[看看用 Kabo 做出来的视频](https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_promo)。
 
 <p align="center">
   <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_hero">
-    <img src="../readme/hero.gif" alt="Kabo。看哪些视频火了，弄明白为什么，再做出你自己的版本。每日精选、账号复盘、由你本人出镜的爆款视频翻拍，都在你已经在用的 AI 助手里完成，电脑和手机上都能用。4 个 AI 助手（Claude、ChatGPT、Grok Bot、Muse），21 个创作者技能，3 个平台（YouTube、Instagram、TikTok）。" width="100%" />
+    <img src="../readme/hero.gif" alt="Kabo。看哪些视频火了，弄明白为什么，再做出你自己的版本。每日精选、账号复盘，以及参照爆款做出的动画视频，都在你已经在用的 AI 助手里完成，电脑和手机上都能用。4 个 AI 助手（Claude、ChatGPT、Grok Bot、Muse），22 个创作者技能，3 个平台（YouTube、Instagram、TikTok）。" width="100%" />
   </a>
 </p>
 
@@ -47,10 +47,10 @@ Kabo 是 YouTube、Instagram 和 TikTok 创作者的 AI 搭档。这个仓库就
 
 - **一个 Kabo，四个助手。** 同一个账号、同一份已保存的个人档案、同一套技能，在
   Claude、ChatGPT、Grok Bot 和 Muse 里都能用（Claude Code 和 Codex 里也一样）。设置一次，随处提问。
-- **用手机就能让一条爆款视频换成你本人出镜。** 发给 Kabo 一条爆火的口播视频链接，
-  它会拆解这条视频、起草你的脚本，最后交付一条做好的竖屏 MP4。
+- **用手机就能照着一条爆款做出你自己的视频。** 发一个链接、一段脚本或者只是一个主题，
+  Kabo 先报价，再给你看分镜，确认后渲染出一条 Kabo 画风的动画 MP4。
   视频是在 Kabo 的服务器上制作的，所以你可以在助手的手机 App 里发起，过一会儿回来取成片。
-  复刻需要插件 1.0.56 或更新版本，旧版请先升级。
+  做视频需要插件 2.0 或更新版本。
 
 新注册的 Kabo 账号，前 7 天每天有 100 点积分。详情见[价格页](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free)。
 
@@ -64,14 +64,6 @@ Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable
 > 想了解产品全貌，请看 [kabo.sh/llms.txt](https://kabo.sh/llms.txt)。
 
 ## 看看实际效果
-
-<p align="center">
-  <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake">
-    <img src="../readme/remake-before-after.png" alt="翻拍一条爆款视频。左边：原版口播视频。右边：Kabo 翻拍版，换了另一位创作者出镜，镜头、标题、清单和麦克风都和原版对得上。步骤：发送链接，Kabo 拆解视频并起草你的脚本，你确认模型和费用估算，Kabo 交付一条做好的竖屏 MP4。" width="100%" />
-  </a>
-</p>
-
-<p align="center"><sub>原版视频和它的 Kabo 翻拍版，取自 <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake_caption">kabo.sh</a> 上展示的那一对，在那里可以完整观看两条视频。</sub></p>
 
 一条每日精选在聊天里是这样的：
 
@@ -90,7 +82,7 @@ Kabo  我对照你确认过的两个内容方向，扫描了过去 7 天的 Inst
       2.「好到让人舍不得划走的开头」                 2.4 倍
       3.「它火起来的原因其实不对」                   2.4 倍
 
-      下一步：你可以说“拆解第 1 条”“写我的版本”，或者“把第 1 条翻拍成我出镜的版本”。
+      下一步：你可以说“拆解第 1 条”“写我的版本”，或者“照着第 1 条做一条视频”。
       Kabo 从不替你发布。发布之后，等帖子满 24 小时，
       再来让我复盘。
 ```
@@ -126,8 +118,7 @@ Kabo  我对照你确认过的两个内容方向，扫描了过去 7 天的 Inst
       <sub><b>新作品复盘</b>（Muse）：每条作品都和创作者自己平时的数据比较，再给出下一条视频的建议。</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="../readme/shot-remake-claude-code.png" alt="Claude Code 终端：翻拍已完成，总用时 16 分 20 秒，成片 20.9 秒，并列出费用明细。" width="100%" /><br />
-      <sub><b>翻拍成片交付</b>（Claude Code）：一条做好的 MP4，并报告用时、时长和费用。</sub>
+      <sub><b>做视频</b>：从 2.0 起，Kabo 用自己的画风做动画视频，渲染前先给你审分镜。新的截图稍后补上。</sub>
     </td>
   </tr>
 </table>
@@ -146,7 +137,7 @@ Kabo  我对照你确认过的两个内容方向，扫描了过去 7 天的 Inst
 
 - ✅ 每天早上三条精选，贴合你自己的内容方向，每一条都对照作者平时的播放量来衡量。
 - ✅ 每个发现都附有来源链接、时间范围和样本量，还会告诉你哪些东西没法衡量。
-- ✅ 发一个链接，就能拿到由你本人出镜的成片，全程在你已经在用的助手里完成。
+- ✅ 发一个链接、一段脚本或一个主题，先审分镜，再拿到做好的动画视频，全程在你已经在用的助手里完成。
 
 ## 每日节奏
 
@@ -167,7 +158,7 @@ Kabo 是设计来天天用的，不是用一次就丢。
 | 要做的事 | Kabo 怎么做 | 技能 |
 | --- | --- | --- |
 | **开始使用，并养成每日节奏** | 首次使用的设置、每天三条精选、每条新帖子的复盘 | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **把视频做出来** | 把最长 10 分钟的爆款口播或配音视频翻拍成由你出镜的版本，根据你确认过的脚本做一条视频，或者修改已交付的视频 | `remake-viral-video` |
+| **把视频做出来** | 用样片、参考视频，或者只用一个主题或脚本，做一条 Kabo 画风的动画视频；渲染前先报价、先审分镜，还能单独重做某一帧或某一镜 | `kabo-make-video` |
 | **发现现在什么在起量** | 当前趋势，以及表现突出的内容背后的规律，并对照每个账号自己的基准来衡量 | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **研究同行** | 找到可比的账号，对比他们最近的内容，指出定位上的空白 | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **复盘账号** | 什么有效、什么在拖后腿，以及哪些该继续、停掉或试一试。深度复盘还会真正去看视频。也能诊断流量下滑 | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
@@ -183,7 +174,7 @@ Kabo 是设计来天天用的，不是用一次就丢。
 ```text
 带我上手 Kabo。
 我今天该做什么？
-把这条视频翻拍成我出镜的版本：<口播视频链接>
+照着这条视频做一条白板风格的视频：<链接>
 为什么 @handle 在 Instagram 上涨得这么快？
 拆解一下这条 Reel 的开头钩子：<链接>
 我这个月的 TikTok 流量下滑了，是哪里变了？
@@ -221,7 +212,7 @@ npx -y kabo-sh install
 | **Grok Bot** | ✅ 已支持 | 把上面的消息粘贴给 Bot。它会把 Kabo 作为应用添加进去，并在 Bot 的电脑上加载技能。 |
 | **Muse** | ✅ 已支持 | 粘贴上面的消息。Muse 会把 Kabo 添加为自定义连接器，并在它的电脑上加载技能。 |
 | **豆包工作、千问工作、DeepSeek Harness 和 WorkBuddy** | ✅ 已支持 | 运行 `npx -y kabo-sh install`，或按 [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) 手动安装。第一条消息请点名技能，例如“请用 start-with-kabo 技能带我上手”。新建的连接会申请读写权限。2026-11-16 之前授权的连接可能仍是只读；这时 Start With Kabo 会在关联账号或保存内容支柱前提出重新连接。 |
-| **Cursor 和其他 MCP 客户端** | 尚未测试 | 把 `https://kabo.sh/mcp-pub` 作为支持 OAuth 的远程 MCP 服务器添加进去，再添加技能。 |
+| **Cursor 和其他 MCP 客户端** | 尚未测试 | 把 `https://kabo.sh/mcp` 作为支持 OAuth 的远程 MCP 服务器添加进去，再添加技能。 |
 
 你需要一个 Kabo 账号；用 Google 登录就会自动创建。这些工作流需要 Python 3，以及一个助手可以读写的工作区。
 
@@ -234,11 +225,14 @@ npx -y kabo-sh install
 ### 已经连接过 Kabo？只需添加技能
 
 连接提供数据工具，技能提供工作流。如果你已经自己连接了
-`https://kabo.sh/mcp-pub`，用一条命令添加技能即可，原来的连接保持不变：
+`https://kabo.sh/mcp`，用一条命令添加技能即可，原来的连接保持不变：
 
 ```sh
 npx skills add 'kabo-sh/kabo-mcp-plugin#stable' --skill '*'
 ```
+
+之前用 Kabo 1.x 连接过？那个连接指向 `https://kabo.sh/mcp-pub`，2.0 的技能不会用它。请先删掉它并连接
+`https://kabo.sh/mcp`，再添加技能。
 
 用 Git 和 ZIP 安装、固定版本、更新和卸载的方法，见
 [安装参考](../installation.md#skills-only)。
@@ -267,7 +261,7 @@ Kabo 是我们做的，所以请把这部分当作我们自己的看法。表中
 | --- | --- | --- | --- | --- |
 | 在哪里用 | 在 Claude、ChatGPT、Grok Bot 和 Muse 里，在浏览器里，以及 iPhone 和 Android App 里 | 网页应用、浏览器扩展和手机 App，另有一个 MCP 服务，可接入 ChatGPT、Claude、Muse、Cursor、Grok、Codex 等客户端 | 面向 YouTube 的 Chrome 扩展和手机 App | 网页应用 |
 | 支持的平台 | YouTube、Instagram 和 TikTok | 以 YouTube 为主，另有 Instagram 公开数据研究 | YouTube | YouTube |
-| 能否做出由你出镜的成片 | 能：把爆款口播视频翻拍成做好的 MP4 | 它的 MCP 工具清单里有长视频切片和 AI 封面 | 不能：提供视频和封面工具 | 不能：提供封面搜索和视频选题 |
+| 能否做出成片 | 能：照着参考视频、脚本或主题，做一条 Kabo 画风的动画 MP4 | 它的 MCP 工具清单里有长视频切片和 AI 封面 | 不能：提供视频和封面工具 | 不能：提供封面搜索和视频选题 |
 | 贴合你自己内容方向的每日精选 | 有，每天最多三条 | 有面向你 YouTube 频道的每日选题（Daily Ideas） | 有“下一条视频选题”（Next Video Ideas） | 有带筛选条件的爆款视频工具（Outliers） |
 | YouTube 关键词评分 | 没有专门的关键词评分 | 有 | 有：关键词探索器（Keyword Explorer） | 未列出 |
 | 会不会改动你的频道 | 绝不：它不发布，也不编辑 | 经你同意后，可以修改标题、简介、标签和封面，回复评论，并发布 Instagram Reels | 批量编辑和定时发布 | 未列出 |
@@ -285,7 +279,7 @@ Instagram 和 TikTok、在你已经在用的助手里工作、并且能把一个
 - **套餐。** Pro 和 Ultra 提供更多每日积分。当前价格见
   [价格页](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_pricing)。
 
-翻拍开始之前，Kabo 会先给出可选的模型和费用估算，等你确认后才会动手。
+每个视频阶段开始之前，Kabo 都会先告诉你要花多少积分，等你确认后才会动手；最终渲染之前你会先审分镜。
 
 ## 隐私
 
@@ -302,10 +296,14 @@ Instagram 和 TikTok、在你已经在用的助手里工作、并且能把一个
 
 ## 新动态
 
+2.0 的更新：
+
+- **先审分镜，再出视频。** `kabo-make-video` 用样片、参考视频或者只用一个主题，做 Kabo 画风的动画视频，先报价、再审分镜、最后渲染。它取代了 `remake-viral-video`；Kabo 的连接地址是 `https://kabo.sh/mcp`。
+- **用过 Kabo 1.x 的，需要重新连接一次。** Kabo 2.0 连接的是 `https://kabo.sh/mcp`。1.x 添加的连接（`https://kabo.sh/mcp-pub`）不能配合 2.0 的技能使用：请删掉它，添加 `https://kabo.sh/mcp` 并重新登录（[更新方法](../installation.md#updating-uninstalling-and-rollback)）。
+
 2026 年 11 月的更新：
 
 - **每日节奏。** `start-with-kabo`、`pick-daily-viral-videos` 和 `review-new-posts` 先帮你一次设置好，之后每天给你送来精选和帖子复盘。
-- **用你自己的文件翻拍。** `remake-viral-video` 现在除了公开链接，也接受你设备上的视频和照片。
 - **任何助手都能一条消息安装。** [INSTALL.md](../../INSTALL.md) 让 Grok Bot、Muse 和其他助手可以替你安装 Kabo。
 
 每个版本都列在[发布页](https://github.com/kabo-sh/kabo-mcp-plugin/releases)。
@@ -335,10 +333,10 @@ AI 视频生成限时免费。新账号前 7 天每天有 100 点积分。之后
 </details>
 
 <details>
-<summary><b>真的能用手机翻拍视频吗？</b></summary>
+<summary><b>真的能用手机做视频吗？</b></summary>
 
-能。视频是在 Kabo 的服务器上制作的，不在你的设备上。在助手的手机 App 里提出翻拍请求，
-确认模型和费用估算，过一会儿回来取做好的 MP4 即可。
+能。视频是在 Kabo 的服务器上制作的，不在你的设备上。在助手的手机 App 里提出请求，
+确认报价和分镜，过一会儿回来取做好的 MP4 即可。
 </details>
 
 <details>

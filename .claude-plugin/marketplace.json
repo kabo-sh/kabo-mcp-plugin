@@ -1,6 +1,6 @@
 {
   "name": "kabo-mcp-plugin",
-  "description": "Kabo creator research plugin for Claude Code, published from the kabo-sh/kabo-mcp-plugin repository.",
+  "description": "Kabo creator research and video plugin for Claude Code, published from the kabo-sh/kabo-mcp-plugin repository.",
   "owner": {
     "name": "Dealism",
     "email": "support@kabo.sh",

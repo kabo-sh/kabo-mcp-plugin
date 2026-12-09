@@ -77,13 +77,13 @@ This repository implements them in Node, so CI does not need Python for this val
 - **KS2.1**: `SKILL.md` and text files under `references/` must not refer to host-private runtimes.
   - This includes `kabo-run-pipeline`, `PLUGIN_ROOT` / `CLAUDE_PLUGIN_ROOT`, and host-added tool
     namespace names such as `mcp__*`.
-  - Always use the tool names exposed on `/mcp-pub`.
-- **KS2.2**: Runtime tool dependencies must come from `/mcp-pub`. List every required tool name in
+  - Always use the tool names exposed on `/mcp`.
+- **KS2.2**: Runtime tool dependencies must come from `/mcp`. List every required tool name in
   `allowed-tools`, separated by spaces.
-  - Every entry must appear in `contracts/directory-mcp/tools-list.json`.
-  - Every `/mcp-pub` tool mentioned in `SKILL.md` or `references/` must be listed in `allowed-tools`.
+  - Every entry must appear in `contracts/mcp-v2/tools-list.json`.
+  - Every `/mcp` tool mentioned in `SKILL.md` or `references/` must be listed in `allowed-tools`.
   - The abandoned registry tools `list_research_skills` / `get_research_skill` were removed from
-    `/mcp-pub` on 2026-10-22 and are absent from the tool list, so they fail the preceding rule.
+    `/mcp` on 2026-10-22 and are absent from the tool list, so they fail the preceding rule.
   - Note: `allowed-tools` is experimental in the open specification. Some hosts treat it as a list
     of preauthorized tools. In Kabo, it is a dependency list. Each host's actual behavior must be
     tested individually.
@@ -96,8 +96,8 @@ This repository implements them in Node, so CI does not need Python for this val
     pretending that the step is complete.
   - Keep local-file features (unpublished videos and local subtitles), declaring their dependencies
     under this rule.
-  - Skills that depend on `/mcp-pub` tools must state the required Kabo MCP connection:
-    `https://kabo.sh/mcp-pub`.
+  - Skills that depend on `/mcp` tools must state the required Kabo MCP connection:
+    `https://kabo.sh/mcp`.
   - State the Kabo OAuth permissions needed by `allowed-tools`, using the format
     `Kabo permission: data.` For optional permissions, state their purpose and trigger; for example,
     use `workspace:write` only when the user asks to save or link something. Permissions are derived
@@ -177,7 +177,7 @@ would tie the rules to a particular model, violating the default assumptions.
   | `execution`, `pipeline`, `min_plugin_version`, etc. | Remove |
 
 - **KS6.2**: Do not include `references/mcp-bindings.json`. Replace logical connector-to-tool mappings
-  with declarations in `allowed-tools`, and use `/mcp-pub` tool names directly in scripts and the body.
+  with declarations in `allowed-tools`, and use `/mcp` tool names directly in scripts and the body.
 - **KS6.3**: Do not include an `agents/` directory, including Codex's `agents/openai.yaml`.
   - When omitted, `policy.allow_implicit_invocation` defaults to `true`, matching the plugin's needs.
   - MCP entries in `dependencies` declare the same `kabo` connection as the plugin's `mcp.json`,
@@ -222,13 +222,8 @@ Place scripts in `scripts/`. There are no strict general constraints, but script
     re-signing itself fails (`not_found` / `service_unavailable`) should the original tool be called
     again with `"delivery": "download"` (which reruns the operation). Re-signing does not introduce
     another network access path: it still uses a signed URL returned by a Kabo tool.
-  - `upload --file --input` (remake-viral-video only, 2026-11-12): sends one local video or photo the
-    user gave to the signed `storage.googleapis.com` upload link an `upload_file` result returned
-    (read from a file or stdin, never argv). One POST opens the resumable session with exactly the
-    signed headers (any other header, such as Authorization, is refused), then one PUT sends the file's
-    bytes to the session link, which must also be on `storage.googleapis.com`. No redirects. Errors and
-    output must not repeat URLs, signatures or object names; the user's file name is never sent (the
-    upload is named by the file's sha256). `upload_file` with only the `file_id` then checks size and type on the server.
+  - No Skill script uploads files. `kabo-make-video` uses `upload_file` with `mode: "page"` (a browser
+    upload page) where the host has no file access, and the host's own direct upload otherwise.
   - Lint flags network-library usage for audit but does not check hostnames. PR review must verify
     that there is no network access beyond the paths above.
 - **KS7.4** (audit): Keep executable scripts under `scripts/`.

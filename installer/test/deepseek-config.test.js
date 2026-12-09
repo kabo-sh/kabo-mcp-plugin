@@ -66,6 +66,12 @@ function fixtureFor(t, original) {
   fs.mkdirSync(path.dirname(patch), { recursive: true });
   fs.writeFileSync(patch, original);
   fs.mkdirSync(path.join(fixture, "kabo-mcp-plugin/.git"), { recursive: true });
+  // The installer copies only 2.x Skills whose bundle connects to the V2 address, so the stand-in clone is one.
+  fs.writeFileSync(path.join(fixture, "kabo-mcp-plugin/plugin.json"), JSON.stringify({ version: "2.0.0" }));
+  fs.writeFileSync(
+    path.join(fixture, "kabo-mcp-plugin/.mcp.json"),
+    JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp" } } }),
+  );
   const bin = path.join(fixture, "bin");
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, "npx"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
@@ -100,4 +106,21 @@ test("the real CLI preserves sibling entries, backs up once and is idempotent", 
   assert.equal(fs.readFileSync(patch, "utf8"), installed);
   assert.deepEqual(fs.readdirSync(path.dirname(patch)), beforeRetry);
   assert.equal(fs.readFileSync(path.join(path.dirname(patch), backups[0]), "utf8"), original);
+});
+
+test("the real CLI refuses a 2.x clone whose MCP config still points to /mcp-pub and copies nothing", (t) => {
+  const original = "- insert:\n    - id: other-plugin\n";
+  const { patch, fixture, run } = fixtureFor(t, original);
+  fs.writeFileSync(
+    path.join(fixture, "kabo-mcp-plugin/.mcp.json"),
+    JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp-pub" } } }),
+  );
+  const skill = path.join(fixture, "kabo-mcp-plugin/skills/test-skill");
+  fs.mkdirSync(skill, { recursive: true });
+  fs.writeFileSync(path.join(skill, "SKILL.md"), "---\nname: test-skill\ndescription: Fixture\n---\n");
+  const result = run();
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stdout, /does not connect to https:\/\/kabo\.sh\/mcp \(\.mcp\.json points to https:\/\/kabo\.sh\/mcp-pub\)/);
+  assert.equal(fs.existsSync(path.join(fixture, ".agents/skills/test-skill")), false);
+  assert.equal(fs.readFileSync(patch, "utf8"), original);
 });

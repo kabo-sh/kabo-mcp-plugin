@@ -431,7 +431,7 @@ test("craft teardown: a forced whole-video observation still takes server frames
 });
 
 test("the synthetic whole-video fixture is valid against the MCP output schema", async () => {
-  const tools = JSON.parse(readFileSync(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8"));
+  const tools = JSON.parse(readFileSync(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8"));
   const list = Array.isArray(tools) ? tools : tools.tools;
   for (const name of ["get_analysis_run", "analyze_content_video"]) {
     const ajv = new Ajv({ allErrors: true, strict: false, logger: false });
@@ -2145,7 +2145,7 @@ print(json.dumps(viewer_response.read(b"MCP error -32603: subscription_required:
 // window, the first 50 seconds every 0.5s.
 const DEFAULT_WINDOW = { start_s: 0, end_s: 50, interval_s: 0.5 };
 const keyframesOf = (call) => call.arguments.requests.find((request) => request.operation === "extract_keyframes").parameters;
-const pinnedKeyframes = JSON.parse(readFileSync(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools
+const pinnedKeyframes = JSON.parse(readFileSync(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools
   .find((tool) => tool.name === "public_video_extract_keyframes");
 
 test("keyframes request: the contract's max_frames, shot starts and the default window by default, and the opening card's dense window", async (t) => {
@@ -2714,7 +2714,7 @@ test("source unavailable: one marker and one statement, from the observation, th
 // Side calls: a find-the-song request adds one identify_video_song call and the audience-response card one
 // summarize_video_comments call. Each rides in the observation's first hand-over (no round of its own, KS9), is
 // read once, and whatever it brings, nothing included, becomes evidence the same way on every host.
-const pinnedTools = new Map(JSON.parse(readFileSync(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
+const pinnedTools = new Map(JSON.parse(readFileSync(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
 const pinnedInput = (name) => new Ajv({ strict: false, logger: false, validateFormats: false }).compile(pinnedTools.get(name).inputSchema);
 const pinnedOutput = (name) => new Ajv({ strict: false, logger: false, validateFormats: false }).compile(pinnedTools.get(name).outputSchema);
 const SONG = {
@@ -2922,7 +2922,7 @@ test("quick by default: every sampled operation of a link carries quick_above_s 
   const [uploadCall] = callLines(python("observe_video.py", ["--url", `kabo-file:${uuid(9)}`, "--mode", "diagnosis"], uploaded).out);
   assert.equal(uploadCall.arguments.requests.some((request) => "quick_above_s" in request.parameters), false);
   // The threshold is the one constant, and the contract takes it on the three operations.
-  const tools = new Map(JSON.parse(readFileSync(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
+  const tools = new Map(JSON.parse(readFileSync(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
   for (const name of ["public_video_extract_keyframes", "public_video_fetch_transcript", "public_video_measure_media_signals"]) {
     const quick = tools.get(name).inputSchema.properties.parameters.properties.quick_above_s;
     assert.deepEqual([quick.type, quick.minimum, quick.maximum], ["integer", 30, 3600], name);

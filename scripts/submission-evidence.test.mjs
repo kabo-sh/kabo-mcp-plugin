@@ -14,7 +14,7 @@ function fixture(t) {
   const release = { commit: "a".repeat(40), version: "1.0.0", zipSha256: "b".repeat(64), toolsSha256: hash(body) };
   fs.writeFileSync(path.join(root, "report.txt"), body);
   const receipt = {
-    format: "kabo.openai-acceptance.v1", environment: "production", resource: "https://kabo.sh/mcp-pub", release,
+    format: "kabo.openai-acceptance.v1", environment: "production", resource: "https://kabo.sh/mcp", release,
     checks: acceptanceChecks.map(id => ({ id, status: "passed", performedAt: "2026-10-10T00:00:00Z", artifact: "report.txt", sha256: hash(body) })),
   };
   const evidencePath = path.join(root, "acceptance.json");

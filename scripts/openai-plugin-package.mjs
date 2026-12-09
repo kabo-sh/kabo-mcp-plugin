@@ -155,7 +155,7 @@ export function validatePackage(files) {
     Array.isArray(mcp.mcpServers) ||
     servers.length !== 1 ||
     servers[0]?.type !== "streamable-http" ||
-    !["https://kabo.sh/mcp", "https://kabo.sh/mcp-pub"].includes(servers[0]?.url) ||
+    !["https://kabo.sh/mcp"].includes(servers[0]?.url) ||
     Object.keys(servers[0]).some(
       (key) => !["type", "url"].includes(key),
     )

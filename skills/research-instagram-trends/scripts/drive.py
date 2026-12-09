@@ -41,7 +41,7 @@ The manual commands these stages replace, unchanged in what they run and write:
     compose_report.py … ; validate_output.py … ; render_creator_report.py …
 
 Connector calls are handed to the model (connector_driver.py): the stage prints each call as a
-named /mcp-pub tool call and stops, the model makes it and saves the complete result to the file
+named /mcp tool call and stops, the model makes it and saves the complete result to the file
 named under it, and the same stage run again with `--placed` fetches (or stages) and places it. With a
 profile attached the collect calls carry `include`; when Kabo refuses one only for it, the same
 stage run with `--without-include` hands it over once more without it (attach_creator_profile.py).

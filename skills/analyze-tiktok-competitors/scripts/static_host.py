@@ -43,7 +43,7 @@ ARTIFACT_REF_META = "kabo.sh/object_ref"
 RESIGN_TOOL = "get_research_data_download"
 
 
-# The data operations this Skill uses map one-to-one to /mcp-pub tool names; only results of these tools are accepted as evidence.
+# The data operations this Skill uses map one-to-one to /mcp tool names; only results of these tools are accepted as evidence.
 CONNECTOR_TOOLS = {
     "tiktok-discovery/search_videos": "tiktok_discovery_search_videos",
     "tiktok-discovery/list_comments": "tiktok_discovery_list_comments",
@@ -406,6 +406,8 @@ def renew_hint(tool, envelope):
         aliases = globals().get("ROUTE_ALIASES", {})
         original = next((name for key, name in CONNECTOR_TOOLS.items()
                          if actual == key or actual in aliases.get(key, ())), "the original data tool")
+    # A response-only name (OUTBOUND_NAMES, where a Skill declares it) is called again under the tool it answers for.
+    original = globals().get("OUTBOUND_NAMES", {}).get(original, original)
     ref = envelope.get("evidence_ref")
     # What re-signing a projection tool returns is the raw envelope of the answering route, not the projection; the only option is to call the original tool once more.
     if isinstance(ref, str) and ref and original not in PROJECTIONS:
@@ -589,7 +591,7 @@ def fetch_artifacts(tool, value, structured):
 
 
 # Composite fetch tool (kabo-composite-fetch.v1, docs/skills-spec.md KS8): the backend finishes a multi-round fetch in one call,
-# calls[] is every single-tool call the backend actually issued, and calls[i].result is exactly the same as the result envelope of a single /mcp-pub data tool.
+# calls[] is every single-tool call the backend actually issued, and calls[i].result is exactly the same as the result envelope of a single /mcp data tool.
 # On write, items are split apart: each item goes through the same validation and naming as stage according to calls[i].tool (<id>.json + <id>.meta, bodies byte-identical),
 # the sidecar additionally records composite_tool / composite_id / composite_index / composite_group / composite_parameters;
 # finally a whole-run record <composite_id>.json + .meta is written (sidecar tool is the composite tool, schema_version is COMPOSITE_RECORD),
@@ -602,7 +604,7 @@ COMPOSITE_TOOLS = {"collect_account_history", "collect_tiktok_video_candidates",
 
 
 def failed_composite(value):
-    # When every item fails, the composite result as a whole is status: failed, and /mcp-pub also sets isError, following the research-chain basis, but still carries the full composite result:
+    # When every item fails, the composite result as a whole is status: failed, and /mcp also sets isError, following the research-chain basis, but still carries the full composite result:
     # an item-level failure is the final state of the fetched object (e.g. upstream refuses the download), is written to disk as usual, and is left to the driver to degrade by gap; only an error without a composite result is reported verbatim.
     structured = value.get("structuredContent")
     if structured is None:
@@ -865,7 +867,9 @@ KEY_LIMIT = 128
 
 def job_call(tool, raw_parameters, attempt):
     """The arguments of one deferred media call, with its idempotency_key beside `parameters`."""
-    if not (tool.startswith("public_video_") and tool in CONNECTOR_TOOLS.values()):
+    # Response-only names (INBOUND_ONLY_TOOLS, where a Skill declares them) are accepted as results but never called.
+    if not (tool.startswith("public_video_") and tool in CONNECTOR_TOOLS.values()
+            and tool not in globals().get("INBOUND_ONLY_TOOLS", ())):
         raise ValueError("Not a deferred media tool of this Skill: " + tool)
     if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
         raise ValueError("--attempt must be a positive integer")

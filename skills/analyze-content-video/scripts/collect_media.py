@@ -105,7 +105,7 @@ SAVE_RULE = ("Do not save the result. Its download url holds its result id: the 
              "only when the resume says the id expired.")
 
 
-# A video the creator attached in Kabo: the same reference form as remake-viral-video's static_host.py FILE_REF_RE.
+# A video the creator attached in Kabo: the kabo-file:<id> reference form that upload_file returns.
 FILE_REF_RE = re.compile(r"^kabo-file:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$", re.IGNORECASE)
 
 

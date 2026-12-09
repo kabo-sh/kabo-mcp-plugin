@@ -3,7 +3,7 @@
 // installer in dry-run mode and compare what it would do with INSTALL.md, host-auth.json, the MCP configs and the
 // marketplace manifests, so a change on either side fails here until the other side follows.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -245,4 +245,37 @@ test("WorkBuddy: INSTALL.md says to restart WorkBuddy before trusting the connec
   assert.match(section, /Quit WorkBuddy completely and open it again/);
   assert.match(section, /Trust/);
   assert.match(section, /--host workbuddy-ai/);
+});
+
+// The installer connects to the V2 address, so it must never hand out the 1.x Skills that stable still holds before
+// 2.0 is released. A local upstream stands in for GitHub, so `git pull --ff-only` runs offline.
+// A 2.x bundle whose MCP config still points to /mcp-pub is refused as well.
+test("skills only: Skills older than 2.x on the stable branch are refused, 2.x Skills are accepted", async (t) => {
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd, stdio: "pipe", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" } });
+  const cases = [
+    ["1.0.70", "https://kabo.sh/mcp-pub", false],
+    ["2.0.0", "https://kabo.sh/mcp", true],
+    ["2.0.0", "https://kabo.sh/mcp-pub", false],
+  ];
+  for (const [version, url, accepted] of cases) {
+    const home = await temp(t);
+    const upstream = path.join(home, "upstream");
+    await mkdir(path.join(upstream, "skills/demo"), { recursive: true });
+    await writeFile(path.join(upstream, "plugin.json"), JSON.stringify({ version }));
+    await writeFile(path.join(upstream, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url } } }));
+    await writeFile(path.join(upstream, "skills/demo/SKILL.md"), "---\nname: demo\n---\n");
+    git(upstream, "init", "-q", "-b", "stable");
+    git(upstream, "add", "-A");
+    git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "seed");
+    git(home, "clone", "-q", upstream, path.join(home, "kabo-mcp-plugin"));
+    const result = spawnSync(process.execPath, [path.join(installerDir, "bin/kabo.js"), "install", "--host", "skills-only"], {
+      env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home },
+      encoding: "utf8",
+    });
+    assert.equal(result.status === 0, accepted, `${version} ${url}: ${result.stdout}${result.stderr}`);
+    const wrongVersion = !version.startsWith("2.");
+    assert.equal(result.stdout.includes(`Skills on the stable branch are version ${version}`), wrongVersion, result.stdout);
+    assert.equal(/does not connect to https:\/\/kabo\.sh\/mcp \(\.mcp\.json points to https:\/\/kabo\.sh\/mcp-pub\)/.test(result.stdout), !wrongVersion && !accepted, result.stdout);
+    assert.equal(result.stdout.includes("Skills are in "), accepted, `${version} ${url}: Skills offered only when accepted`);
+  }
 });

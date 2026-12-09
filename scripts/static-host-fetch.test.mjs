@@ -73,9 +73,10 @@ for scenario in scenarios:
 print(json.dumps(report))
 `;
 
-// review-thumbnail reviews uploaded images and calls no Kabo data tool, so it ships no static_host.py runtime.
-// Every other Skill must still carry one.
-const IMAGE_ONLY_SKILLS = ["review-thumbnail"];
+// review-thumbnail reviews uploaded images and calls no Kabo data tool, and kabo-make-video drives Kabo's cloud
+// video tools directly with no local scripts, so neither ships a static_host.py runtime. Every other Skill must
+// still carry one.
+const IMAGE_ONLY_SKILLS = ["review-thumbnail", "kabo-make-video"];
 const allSkills = (await readdir(path.join(root, "skills"))).sort();
 for (const id of IMAGE_ONLY_SKILLS) assert.ok(allSkills.includes(id), `${id} is listed as image-only but is not a Skill`);
 const skills = allSkills.filter((id) => !IMAGE_ONLY_SKILLS.includes(id));
@@ -474,7 +475,7 @@ test("fetch and stage do not point back at each other: when all artifacts are un
 });
 
 test("the shared part of every static_host.py copy is identical verbatim; calls handed to the model carry delivery, and the pinned tools/list declares it", async (t) => {
-  const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
+  const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/mcp-v2/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
   const shared = new Set();
   for (const id of fetchSkills) {
     const text = await readFile(path.join(root, "skills", id, "scripts/static_host.py"), "utf8");
@@ -499,7 +500,8 @@ if "public_calls" in module:
     # Aggregate tools are also handed off with delivery; the input arguments stay at the top level unchanged.
     for name in sorted(module.get("AGGREGATE_SCHEMAS", {})):
         calls += module["public_calls"]({"tool": name, "arguments": {"window": "x"}})
-print(json.dumps({"declared": sorted(set(tools.values()) | module["JOB_TOOLS"]), "calls": calls}))
+# Response-only names (INBOUND_ONLY_TOOLS) are never called, so they need no delivery input.
+print(json.dumps({"declared": sorted((set(tools.values()) - set(module.get("INBOUND_ONLY_TOOLS", ()))) | module["JOB_TOOLS"]), "calls": calls}))
 `;
   let handed = 0;
   for (const id of fetchSkills) {

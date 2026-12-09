@@ -3,7 +3,7 @@
   "mcpServers": {
     "kabo": {
       "type": "streamable-http",
-      "url": "https://kabo.sh/mcp-pub"
+      "url": "https://kabo.sh/mcp"
     }
   }
 }

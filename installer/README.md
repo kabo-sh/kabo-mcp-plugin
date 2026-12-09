@@ -13,7 +13,7 @@ command per assistant (`--host all` installs into every one it found). An AI ass
 should always pass its own `--host` and relay only its own steps.
 
 Each result says what was done and what is not done yet (reload, trust, sign-in). Kabo is ready only after
-the sign-in and a successful `get_research_capabilities` call.
+the sign-in and a successful `get_workspace_context` call.
 
 What it does, by assistant:
 
@@ -31,10 +31,10 @@ What it does, by assistant:
 - **Doubao Work** (豆包工作) found: copies every Kabo Skill folder in full to `~/.agents/skills` (the
   folder Doubao reads). Doubao has no config file for connections, so the command prints the exact steps
   to add it in the app (插件 · 技能 · 工作台 → 管理 → 连接器 → 添加 → 自定义连接器, name `kabo`, type HTTP,
-  address `https://kabo.sh/mcp-pub`, then 去授权 and sign in). Doubao never picks a Skill by itself, so the
+  address `https://kabo.sh/mcp`, then 去授权 and sign in). Doubao never picks a Skill by itself, so the
   first message must name it: 「请用 start-with-kabo 技能带我开始」.
 - **Qwen Work** (千问工作) found: copies the Skills to `~/.qwenworkcn/skills` and adds
-  `{"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp-pub"}}}` to `~/.qwenworkcn/mcp.json`, keeping every
+  `{"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp"}}}` to `~/.qwenworkcn/mcp.json`, keeping every
   other server and the rest of the file (a timestamped `.kabo-backup-*` copy is written first; the file is
   left alone if it is not valid JSON). Restart Qwen Work and sign in when it asks. Create a project with a working folder you choose,
   and start Kabo and create daily tasks inside that project. First message:

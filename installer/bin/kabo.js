@@ -7,11 +7,14 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { removeRetiredSkills } = require("./retired-skills.js");
+const { skillFrontmatter, museSkillYaml } = require("./muse-skill.js");
+const { checkBundle } = require("./bundle-check.js");
 
 const VERSION = require("../package.json").version;
 const REPO = "kabo-sh/kabo-mcp-plugin";
 const REPO_URL = `https://github.com/${REPO}`;
-const MCP_URL = "https://kabo.sh/mcp-pub";
+const MCP_URL = "https://kabo.sh/mcp";
 const INSTALL_DOC = `${REPO_URL}/blob/stable/INSTALL.md`;
 const HOME = os.homedir();
 const CLONE_DIR = path.join(HOME, "kabo-mcp-plugin");
@@ -179,8 +182,27 @@ function cloneSkills() {
 }
 
 function cloneSkillsOnce() {
-  if (exists(path.join(CLONE_DIR, ".git"))) return run("git", ["-C", CLONE_DIR, "pull", "--ff-only"]);
-  return run("git", ["clone", "--branch", "stable", "--single-branch", `${REPO_URL}.git`, CLONE_DIR]);
+  const ok = exists(path.join(CLONE_DIR, ".git"))
+    ? run("git", ["-C", CLONE_DIR, "pull", "--ff-only"])
+    : run("git", ["clone", "--branch", "stable", "--single-branch", `${REPO_URL}.git`, CLONE_DIR]);
+  return ok && (dryRun || skillsMatchConnection());
+}
+
+// This installer connects to the V2 address (MCP_URL), which only Plugin 2.x Skills call. Until 2.x reaches the
+// stable branch, stable still holds 1.x Skills written for the old address; pairing them would leave every Skill
+// calling tools the connection does not have, so stop instead of copying them. The bundle must be exactly major 2
+// and its MCP config must point at MCP_URL (a 2.x bundle still on /mcp-pub is refused too).
+function skillsMatchConnection() {
+  const verdict = checkBundle(CLONE_DIR, MCP_URL);
+  if (verdict.ok) return true;
+  if (verdict.reason === "endpoint") {
+    out(`  The Kabo bundle on the stable branch does not connect to ${MCP_URL} (${verdict.detail}), so its Skills would not match this installer (kabo-sh ${VERSION}).`);
+    out("  Nothing was copied. Try again later, or install with the previous installer:  npx kabo-sh@0.0 install");
+    return false;
+  }
+  out(`  The Skills on the stable branch are version ${verdict.version || "unknown"}, but this installer (kabo-sh ${VERSION}) needs Kabo 2.x Skills for ${MCP_URL}.`);
+  out("  Kabo 2.0 is not on the stable branch yet. Install with the previous installer instead:  npx kabo-sh@0.0 install");
+  return false;
 }
 
 function skillNames() {
@@ -277,44 +299,6 @@ function installCodeBuddyFamily(host) {
   };
 }
 
-// Reads `name` and `description` from a SKILL.md YAML header (inline or folded block values).
-function skillFrontmatter(file) {
-  const text = fs.readFileSync(file, "utf8");
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  const fields = {};
-  if (!match) return fields;
-  const lines = match[1].split(/\r?\n/);
-  for (let i = 0; i < lines.length; i += 1) {
-    const m = lines[i].match(/^([A-Za-z_-]+):\s*(.*)$/);
-    if (!m) continue;
-    let value = m[2].trim();
-    if (/^[>|][-+]?$/.test(value) || value === "") {
-      const block = [];
-      while (i + 1 < lines.length && /^\s+/.test(lines[i + 1])) block.push(lines[(i += 1)].trim());
-      value = block.join(" ");
-    }
-    fields[m[1]] = value.replace(/^["']|["']$/g, "");
-  }
-  return fields;
-}
-
-// Muse finds custom skills through a skill.yaml descriptor next to SKILL.md (checked 2026-11-12:
-// a copied folder plus this file shows up in Muse's skill_search immediately).
-function museSkillYaml(name, source) {
-  const meta = skillFrontmatter(path.join(source, "SKILL.md"));
-  const id = `kabo_${(meta.name || name).replace(/^kabo[-_]/, "")}`.replace(/-/g, "_");
-  const title = `Kabo - ${(meta.name || name).replace(/-/g, " ")}`;
-  const description = meta.description || `Kabo skill ${name}. Use the Kabo connector for data.`;
-  return [
-    `name: ${id}`,
-    `title: ${JSON.stringify(title)}`,
-    `description: ${JSON.stringify(description)}`,
-    "category: Learning and customization",
-    "include_in_prompt: false",
-    "",
-  ].join("\n");
-}
-
 function installMuse() {
   out("Muse (cloud computer)");
   if (!cloneSkills()) return { host: "Muse", ok: false };
@@ -336,6 +320,7 @@ function installMuse() {
       return { host: "Muse", ok: false };
     }
   }
+  if (!retireOldSkills(target, { folderName: (name) => `kabo-${name.replace(/^kabo-/, "")}`, allowMuseDescriptor: true })) return { host: "Muse", ok: false };
   return {
     host: "Muse",
     ok: true,
@@ -346,7 +331,7 @@ function installMuse() {
       `Check with skill_search that the kabo-* skills are found.`,
       `Connection: check whether Kabo tools are already available to you. If not, follow your custom-connector-setup skill to register ${connectionNote}, then give the user the Connect card.`,
       "The user signs in to Kabo in the browser. Never ask for a password, token or API key.",
-      "After sign-in, call the Kabo tool get_research_capabilities with {} to confirm, then run the kabo-start-with-kabo skill.",
+      "After sign-in, call the Kabo tool get_workspace_context with {} to confirm, then run the kabo-start-with-kabo skill.",
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };
@@ -375,7 +360,27 @@ function copySkillFolders(target) {
     out(`  Could not copy the Skills: ${error.message}`);
     return -1;
   }
-  return names.length;
+  return retireOldSkills(target) ? names.length : -1;
+}
+
+// After an upgrade from 1.x, removes the installer-owned copies of Skills that left the plugin (verified by
+// their SKILL.md), so the retired remake-viral-video is not listed next to kabo-make-video.
+// Only Muse's install passes allowMuseDescriptor: no other host's copy ever had an installer-written skill.yaml.
+function retireOldSkills(target, { folderName, allowMuseDescriptor = false } = {}) {
+  try {
+    const { removed, skipped } = removeRetiredSkills(target, { folderName, allowMuseDescriptor, dryRun });
+    for (const dir of removed) {
+      out(`$ rm -r ${dir}  (retired Kabo Skill)`);
+    }
+    for (const { dir, reason } of skipped) {
+      out(`  Left ${dir} in place for you to review: ${reason}.`);
+      out("  It looks like the retired Kabo remake-viral-video Skill, which kabo-make-video replaces. Check it holds nothing of yours, then delete it yourself.");
+    }
+    return true;
+  } catch (error) {
+    out(`  Could not remove a retired Kabo Skill in ${target}: ${error.message}`);
+    return false;
+  }
 }
 
 // ~/.agents/skills is shared: Doubao Work, DeepSeek Harness and Codex all read it. Installing for one of them also
@@ -613,7 +618,7 @@ function installGrokBot() {
       `Save all ${names.length} skills listed above with UpdateSkill, then tell the user how many were saved.`,
       `Connection: check whether Kabo tools are already available to you. If not, add ${connectionNote} as a custom app from this chat and show the user the Connect card.`,
       "The user signs in to Kabo in the browser. Never ask for a password, token or API key.",
-      'After sign-in, call the Kabo tool get_research_capabilities with {} to confirm, then run the kabo-start-with-kabo skill.',
+      'After sign-in, call the Kabo tool get_workspace_context with {} to confirm, then run the kabo-start-with-kabo skill.',
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };
@@ -740,7 +745,7 @@ function install() {
     out("");
   }
   out("Kabo is ready only after the sign-in and one check: the assistant calls the Kabo tool");
-  out("get_research_capabilities with {} and it succeeds. Until then, do not tell the user Kabo is ready.");
+  out("get_workspace_context with {} and it succeeds. Until then, do not tell the user Kabo is ready.");
   out("Kabo never asks for a password or API key here. Sign-in happens in your browser.");
   process.exitCode = failed ? 1 : 0;
 }

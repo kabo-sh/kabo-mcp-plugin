@@ -2,6 +2,70 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 2.0.0-alpha.1
+
+Plugin V2. Pre-release on branch `feat/plugin-v2`; not for the `stable` branch or Kabo Web until the V2 server and
+real-host acceptance are done.
+
+- Hosted keyframe replies: `analyze-content-video` and `review-creator-account-deep` accept `collect_video_media`
+  results named `public_video_extract_keyframes_hosted_media` or `_hosted_stream` (staging, job polling and
+  re-signing), while every outbound call still names `public_video_extract_keyframes`.
+- Kabo Web stays on 1.x: `web-publish.yml` refuses a `v2.*` tag or a `plugin.json` major of 2 or more before any
+  cloud credential is requested, and `scripts/web-publish/plugin-web.mjs` refuses the same at its entry.
+- Installer `kabo-sh` 0.1.0 (not published): it connects to `https://kabo.sh/mcp` and refuses to copy Skills from
+  the `stable` branch until they are 2.x, pointing to `npx kabo-sh@0.0 install` meanwhile.
+- Daily picks no longer carry the retired `remake` hint; `start-with-kabo`'s compatibility line is under 500
+  characters; `kabo-make-video` lists every required field for quotes, frame revisions and shot retakes, explains
+  `storyboard_ref` with `shot_patch`, and gives no render duration (`storyboard.est_seconds` is the film's planned
+  length, not a render time).
+- `kabo-make-video`: review and revision stay in the chat (the server returns no Studio link yet, so no Kabo Studio
+  review or hand-off is promised); retries of a storyboard, frame revision, shot retake or render reuse the same
+  `idempotency_key` and `quote_token`; frame revisions need a `pictures` or `revise_frame` checkpoint and retakes a
+  `render` one; every revision mode regenerates the picture; a `storyboard_unavailable` failure first prepares the
+  storyboard again and, if it repeats on a reference route, offers a narrated script or no-sample route. Retries
+  tell three cases apart: a transport error or timeout reuses the same key and `quote_token`; quote_stale,
+  quote_expired or quote_price_changed re-quotes and needs a fresh yes from the creator when the payable credits
+  went up; a validation or input error is fixed, not retried. A saved `shot_patch` note applies when a `plan`
+  checkpoint continues into `pictures` or on `revise_video_frame`, not on a fresh `pictures` run without a `plan` parent.
+- Manual installs (`INSTALL.md`, `docs/installation.md`) check that the Skills are 2.x before configuring
+  `https://kabo.sh/mcp`, tell 1.x users to change the connection from `/mcp-pub` to `https://kabo.sh/mcp` and
+  reconnect, verify with the V2-only `get_workspace_context`, and say to inspect the retired `remake-viral-video`
+  folder before removing it. The installer accepts only a major-2 bundle whose `.mcp.json` (and `mcp.json`) point
+  to `https://kabo.sh/mcp`; on upgrade it removes `remake-viral-video` only when the folder and every file in it
+  are real (no symlinks), `SKILL.md` has the released Kabo header, every path is in the historical Kabo
+  manifest and every file's SHA-256 matches a released version of that file (so a user edit keeps the folder). A
+  `skill.yaml` is accepted only on Muse, and only byte-identical to the one the Muse install writes. Any other such
+  folder, including one holding an unverifiable `.DS_Store` or `__pycache__/*.pyc`, is left in place with a
+  manual-review notice. The installer's readiness check is the V2-only
+  `get_workspace_context`.
+- The connection moves to the V2 resource `https://kabo.sh/mcp` (`mcp.json`, `.mcp.json`, `host-auth.json`,
+  `runtime-contract.json`, the installer and every Skill's compatibility line). Scopes match the provider's
+  `MCP_V2_RESOURCE_SCOPES`: `openid profile email offline_access` plus `data video workspace:read workspace:write`;
+  `scripts/package-standard.mjs` no longer accepts the retired `account:read` / `registry` / `telemetry` set.
+  Existing installations reconnect once after updating.
+- `contracts/directory-mcp/` (the `/mcp-pub` snapshot) is replaced by `contracts/mcp-v2/`, pinned to kabo
+  `ac2186d91` (`feat/mcp-v2`, with the `storyboard_unavailable` job error): the V2 tools/list golden (80 tools), the prompts/list golden (13 entry points), the
+  annotation audit and the data-tool bindings.
+- New `kabo-make-video`: the Make Similar director SOP (catalog, save, quote, storyboard to `plan` or `pictures`,
+  single-frame revisions and single-shot retakes, render of voice, shots and mix, status, cancel and resume). It
+  runs entirely on Kabo's cloud video tools and needs no local Python or ffmpeg; hosts without file access upload a
+  reference through `upload_file` with `mode: "page"`.
+- Removed `remake-viral-video`, `studio/code2video` and their tests, contract and generator. The Web publish step
+  keeps the overlay entry of a Skill that left the plugin (`RETIRED_FROM_PLUGIN`), so a 2.x release cannot take
+  `remake-viral-video` off Kabo Web.
+- The retired tools are gone from the runtime contract: `start_video_project`, `check_video_plan`, `make_video`,
+  `reply_to_video`, `get_remake_video`, `tiktok_discovery_get_industry_hashtags`,
+  `tiktok_discovery_get_trending_hashtag_detail`, `public_video_extract_keyframes_hosted_media`,
+  `public_video_extract_keyframes_hosted_stream`, `get_credit_balances`, `get_credit_tasks` and
+  `get_new_post_reviews`. `get_workspace_context` and the eleven video tools are added.
+- analyze-content-video and review-creator-account-deep call only `public_video_extract_keyframes` (the server
+  routes hosted media by URL); an envelope that records a hosted route is still accepted as frame evidence.
+- start-with-kabo, pick-daily-viral-videos and review-new-posts offer "make a similar video" (`kabo-make-video`)
+  instead of the talking-head remake.
+- New `scripts/mcp-v2-contract.test.mjs` replaces `remake-plan-handoff.test.mjs`: endpoint and scopes, pins, the
+  runtime contract, no retired tool anywhere in the repository, and every tool, field and value `kabo-make-video`
+  names must exist in the pinned V2 schemas.
+
 ## 1.0.70
 
 - analyze-content-video: the loudness summary no longer counts the loudness meter's 0.4 s warm-up as a silent

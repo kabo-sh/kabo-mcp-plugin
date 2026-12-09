@@ -4,14 +4,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { stableJson } from './web-publish/bundle.mjs';
 import { MemoryObjectStore } from './web-publish/store.mjs';
-import { TARGETS, TEST_ACCOUNTS_OBJECT, VERSIONS_OBJECT, clear, debutVersion, hostPolicyHold, publish, readHostPolicies, restore, testAccounts, versionFor } from './web-publish/plugin-web.mjs';
+import { TARGETS, TEST_ACCOUNTS_OBJECT, VERSIONS_OBJECT, assertWebPublishable, clear, debutVersion, hostPolicyHold, publish, readHostPolicies, restore, testAccounts, versionFor } from './web-publish/plugin-web.mjs';
 
 const COMMIT = 'c'.repeat(40);
 
-function pluginRepo(skills) {
+function pluginRepo(skills, version = '1.0.70') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-web-'));
+  fs.writeFileSync(path.join(root, 'plugin.json'), JSON.stringify({ name: 'kabo', version }));
   for (const [id, body] of Object.entries(skills)) {
     const dir = path.join(root, 'skills', id);
     fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
@@ -181,6 +184,48 @@ test('publish: remake-viral-video is no longer excluded; like any new skill it g
   const listed = await publish({ store, pluginRoot: root, pluginCommit: COMMIT, debut: ['remake-viral-video'] });
   assert.equal(listed.skills['remake-viral-video'].version, '1.0.2');
   assert.deepEqual(listed.debuted, ['remake-viral-video']);
+});
+
+test('publish: a skill that has left the plugin (Plugin V2 removed remake-viral-video) keeps its overlay entry on the production target', async () => {
+  const { store } = await liveStore();
+  const before = pluginRepo({ 'alpha-skill': '# a1', 'remake-viral-video': '# r' });
+  fs.writeFileSync(path.join(before, 'skills', 'remake-viral-video', 'SKILL.md'), versioned('remake-viral-video', '1.0.2', '# r'));
+  const live = await publish({ store, pluginRoot: before, pluginCommit: COMMIT, debut: ['remake-viral-video'] });
+  const entry = live.skills['remake-viral-video'];
+  assert.equal(entry.version, '1.0.2');
+  const after = pluginRepo({ 'alpha-skill': '# a2', 'kabo-make-video': '# v' });
+  const result = await publish({ store, pluginRoot: after, pluginCommit: 'd'.repeat(40) });
+  assert.deepEqual(result.skills['remake-viral-video'], entry);
+  assert.deepEqual(result.retained, ['remake-viral-video']);
+  assert.deepEqual(result.skipped, [{ id: 'kabo-make-video', reason: 'not live on any channel' }]);
+  const overlay = JSON.parse((await store.read(TARGETS.index)).bytes);
+  assert.deepEqual(overlay.skills['remake-viral-video'], entry);
+});
+
+test('publish: a Plugin V2 (2.x) release is refused before anything is read or written, from the API and the CLI', async () => {
+  const { store } = await liveStore();
+  const before = new Map([...store.objects ?? []]);
+  const reads = [];
+  const watched = { read: async (...a) => { reads.push(a[0]); return store.read(...a); }, write: async (...a) => { reads.push(`write ${a[0]}`); return store.write(...a); } };
+  for (const version of ['2.0.0-alpha.1', '2.0.0', '3.1.4']) {
+    const root = pluginRepo({ 'alpha-skill': '# a1' }, version);
+    await assert.rejects(publish({ store: watched, pluginRoot: root, pluginCommit: COMMIT }), /is Plugin V2 \(major 2 or later\)/);
+  }
+  // A 1.x plugin.json under a v2 tag, or a release without a readable plugin.json, is refused too.
+  await assert.rejects(publish({ store: watched, pluginRoot: pluginRepo({ 'alpha-skill': '# a1' }), pluginCommit: COMMIT, pluginTag: 'v2.0.0' }), /Plugin V2/);
+  const bare = pluginRepo({ 'alpha-skill': '# a1' });
+  fs.rmSync(path.join(bare, 'plugin.json'));
+  await assert.rejects(publish({ store: watched, pluginRoot: bare, pluginCommit: COMMIT }), /no readable plugin\.json/);
+  assert.deepEqual(reads, []);
+  if (store.objects) assert.deepEqual(new Map([...store.objects]), before);
+  assert.equal(assertWebPublishable({ pluginRoot: pluginRepo({ 'alpha-skill': '# a1' }), pluginTag: 'v1.0.71' }), '1.0.70');
+  // The CLI refuses before it even needs bucket credentials.
+  const cli = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'web-publish', 'plugin-web.mjs'), 'publish',
+    '--plugin-root', pluginRepo({ 'alpha-skill': '# a1' }, '2.0.0-alpha.1'), '--plugin-commit', COMMIT, '--target', 'index'],
+  { encoding: 'utf8', env: { PATH: process.env.PATH } });
+  assert.notEqual(cli.status, 0);
+  assert.match(cli.stdout + cli.stderr, /is Plugin V2/);
+  assert.doesNotMatch(cli.stdout + cli.stderr, /KABO_SKILL_REGISTRY_BUCKET is required/);
 });
 
 test('publish --debut: a listed new skill without a valid metadata.version fails the whole publish and writes nothing', async () => {

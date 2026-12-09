@@ -14,7 +14,7 @@ export const SOURCE_REPOSITORY_ALIASES = new Set([
 ]);
 // The kabo-mcp-plugin skill directory is packaged as-is (creator-skills#886; on 2026-11-02 the user ruled not
 // to generate a manifest). The package holds only SKILL.md, references/, and scripts/; the name, description,
-// and the /mcp-pub tools it depends on are all in the SKILL.md frontmatter. The publisher continues the version
+// and the /mcp tools it depends on are all in the SKILL.md frontmatter. The publisher continues the version
 // from the online version, and the envelope's manifest slot is null. Reader: kabo-agent-service
 // src/skill/registry-format.ts (PLUGIN_SOURCE_REPOSITORY / parsePluginSkillHeader); the rules on both sides
 // must stay consistent.
