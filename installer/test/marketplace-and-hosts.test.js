@@ -35,7 +35,56 @@ function writeBundle(dir, version, url) {
   fs.writeFileSync(path.join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url } } }));
 }
 
-test("Claude Code refreshes an existing marketplace and enforces the V2 bundle check", (t) => {
+test("Claude Code fresh install installs plugin and verifies V2 bundle", (t) => {
+  const work = tmpDir(t);
+  const home = path.join(work, "home");
+  const binDir = path.join(work, "bin");
+  fs.mkdirSync(home, { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+  const logFile = path.join(work, "claude.log");
+  const installedV2 = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "2.0.0-alpha.1");
+  const stateFile = path.join(work, "claude-state.json");
+  fs.writeFileSync(stateFile, JSON.stringify({ marketplaceAdded: false, version: null, installPath: null }));
+
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const fs = require("fs");
+const path = require("path");
+const args = process.argv.slice(2);
+const state = JSON.parse(fs.readFileSync(${JSON.stringify(stateFile)}, "utf8"));
+fs.appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify(state.marketplaceAdded ? [{ name: "kabo-mcp-plugin", source: "github", repo: "kabo-sh/kabo-mcp-plugin" }] : []));
+} else if (args[0] === "plugin" && args[1] === "marketplace" && args[2] === "add") {
+  state.marketplaceAdded = true;
+  fs.writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify(state));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify(state.version ? [{ id: "kabo@kabo-mcp-plugin", version: state.version, scope: "user", enabled: true, installPath: state.installPath }] : []));
+} else if (args.join(" ") === "plugin install kabo@kabo-mcp-plugin") {
+  fs.mkdirSync(path.join(${JSON.stringify(installedV2)}, ".claude-plugin"), { recursive: true });
+  fs.writeFileSync(path.join(${JSON.stringify(installedV2)}, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "kabo", version: "2.0.0-alpha.1" }));
+  fs.writeFileSync(path.join(${JSON.stringify(installedV2)}, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp" } } }));
+  state.version = "2.0.0-alpha.1";
+  state.installPath = ${JSON.stringify(installedV2)};
+  fs.writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify(state));
+}
+process.exit(0);
+`,
+  );
+
+  const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
+  const res = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(res.status, 0, res.stdout);
+  assert.match(res.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
+  const calls = fs.readFileSync(logFile, "utf8").trim().split("\n");
+  assert.ok(calls.includes("plugin marketplace add kabo-sh/kabo-mcp-plugin"), calls.join("\n"));
+  assert.ok(calls.includes("plugin install kabo@kabo-mcp-plugin"), calls.join("\n"));
+  assert.ok(!calls.includes("plugin update kabo@kabo-mcp-plugin"), calls.join("\n"));
+});
+
+test("Claude Code 1.x -> 2.x upgrade refreshes marketplace, runs plugin update, and enforces V2 verification", (t) => {
   const work = tmpDir(t);
   const home = path.join(work, "home");
   const binDir = path.join(work, "bin");
@@ -43,52 +92,61 @@ test("Claude Code refreshes an existing marketplace and enforces the V2 bundle c
   fs.mkdirSync(binDir, { recursive: true });
   const logFile = path.join(work, "claude.log");
 
-  // Fake claude CLI: reports kabo-mcp-plugin already registered, logs invocations, succeeds.
+  const installedV1 = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "1.0.56");
+  const installedV2 = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "2.0.0-alpha.1");
+  writeBundle(installedV1, "1.0.56", "https://kabo.sh/mcp-pub");
+  const stateFile = path.join(work, "claude-state.json");
+  fs.writeFileSync(stateFile, JSON.stringify({ version: "1.0.56", installPath: installedV1, upgradeOnUpdate: true }));
+
+  // Simulates real Claude Code 2.1.339: `plugin install` leaves 1.0.56 installed, while `plugin update` upgrades to 2.0.0-alpha.1.
   makeFakeBin(
     binDir,
     "claude",
     `
 const fs = require("fs");
+const path = require("path");
 const args = process.argv.slice(2);
+const state = JSON.parse(fs.readFileSync(${JSON.stringify(stateFile)}, "utf8"));
 fs.appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
-if (args.join(" ") === "plugin marketplace list") {
-  console.log("kabo-mcp-plugin  kabo-sh/kabo-mcp-plugin");
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin", source: "github", repo: "kabo-sh/kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", version: state.version, scope: "user", enabled: true, installPath: state.installPath }]));
+} else if (args.join(" ") === "plugin install kabo@kabo-mcp-plugin") {
+  console.log("Plugin kabo@kabo-mcp-plugin is already installed (1.0.56). Run claude plugin update kabo@kabo-mcp-plugin.");
+} else if (args.join(" ") === "plugin update kabo@kabo-mcp-plugin" && state.upgradeOnUpdate) {
+  fs.mkdirSync(path.join(${JSON.stringify(installedV2)}, ".claude-plugin"), { recursive: true });
+  fs.writeFileSync(path.join(${JSON.stringify(installedV2)}, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "kabo", version: "2.0.0-alpha.1" }));
+  fs.writeFileSync(path.join(${JSON.stringify(installedV2)}, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp" } } }));
+  state.version = "2.0.0-alpha.1";
+  state.installPath = ${JSON.stringify(installedV2)};
+  fs.writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify(state));
 }
 process.exit(0);
 `,
   );
 
-  // Case 1: Installed bundle is 1.0.70 on /mcp-pub -> MUST fail the V2 guard!
-  const installedV1 = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "1.0.70");
-  writeBundle(installedV1, "1.0.70", "https://kabo.sh/mcp-pub");
-  fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
-  fs.writeFileSync(
-    path.join(home, ".claude", "plugins", "installed_plugins.json"),
-    JSON.stringify({ plugins: { "kabo@kabo-mcp-plugin": [{ installPath: installedV1 }] } }),
-  );
-
   const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
-  const bad = runCli(["install", "--host", "claude-code"], env);
-  assert.equal(bad.status, 1, bad.stdout);
-  assert.match(bad.stdout, /plugin marketplace update kabo-mcp-plugin/);
-  assert.match(bad.stdout, /installed Kabo version 1\.0\.70/);
+  // Case 1: Existing 1.0.56 plugin upgrades cleanly via `plugin update` -> passes!
+  const upgraded = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(upgraded.status, 0, upgraded.stdout);
+  assert.match(upgraded.stdout, /plugin marketplace update kabo-mcp-plugin/);
+  assert.match(upgraded.stdout, /plugin update kabo@kabo-mcp-plugin/);
+  assert.match(upgraded.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
   const calls = fs.readFileSync(logFile, "utf8").trim().split("\n");
   assert.ok(calls.includes("plugin marketplace update kabo-mcp-plugin"), calls.join("\n"));
+  assert.ok(calls.includes("plugin update kabo@kabo-mcp-plugin"), calls.join("\n"));
+  assert.ok(!calls.includes("plugin install kabo@kabo-mcp-plugin"), calls.join("\n"));
   assert.ok(!calls.some((c) => c.startsWith("plugin marketplace add ")), calls.join("\n"));
 
-  // Case 2: Installed bundle is 2.0.0-alpha.1 on https://kabo.sh/mcp -> passes!
-  const installedV2 = path.join(home, ".claude", "plugins", "cache", "kabo-mcp-plugin", "kabo", "2.0.0-alpha.1");
-  writeBundle(installedV2, "2.0.0-alpha.1", "https://kabo.sh/mcp");
-  fs.writeFileSync(
-    path.join(home, ".claude", "plugins", "installed_plugins.json"),
-    JSON.stringify({ plugins: { "kabo@kabo-mcp-plugin": [{ installPath: installedV2 }] } }),
-  );
-  const good = runCli(["install", "--host", "claude-code"], env);
-  assert.equal(good.status, 0, good.stdout);
-  assert.match(good.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
+  // Case 2: If marketplace/update leaves 1.0.56 installed -> MUST fail the V2 guard!
+  fs.writeFileSync(stateFile, JSON.stringify({ version: "1.0.56", installPath: installedV1, upgradeOnUpdate: false }));
+  const stuck = runCli(["install", "--host", "claude-code"], env);
+  assert.equal(stuck.status, 1, stuck.stdout);
+  assert.match(stuck.stdout, /reports Kabo version 1\.0\.56 is installed/);
 });
 
-test("Codex upgrades an existing remote marketplace and refuses an outdated local marketplace source", (t) => {
+test("Codex upgrades an existing Git marketplace (even when ROOT is a filesystem path) and refuses an outdated local marketplace source", (t) => {
   const work = tmpDir(t);
   const home = path.join(work, "home");
   const binDir = path.join(work, "bin");
@@ -96,16 +154,59 @@ test("Codex upgrades an existing remote marketplace and refuses an outdated loca
   fs.mkdirSync(binDir, { recursive: true });
   const logFile = path.join(work, "codex.log");
 
-  // Case 1: Remote kabo-plugin-openai already registered -> runs upgrade instead of add.
+  // Case 1: Real Codex 0.174.0 layout — Git marketplace at ~/.codex/.tmp/marketplaces/kabo-plugin-openai on 1.0.70.
+  const gitSnapshot = path.join(home, ".codex", ".tmp", "marketplaces", "kabo-plugin-openai");
+  writeBundle(gitSnapshot, "1.0.70", "https://kabo.sh/mcp-pub");
+  const codexStateFile = path.join(work, "codex-state.json");
+  fs.writeFileSync(codexStateFile, JSON.stringify({ version: "1.0.70", installed: false }));
+
   makeFakeBin(
     binDir,
     "codex",
     `
 const fs = require("fs");
+const path = require("path");
 const args = process.argv.slice(2);
+const state = JSON.parse(fs.readFileSync(${JSON.stringify(codexStateFile)}, "utf8"));
 fs.appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
-if (args.join(" ") === "plugin marketplace list") {
-  console.log("kabo-plugin-openai  github:kabo-sh/kabo-mcp-plugin");
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify({
+    marketplaces: [
+      {
+        name: "kabo-plugin-openai",
+        root: ${JSON.stringify(gitSnapshot)},
+        marketplaceSource: {
+          sourceType: "git",
+          source: "https://github.com/kabo-sh/kabo-mcp-plugin.git"
+        }
+      }
+    ]
+  }));
+} else if (args.join(" ") === "plugin marketplace list") {
+  console.log("MARKETPLACE             ROOT");
+  console.log("kabo-plugin-openai      " + ${JSON.stringify(gitSnapshot)});
+} else if (args.join(" ") === "plugin marketplace upgrade kabo-plugin-openai") {
+  fs.mkdirSync(path.join(${JSON.stringify(gitSnapshot)}, ".claude-plugin"), { recursive: true });
+  fs.writeFileSync(path.join(${JSON.stringify(gitSnapshot)}, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "kabo", version: "2.0.0-alpha.1" }));
+  fs.writeFileSync(path.join(${JSON.stringify(gitSnapshot)}, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp" } } }));
+  state.version = "2.0.0-alpha.1";
+  fs.writeFileSync(${JSON.stringify(codexStateFile)}, JSON.stringify(state));
+} else if (args.join(" ") === "plugin add kabo@kabo-plugin-openai") {
+  state.installed = true;
+  fs.writeFileSync(${JSON.stringify(codexStateFile)}, JSON.stringify(state));
+} else if (args[0] === "plugin" && args[1] === "list" && args.includes("--json")) {
+  console.log(JSON.stringify({
+    installed: state.installed ? [{
+      pluginId: "kabo@kabo-plugin-openai",
+      name: "kabo",
+      marketplaceName: "kabo-plugin-openai",
+      version: state.version,
+      installed: true,
+      enabled: true,
+      source: { source: "local", path: ${JSON.stringify(gitSnapshot)} },
+      marketplaceSource: { sourceType: "git", source: "https://github.com/kabo-sh/kabo-mcp-plugin.git" }
+    }] : []
+  }));
 }
 process.exit(0);
 `,
@@ -113,20 +214,71 @@ process.exit(0);
   const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
   const ok = runCli(["install", "--host", "codex"], env);
   assert.equal(ok.status, 0, ok.stdout);
+  assert.doesNotMatch(ok.stdout, /already registered from a local source/);
+  assert.match(ok.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
   const calls = fs.readFileSync(logFile, "utf8").trim().split("\n");
   assert.ok(calls.includes("plugin marketplace upgrade kabo-plugin-openai"), calls.join("\n"));
+  assert.ok(calls.includes("plugin add kabo@kabo-plugin-openai"), calls.join("\n"));
   assert.ok(!calls.some((c) => c.startsWith("plugin marketplace add ")), calls.join("\n"));
 
-  // Case 2: Local kabo-plugin-openai pointing to a legacy 2.0.0 /mcp-directory bundle -> refused!
-  const localClone = path.join(work, "local-kabo");
-  writeBundle(localClone, "2.0.0", "https://kabo.sh/mcp-directory");
+  // Case 2: Fallback when `--json` is unavailable — config.toml has source_type = "git" and text output shows path.
+  const logFileFallback = path.join(work, "codex-fallback.log");
+  writeBundle(gitSnapshot, "1.0.56", "https://kabo.sh/mcp-pub");
+  fs.writeFileSync(
+    path.join(home, ".codex", "config.toml"),
+    '[marketplaces.kabo-plugin-openai]\nsource_type = "git"\nsource = "https://github.com/kabo-sh/kabo-mcp-plugin.git"\n',
+  );
   makeFakeBin(
     binDir,
     "codex",
     `
+const fs = require("fs");
+const path = require("path");
 const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(logFileFallback)}, args.join(" ") + "\\n");
+if (args.includes("--json")) {
+  process.exit(2);
+}
 if (args.join(" ") === "plugin marketplace list") {
-  console.log("kabo-plugin-openai  " + ${JSON.stringify(localClone)});
+  console.log("MARKETPLACE             ROOT");
+  console.log("kabo-plugin-openai      " + ${JSON.stringify(gitSnapshot)});
+} else if (args.join(" ") === "plugin marketplace upgrade kabo-plugin-openai") {
+  fs.writeFileSync(path.join(${JSON.stringify(gitSnapshot)}, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "kabo", version: "2.0.0-alpha.1" }));
+  fs.writeFileSync(path.join(${JSON.stringify(gitSnapshot)}, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp" } } }));
+}
+process.exit(0);
+`,
+  );
+  const fallbackOk = runCli(["install", "--host", "codex"], env);
+  assert.equal(fallbackOk.status, 0, fallbackOk.stdout);
+  assert.match(fallbackOk.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
+  const fallbackCalls = fs.readFileSync(logFileFallback, "utf8").trim().split("\n");
+  assert.ok(fallbackCalls.includes("plugin marketplace upgrade kabo-plugin-openai"), fallbackCalls.join("\n"));
+
+  // Case 3: Local kabo-plugin-openai (sourceType = "local") pointing to a legacy 2.0.0 /mcp-directory bundle -> refused!
+  const localClone = path.join(work, "local-kabo");
+  writeBundle(localClone, "2.0.0", "https://kabo.sh/mcp-directory");
+  const localLog = path.join(work, "codex-local.log");
+  makeFakeBin(
+    binDir,
+    "codex",
+    `
+const fs = require("fs");
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(localLog)}, args.join(" ") + "\\n");
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify({
+    marketplaces: [
+      {
+        name: "kabo-plugin-openai",
+        root: ${JSON.stringify(localClone)},
+        marketplaceSource: {
+          sourceType: "local",
+          source: ${JSON.stringify(localClone)}
+        }
+      }
+    ]
+  }));
 }
 process.exit(0);
 `,
@@ -136,30 +288,122 @@ process.exit(0);
   assert.match(refused.stdout, /already registered from a local source/);
   assert.match(refused.stdout, /failed the Kabo 2\.x check/);
   assert.match(refused.stdout, /mcp-directory/);
+  const localCalls = fs.readFileSync(localLog, "utf8").trim().split("\n");
+  assert.ok(!localCalls.includes("plugin marketplace upgrade kabo-plugin-openai"), localCalls.join("\n"));
 });
 
-test("WorkBuddy detects a legacy /mcp-pub connection and never skips V2 verification", (t) => {
+test("WorkBuddy upgrades 1.x -> 2.x, detects legacy /mcp-pub, and never silently passes when V1 or uninspectable", (t) => {
   const work = tmpDir(t);
   const home = path.join(work, "home");
   const cliDir = path.join(home, "Applications", "WorkBuddy.app", "Contents", "Resources", "app.asar.unpacked", "cli", "bin");
   fs.mkdirSync(cliDir, { recursive: true });
-  fs.writeFileSync(path.join(cliDir, "codebuddy"), "process.exit(0);\n");
-
+  const wbCli = path.join(cliDir, "codebuddy");
   const wbConfig = path.join(home, ".workbuddy");
-  fs.mkdirSync(wbConfig, { recursive: true });
+  const env = { PATH: process.env.PATH, HOME: home, USERPROFILE: home, KABO_DETECT_FOLDERS_ONLY: "1" };
+
+  // Case 1: Unresolvable / uninspectable WorkBuddy layout (no bundle dirs on disk, no CLI metadata) -> MUST FAIL (no silent pass!).
+  fs.writeFileSync(wbCli, "process.exit(0);\n");
+  const unverified = runCli(["install", "--host", "workbuddy"], env);
+  assert.equal(unverified.status, 1, unverified.stdout);
+  assert.match(unverified.stdout, /Could not locate or verify the installed Kabo 2\.x bundle for WorkBuddy/);
+
+  // Case 2: Real WorkBuddy failure mode — CLI reports Version: 1.0.56, Status: enabled in text output, with no guessed bundle paths on disk -> MUST FAIL!
+  fs.writeFileSync(
+    wbCli,
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin list --json") process.exit(1);
+if (args.join(" ") === "plugin list") {
+  console.log("Installed plugins:\\n\\n  > kabo@kabo-mcp-plugin\\n    Version: 1.0.56\\n    Scope: user\\n    Status: enabled");
+}
+process.exit(0);
+`,
+  );
+  const v1Enabled = runCli(["install", "--host", "workbuddy"], env);
+  assert.equal(v1Enabled.status, 1, v1Enabled.stdout);
+  assert.match(v1Enabled.stdout, /WorkBuddy reports Kabo version 1\.0\.56 is installed/);
+
+  // Case 3: WorkBuddy existing 1.0.56 directory marketplace upgraded via `plugin update` -> resolves via known_marketplaces.json & plugin list --json -> PASSES + warns on legacy /mcp-pub!
+  const wbBundleDir = path.join(work, "wb-marketplace-v2");
+  writeBundle(wbBundleDir, "1.0.56", "https://kabo.sh/mcp-pub");
+  fs.mkdirSync(path.join(wbConfig, "plugins"), { recursive: true });
   fs.writeFileSync(
     path.join(wbConfig, "settings.json"),
     JSON.stringify({ mcpServers: { kabo: { url: "https://kabo.sh/mcp-pub" } } }),
   );
-  // Seed a valid V2 installed bundle so the V2 bundle check passes and we inspect the legacy warning + steps.
-  writeBundle(path.join(wbConfig, "plugins", "marketplaces", "kabo-mcp-plugin"), "2.0.0-alpha.1", "https://kabo.sh/mcp");
-
-  const env = { PATH: process.env.PATH, HOME: home, USERPROFILE: home, KABO_DETECT_FOLDERS_ONLY: "1" };
+  fs.writeFileSync(
+    path.join(wbConfig, "plugins", "known_marketplaces.json"),
+    JSON.stringify({ "kabo-mcp-plugin": { type: "directory", installLocation: wbBundleDir, source: { source: "directory", path: wbBundleDir } } }),
+  );
+  const wbLog = path.join(work, "wb.log");
+  const wbState = path.join(work, "wb-state.json");
+  fs.writeFileSync(wbState, JSON.stringify({ version: "1.0.56" }));
+  fs.writeFileSync(
+    wbCli,
+    `
+const fs = require("fs");
+const path = require("path");
+const args = process.argv.slice(2);
+const state = JSON.parse(fs.readFileSync(${JSON.stringify(wbState)}, "utf8"));
+fs.appendFileSync(${JSON.stringify(wbLog)}, args.join(" ") + "\\n");
+if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", version: state.version, scope: "user", enabled: true, installPath: ${JSON.stringify(wbBundleDir)} }]));
+} else if (args.join(" ") === "plugin update kabo@kabo-mcp-plugin") {
+  fs.writeFileSync(path.join(${JSON.stringify(wbBundleDir)}, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "kabo", version: "2.0.0-alpha.1" }));
+  fs.writeFileSync(path.join(${JSON.stringify(wbBundleDir)}, ".mcp.json"), JSON.stringify({ mcpServers: { kabo: { type: "http", url: "https://kabo.sh/mcp" } } }));
+  state.version = "2.0.0-alpha.1";
+  fs.writeFileSync(${JSON.stringify(wbState)}, JSON.stringify(state));
+}
+process.exit(0);
+`,
+  );
   const res = runCli(["install", "--host", "workbuddy"], env);
   assert.equal(res.status, 0, res.stdout);
+  assert.match(res.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
   assert.match(res.stdout, /Detected an older Kabo 1\.x connection \(\/mcp-pub\)/);
   assert.match(res.stdout, /confirm its address is https:\/\/kabo\.sh\/mcp/);
   assert.doesNotMatch(res.stdout, /If Kabo already shows as connected there, skip this step/);
+  const wbCalls = fs.readFileSync(wbLog, "utf8").trim().split("\n");
+  assert.ok(wbCalls.includes("plugin marketplace update kabo-mcp-plugin"), wbCalls.join("\n"));
+  assert.ok(wbCalls.includes("plugin update kabo@kabo-mcp-plugin"), wbCalls.join("\n"));
+  assert.ok(!wbCalls.includes("plugin install kabo@kabo-mcp-plugin"), wbCalls.join("\n"));
+
+  // Case 4: WorkBuddy fresh install (no existing plugin) runs `plugin install` and verifies via known_marketplaces.json -> PASSES!
+  const freshHome = path.join(work, "home-fresh");
+  const freshCliDir = path.join(freshHome, "Applications", "WorkBuddy.app", "Contents", "Resources", "app.asar.unpacked", "cli", "bin");
+  fs.mkdirSync(freshCliDir, { recursive: true });
+  const freshWbConfig = path.join(freshHome, ".workbuddy");
+  const freshLog = path.join(work, "wb-fresh.log");
+  const freshState = path.join(work, "wb-fresh-state.json");
+  fs.writeFileSync(freshState, JSON.stringify({ installed: false }));
+  fs.writeFileSync(
+    path.join(freshCliDir, "codebuddy"),
+    `
+const fs = require("fs");
+const path = require("path");
+const args = process.argv.slice(2);
+const state = JSON.parse(fs.readFileSync(${JSON.stringify(freshState)}, "utf8"));
+fs.appendFileSync(${JSON.stringify(freshLog)}, args.join(" ") + "\\n");
+if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify(state.installed ? [{ id: "kabo@kabo-mcp-plugin", version: "2.0.0-alpha.1", scope: "user", enabled: true, installPath: ${JSON.stringify(wbBundleDir)} }] : []));
+} else if (args.join(" ") === "plugin install kabo@kabo-mcp-plugin") {
+  fs.mkdirSync(path.join(${JSON.stringify(freshWbConfig)}, "plugins"), { recursive: true });
+  fs.writeFileSync(
+    path.join(${JSON.stringify(freshWbConfig)}, "plugins", "known_marketplaces.json"),
+    JSON.stringify({ "kabo-mcp-plugin": { type: "directory", installLocation: ${JSON.stringify(wbBundleDir)} } }),
+  );
+  state.installed = true;
+  fs.writeFileSync(${JSON.stringify(freshState)}, JSON.stringify(state));
+}
+process.exit(0);
+`,
+  );
+  const freshRes = runCli(["install", "--host", "workbuddy"], { ...env, HOME: freshHome, USERPROFILE: freshHome });
+  assert.equal(freshRes.status, 0, freshRes.stdout);
+  assert.match(freshRes.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
+  const freshCalls = fs.readFileSync(freshLog, "utf8").trim().split("\n");
+  assert.ok(freshCalls.includes("plugin marketplace add kabo-sh/kabo-mcp-plugin"), freshCalls.join("\n"));
+  assert.ok(freshCalls.includes("plugin install kabo@kabo-mcp-plugin"), freshCalls.join("\n"));
 });
 
 test("Muse and Grok Bot verify V2 tools before skipping connector setup, and Grok retires kabo-remake-viral-video", (t) => {

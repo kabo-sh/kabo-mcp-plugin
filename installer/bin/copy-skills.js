@@ -136,9 +136,10 @@ function verifyManagedManifest(dir, name, tree) {
   return { ok: true };
 }
 
-// Collects the union of git blob SHA-1s per relative path under `skills/<name>` across all commits in `repoDir`.
-// Used to verify unmodified legacy (pre-marker) Kabo skill copies when upgrading from 1.x to 2.x.
-function releasedGitBlobs(repoDir, name) {
+// Collects the complete file tree (relative path -> git blob SHA-1) of `skills/<name>` for each commit in `repoDir`.
+// Used to verify unmodified legacy (pre-marker) Kabo skill copies against ONE complete release tree rather than a
+// union of blobs across refs.
+function releasedGitTrees(repoDir, name) {
   if (!repoDir || !fs.existsSync(path.join(repoDir, ".git"))) return null;
   const skillPrefix = `skills/${name}/`;
   const log = spawnSync("git", ["-C", repoDir, "log", "--all", "--format=%H", "--", `skills/${name}`], {
@@ -148,25 +149,41 @@ function releasedGitBlobs(repoDir, name) {
   if (log.error || log.status !== 0) return null;
   const commits = log.stdout.trim().split("\n").filter(Boolean);
   if (!commits.length) return null;
-  const blobsByPath = new Map();
+  const seenTreeKeys = new Set();
+  const releases = [];
   for (const commit of commits) {
     const tree = spawnSync("git", ["-C", repoDir, "ls-tree", "-r", "-z", commit, `skills/${name}`], {
       encoding: "utf8",
       maxBuffer: 16 * 1024 * 1024,
     });
     if (tree.error || tree.status !== 0) continue;
+    const files = new Map();
     for (const entry of tree.stdout.split("\0").filter(Boolean)) {
       const tab = entry.indexOf("\t");
       if (tab < 0) continue;
       const meta = entry.slice(0, tab).split(" ");
       const file = entry.slice(tab + 1);
       if (meta[1] !== "blob" || !file.startsWith(skillPrefix)) continue;
-      const rel = file.slice(skillPrefix.length);
-      if (!blobsByPath.has(rel)) blobsByPath.set(rel, new Set());
-      blobsByPath.get(rel).add(meta[2]);
+      files.set(file.slice(skillPrefix.length), meta[2]);
     }
+    if (!files.size) continue;
+    const key = [...files.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([rel, oid]) => `${rel}:${oid}`)
+      .join("\0");
+    if (seenTreeKeys.has(key)) continue;
+    seenTreeKeys.add(key);
+    releases.push({ commit, files });
   }
-  return blobsByPath.size ? blobsByPath : null;
+  return releases.length ? releases : null;
+}
+
+function readGitBlobSha256(repoDir, oid) {
+  const blob = spawnSync("git", ["-C", repoDir, "cat-file", "blob", oid], {
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (blob.error || blob.status !== 0 || !Buffer.isBuffer(blob.stdout)) return null;
+  return sha256Buffer(blob.stdout);
 }
 
 function matchesExpectedMuseDescriptor(dir, name) {
@@ -178,9 +195,23 @@ function matchesExpectedMuseDescriptor(dir, name) {
   }
 }
 
-// Verifies a legacy copy (one without `.kabo-managed.json`) against either the incoming `source` tree or the
-// git history in `repoDir`. Every file must be byte-identical to a known Kabo file (plus Muse's exact skill.yaml
-// when `allowMuseDescriptor` is true) and SKILL.md must carry the Kabo header.
+function fileDigests(file) {
+  const buf = fs.readFileSync(file);
+  const rawSha256 = sha256Buffer(buf);
+  const rawGitSha1 = gitBlobSha1(buf);
+  let lfSha256 = null;
+  let lfGitSha1 = null;
+  if (!buf.includes(0) && buf.includes(0x0d)) {
+    const lfBuf = Buffer.from(buf.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
+    lfSha256 = sha256Buffer(lfBuf);
+    lfGitSha1 = gitBlobSha1(lfBuf);
+  }
+  return { rawSha256, rawGitSha1, lfSha256, lfGitSha1 };
+}
+
+// Verifies a legacy copy (one without `.kabo-managed.json`) against either the incoming `source` tree or a SINGLE
+// complete release commit tree in `repoDir`. Every file in that release tree must be present with matching SHA-256
+// hashes (plus Muse's exact skill.yaml when `allowMuseDescriptor` is true), with no missing, extra, or mixed files.
 function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false, repoDir } = {}) {
   if (!tree.files.includes("SKILL.md")) {
     return { ok: false, reason: "existing folder has no SKILL.md" };
@@ -204,6 +235,14 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
   }
 
   const checkedFiles = tree.files.filter((f) => !(allowMuseDescriptor && f === MUSE_DESCRIPTOR));
+  const actualByPath = new Map();
+  for (const rel of checkedFiles) {
+    try {
+      actualByPath.set(rel, fileDigests(path.join(dir, ...rel.split("/"))));
+    } catch (error) {
+      return { ok: false, reason: `could not read ${rel}: ${error.code || error.message}` };
+    }
+  }
 
   // Fast path: check byte-for-byte identity against the incoming source tree (handles pre-marker copies of the
   // same version, including in offline/non-git tests).
@@ -217,7 +256,9 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
     if (sameFiles) {
       const identical = checkedFiles.every((rel) => {
         try {
-          return sha256File(path.join(dir, ...rel.split("/"))) === sha256File(path.join(source, ...rel.split("/")));
+          const srcHash = sha256File(path.join(source, ...rel.split("/")));
+          const actual = actualByPath.get(rel);
+          return actual.rawSha256 === srcHash || (actual.lfSha256 !== null && actual.lfSha256 === srcHash);
         } catch {
           return false;
         }
@@ -226,75 +267,311 @@ function verifyLegacyCopy(dir, name, source, tree, { allowMuseDescriptor = false
     }
   }
 
-  // Upgrade path: check every file against git history of `skills/<name>` in `repoDir`.
-  const released = releasedGitBlobs(repoDir, name);
-  if (!released) {
+  // Upgrade path: match the COMPLETE relative file set and exact SHA-256 hashes against ONE release tree in `repoDir`.
+  const releases = releasedGitTrees(repoDir, name);
+  if (!releases) {
     return { ok: false, reason: "existing folder is not managed by kabo-sh and differs from the incoming Skill" };
   }
-  const knownPaths = [...released.keys()];
-  const extraFiles = checkedFiles.filter((f) => !released.has(f));
-  const extraDirs = tree.dirs.filter((d) => !isParentOfAny(d, knownPaths)).map((d) => `${d}/`);
+
+  for (const { files: releaseFiles } of releases) {
+    if (releaseFiles.size !== checkedFiles.length) continue;
+    const releasePaths = [...releaseFiles.keys()];
+    if (!checkedFiles.every((rel) => releaseFiles.has(rel))) continue;
+    if (!tree.dirs.every((d) => isParentOfAny(d, releasePaths))) continue;
+    const allBlobSha1Match = checkedFiles.every((rel) => {
+      const oid = releaseFiles.get(rel);
+      const actual = actualByPath.get(rel);
+      return actual.rawGitSha1 === oid || (actual.lfGitSha1 !== null && actual.lfGitSha1 === oid);
+    });
+    if (!allBlobSha1Match) continue;
+    const allSha256Match = checkedFiles.every((rel) => {
+      const blobSha256 = readGitBlobSha256(repoDir, releaseFiles.get(rel));
+      if (!blobSha256) return false;
+      const actual = actualByPath.get(rel);
+      return actual.rawSha256 === blobSha256 || (actual.lfSha256 !== null && actual.lfSha256 === blobSha256);
+    });
+    if (allSha256Match) return { ok: true };
+  }
+
+  // No single release tree matched completely. Produce a specific diagnostic reason so the user knows why it was kept.
+  const anyKnownPaths = new Set();
+  const anyKnownBlobs = new Map();
+  let closestMissing = null;
+  for (const { files: releaseFiles } of releases) {
+    let subsetMatches = true;
+    for (const [rel, oid] of releaseFiles.entries()) {
+      anyKnownPaths.add(rel);
+      if (!anyKnownBlobs.has(rel)) anyKnownBlobs.set(rel, new Set());
+      anyKnownBlobs.get(rel).add(oid);
+    }
+    for (const rel of checkedFiles) {
+      const oid = releaseFiles.get(rel);
+      const actual = actualByPath.get(rel);
+      if (!oid || (actual.rawGitSha1 !== oid && actual.lfGitSha1 !== oid)) {
+        subsetMatches = false;
+        break;
+      }
+    }
+    if (subsetMatches) {
+      const actualSet = new Set(checkedFiles);
+      const missing = [...releaseFiles.keys()].filter((rel) => !actualSet.has(rel)).sort();
+      if (missing.length && (!closestMissing || missing.length < closestMissing.length)) {
+        closestMissing = missing;
+      }
+    }
+  }
+
+  const knownPathsList = [...anyKnownPaths];
+  const extraFiles = checkedFiles.filter((f) => !anyKnownPaths.has(f));
+  const extraDirs = tree.dirs.filter((d) => !isParentOfAny(d, knownPathsList)).map((d) => `${d}/`);
   const extra = [...extraFiles, ...extraDirs].sort();
   if (extra.length) {
     const shown = extra.slice(0, 3).join(", ");
     return { ok: false, reason: `contains files Kabo did not install (${shown}${extra.length > 3 ? ", ..." : ""})` };
   }
+
   const changed = [];
   for (const rel of checkedFiles) {
-    let buf;
-    try {
-      buf = fs.readFileSync(path.join(dir, ...rel.split("/")));
-    } catch (error) {
-      return { ok: false, reason: `could not read ${rel}: ${error.code || error.message}` };
+    const allowed = anyKnownBlobs.get(rel);
+    const actual = actualByPath.get(rel);
+    if (!allowed || (!allowed.has(actual.rawGitSha1) && !(actual.lfGitSha1 && allowed.has(actual.lfGitSha1)))) {
+      changed.push(rel);
     }
-    const allowed = released.get(rel);
-    const rawBlob = gitBlobSha1(buf);
-    if (allowed.has(rawBlob)) continue;
-    // Also accept CRLF -> LF normalized checkout for text files on Windows.
-    if (!buf.includes(0) && buf.includes(0x0d)) {
-      const lfBuf = Buffer.from(buf.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
-      if (allowed.has(gitBlobSha1(lfBuf))) continue;
-    }
-    changed.push(rel);
   }
   if (changed.length) {
     const shown = changed.slice(0, 3).join(", ");
     return { ok: false, reason: `has files that differ from every released Kabo version (${shown}${changed.length > 3 ? ", ..." : ""})` };
+  }
+
+  if (closestMissing && closestMissing.length) {
+    const shown = closestMissing.slice(0, 3).join(", ");
+    return {
+      ok: false,
+      reason: `is missing files from the released Kabo version (${shown}${closestMissing.length > 3 ? ", ..." : ""})`,
+    };
+  }
+
+  return {
+    ok: false,
+    reason: "does not match any single complete released Kabo version (mixed versions or extra folders)",
+  };
+}
+
+const SYSTEM_SYMLINK_ANCESTORS = new Set(["/tmp", "/var", "/etc"]);
+
+function resolveSkillsRoot(target) {
+  const resolvedTarget = path.resolve(target);
+  const parentDir = path.dirname(resolvedTarget);
+  let stat;
+  try {
+    stat = fs.lstatSync(resolvedTarget);
+  } catch (error) {
+    if (error && error.code === "ENOENT") {
+      const tail = [];
+      let cur = resolvedTarget;
+      while (true) {
+        const parent = path.dirname(cur);
+        if (parent === cur) {
+          return { ok: false, reason: "Skills folder has no existing parent directory" };
+        }
+        tail.unshift(path.basename(cur));
+        cur = parent;
+        let ancestorStat;
+        try {
+          ancestorStat = fs.lstatSync(cur);
+        } catch (err) {
+          if (err && err.code === "ENOENT") continue;
+          return { ok: false, reason: `could not inspect Skills parent folder: ${err.code || err.message}` };
+        }
+        if (ancestorStat.isSymbolicLink()) {
+          if (!SYSTEM_SYMLINK_ANCESTORS.has(cur)) {
+            return { ok: false, reason: "Skills parent folder is a symlink" };
+          }
+          try {
+            if (!fs.statSync(cur).isDirectory()) {
+              return { ok: false, reason: "Skills parent folder is not a folder" };
+            }
+          } catch (err) {
+            return { ok: false, reason: `could not inspect Skills parent folder: ${err.code || err.message}` };
+          }
+        } else if (!ancestorStat.isDirectory()) {
+          return { ok: false, reason: "Skills parent folder is not a folder" };
+        }
+        try {
+          const realAncestor = fs.realpathSync(cur);
+          return { ok: true, exists: false, realTarget: path.join(realAncestor, ...tail) };
+        } catch (err) {
+          return { ok: false, reason: `could not resolve Skills parent folder: ${err.code || err.message}` };
+        }
+      }
+    }
+    return { ok: false, reason: `could not inspect Skills folder: ${error.code || error.message}` };
+  }
+  if (stat.isSymbolicLink()) return { ok: false, reason: "Skills folder is a symlink" };
+  if (!stat.isDirectory()) return { ok: false, reason: "Skills folder is not a folder" };
+  if (parentDir !== resolvedTarget) {
+    try {
+      const parentStat = fs.lstatSync(parentDir);
+      if (parentStat.isSymbolicLink() && !SYSTEM_SYMLINK_ANCESTORS.has(parentDir)) {
+        return { ok: false, reason: "Skills parent folder is a symlink" };
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    return { ok: true, exists: true, realTarget: fs.realpathSync(resolvedTarget) };
+  } catch (error) {
+    return { ok: false, reason: `could not resolve Skills folder: ${error.code || error.message}` };
+  }
+}
+
+function captureSnapshot(dir, tree) {
+  const files = {};
+  for (const rel of tree.files) {
+    files[rel] = sha256File(path.join(dir, ...rel.split("/")));
+  }
+  return { dirs: [...tree.dirs], files };
+}
+
+function verifySnapshot(dir, snapshot) {
+  const current = walkRegularTree(dir);
+  if (current.reason) return { ok: false, reason: current.reason };
+  if (
+    current.dirs.length !== snapshot.dirs.length ||
+    current.dirs.some((d, i) => d !== snapshot.dirs[i])
+  ) {
+    return { ok: false, reason: "subdirectories changed during upgrade" };
+  }
+  const expectedFiles = Object.keys(snapshot.files).sort();
+  if (
+    current.files.length !== expectedFiles.length ||
+    current.files.some((f, i) => f !== expectedFiles[i])
+  ) {
+    const expectedSet = new Set(expectedFiles);
+    const currentSet = new Set(current.files);
+    const diff = [
+      ...current.files.filter((f) => !expectedSet.has(f)),
+      ...expectedFiles.filter((f) => !currentSet.has(f)),
+    ].sort();
+    const shown = diff.slice(0, 3).join(", ");
+    return { ok: false, reason: `files changed during upgrade (${shown}${diff.length > 3 ? ", ..." : ""})` };
+  }
+  const changed = [];
+  for (const rel of current.files) {
+    let hash;
+    try {
+      hash = sha256File(path.join(dir, ...rel.split("/")));
+    } catch (error) {
+      return { ok: false, reason: `could not re-verify ${rel}: ${error.code || error.message}` };
+    }
+    if (hash !== snapshot.files[rel]) changed.push(rel);
+  }
+  if (changed.length) {
+    const shown = changed.slice(0, 3).join(", ");
+    return { ok: false, reason: `files were modified during upgrade (${shown}${changed.length > 3 ? ", ..." : ""})` };
   }
   return { ok: true };
 }
 
 // Inspects an existing destination folder before replacing it.
 // Returns:
-//   { action: "install" }            destination does not exist yet
-//   { action: "replace" }            destination is a verifiably unmodified Kabo copy
-//   { action: "skip", reason }       destination may hold user files/edits or an unrelated skill; leave untouched
+//   { action: "install", realTarget, realDest, rootExists }     destination does not exist yet
+//   { action: "replace", realTarget, realDest, rootExists, snapshot } destination is a verifiably unmodified Kabo copy
+//   { action: "skip", reason }                                  destination or root is unsafe or may hold user files
 function inspectSkillDestination(target, dest, name, source, { allowMuseDescriptor = false, repoDir } = {}) {
   const resolvedTarget = path.resolve(target);
   const resolvedDest = path.resolve(dest);
   const rel = path.relative(resolvedTarget, resolvedDest);
-  if (!rel || rel.startsWith("..") || path.isAbsolute(rel) || rel.includes(path.sep)) {
+  if (!rel || rel === "." || rel === ".." || rel.startsWith("..") || path.isAbsolute(rel) || rel.includes(path.sep) || rel.includes("/") || rel.includes("\\")) {
     return { action: "skip", reason: "folder is not directly inside the Skills folder" };
   }
+
+  const root = resolveSkillsRoot(resolvedTarget);
+  if (!root.ok) {
+    return { action: "skip", reason: root.reason };
+  }
+  const realTarget = root.realTarget;
+  const realDest = path.join(realTarget, rel);
+  const realRel = path.relative(realTarget, realDest);
+  if (realRel !== rel || realRel.includes(path.sep) || realRel.startsWith("..")) {
+    return { action: "skip", reason: "folder escapes the resolved Skills folder" };
+  }
+
+  if (!root.exists) {
+    return { action: "install", realTarget, realDest, rootExists: false };
+  }
+
   let stat;
   try {
-    stat = fs.lstatSync(resolvedDest);
+    stat = fs.lstatSync(realDest);
   } catch (error) {
-    if (error && error.code === "ENOENT") return { action: "install" };
+    if (error && error.code === "ENOENT") return { action: "install", realTarget, realDest, rootExists: true };
     return { action: "skip", reason: `could not inspect folder: ${error.code || error.message}` };
   }
   if (stat.isSymbolicLink()) return { action: "skip", reason: "folder is a symlink" };
   if (!stat.isDirectory()) return { action: "skip", reason: "destination exists and is not a folder" };
+  try {
+    const canonicalDest = fs.realpathSync(realDest);
+    if (canonicalDest !== realDest || path.dirname(canonicalDest) !== realTarget) {
+      return { action: "skip", reason: "folder escapes the resolved Skills folder" };
+    }
+  } catch (error) {
+    return { action: "skip", reason: `could not resolve folder: ${error.code || error.message}` };
+  }
 
-  const tree = walkRegularTree(resolvedDest);
+  const tree = walkRegularTree(realDest);
   if (tree.reason) return { action: "skip", reason: tree.reason };
 
   if (tree.files.includes(MANAGED_MARKER)) {
-    const check = verifyManagedManifest(resolvedDest, name, tree);
-    return check.ok ? { action: "replace" } : { action: "skip", reason: check.reason };
+    const check = verifyManagedManifest(realDest, name, tree);
+    return check.ok
+      ? { action: "replace", realTarget, realDest, rootExists: true, snapshot: captureSnapshot(realDest, tree) }
+      : { action: "skip", reason: check.reason };
   }
-  const check = verifyLegacyCopy(resolvedDest, name, source, tree, { allowMuseDescriptor, repoDir });
-  return check.ok ? { action: "replace" } : { action: "skip", reason: check.reason };
+  const check = verifyLegacyCopy(realDest, name, source, tree, { allowMuseDescriptor, repoDir });
+  return check.ok
+    ? { action: "replace", realTarget, realDest, rootExists: true, snapshot: captureSnapshot(realDest, tree) }
+    : { action: "skip", reason: check.reason };
+}
+
+function validateSourceTree(source) {
+  let stat;
+  try {
+    stat = fs.lstatSync(source);
+  } catch (error) {
+    throw new Error(`source Skill is invalid: ${error.code || error.message}`);
+  }
+  if (stat.isSymbolicLink()) throw new Error("source Skill is invalid: source folder is a symlink");
+  if (!stat.isDirectory()) throw new Error("source Skill is invalid: source is not a folder");
+  const tree = walkRegularTree(source);
+  if (tree.reason) throw new Error(`source Skill is invalid: ${tree.reason}`);
+  return tree;
+}
+
+function writeFileNoFollow(filePath, content) {
+  let existing;
+  try {
+    existing = fs.lstatSync(filePath);
+  } catch (error) {
+    if (!error || error.code !== "ENOENT") throw error;
+  }
+  if (existing) {
+    if (existing.isSymbolicLink()) throw new Error(`${path.basename(filePath)} is a symlink`);
+    if (!existing.isFile()) throw new Error(`${path.basename(filePath)} is not a regular file`);
+    fs.unlinkSync(filePath);
+  }
+  const flags =
+    fs.constants.O_WRONLY |
+    fs.constants.O_CREAT |
+    fs.constants.O_EXCL |
+    (fs.constants.O_NOFOLLOW || 0);
+  const fd = fs.openSync(filePath, flags, 0o644);
+  try {
+    fs.writeFileSync(fd, content);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 function buildManagedManifest(dir, name) {
@@ -331,39 +608,94 @@ function installSkillFolder({
   if (verdict.action === "skip") {
     return { status: "skipped", dir: dest, reason: verdict.reason };
   }
+  // Validate the input source tree for symlinks and non-regular files before staging or writing anything.
+  validateSourceTree(source);
+
   if (dryRun) {
     return { status: verdict.action === "install" ? "installed" : "replaced", dir: dest };
   }
 
-  fs.mkdirSync(target, { recursive: true });
-  const stage = fs.mkdtempSync(path.join(target, `.kabo-stage-${folderName}-`));
+  const { realTarget, realDest } = verdict;
+  fs.mkdirSync(realTarget, { recursive: true });
+  // Re-verify the resolved skills root right after ensuring it exists, before any staging or writes.
+  const targetStat = fs.lstatSync(realTarget);
+  if (targetStat.isSymbolicLink() || !targetStat.isDirectory() || fs.realpathSync(realTarget) !== realTarget) {
+    return { status: "skipped", dir: dest, reason: "Skills folder is a symlink or changed unexpectedly" };
+  }
+
+  const stage = fs.mkdtempSync(path.join(realTarget, `.kabo-stage-${folderName}-`));
   let backup = null;
   let movedOldToBackup = false;
   try {
     copyFn(source, stage);
+    // Validate the staged tree for symlinks and non-regular files BEFORE writing skill.yaml or .kabo-managed.json.
+    const stagedTree = walkRegularTree(stage);
+    if (stagedTree.reason) {
+      throw new Error(`staged Skill is invalid: ${stagedTree.reason}`);
+    }
     if (allowMuseDescriptor) {
-      fs.writeFileSync(path.join(stage, MUSE_DESCRIPTOR), museSkillYaml(name, stage));
+      writeFileNoFollow(path.join(stage, MUSE_DESCRIPTOR), museSkillYaml(name, stage));
     }
     const manifest = buildManagedManifest(stage, name);
-    fs.writeFileSync(path.join(stage, MANAGED_MARKER), `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileNoFollow(path.join(stage, MANAGED_MARKER), `${JSON.stringify(manifest, null, 2)}\n`);
     if (!fs.existsSync(path.join(stage, "SKILL.md"))) {
       throw new Error("staged copy is missing SKILL.md");
     }
 
     if (verdict.action === "replace") {
-      backup = path.join(target, `.kabo-prev-${folderName}-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`);
-      renameFn(dest, backup);
+      backup = path.join(realTarget, `.kabo-prev-${folderName}-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`);
+      renameFn(realDest, backup);
       movedOldToBackup = true;
+      const postMoveCheck = verifySnapshot(backup, verdict.snapshot);
+      if (!postMoveCheck.ok) {
+        let restored = false;
+        try {
+          if (!fs.existsSync(realDest)) {
+            fs.renameSync(backup, realDest);
+            restored = true;
+            movedOldToBackup = false;
+          }
+        } catch {
+          restored = false;
+        }
+        try {
+          fs.rmSync(stage, { recursive: true, force: true });
+        } catch {
+          /* best-effort cleanup */
+        }
+        if (restored) {
+          return {
+            status: "skipped",
+            dir: dest,
+            reason: `${postMoveCheck.reason}; restored your folder untouched`,
+          };
+        }
+        return {
+          status: "skipped",
+          dir: dest,
+          retainedBackup: backup,
+          reason: `${postMoveCheck.reason}; retained backup at ${backup} for manual recovery`,
+        };
+      }
     }
-    renameFn(stage, dest);
+    renameFn(stage, realDest);
     if (movedOldToBackup && backup) {
+      const preDeleteCheck = verifySnapshot(backup, verdict.snapshot);
+      if (!preDeleteCheck.ok) {
+        return {
+          status: "replaced",
+          dir: dest,
+          retainedBackup: backup,
+          warning: `Backup at ${backup} changed before cleanup (${preDeleteCheck.reason}); kept it on disk for manual recovery.`,
+        };
+      }
       fs.rmSync(backup, { recursive: true, force: true });
     }
     return { status: verdict.action === "install" ? "installed" : "replaced", dir: dest };
   } catch (error) {
-    if (movedOldToBackup && backup && !fs.existsSync(dest) && fs.existsSync(backup)) {
+    if (movedOldToBackup && backup && !fs.existsSync(realDest) && fs.existsSync(backup)) {
       try {
-        fs.renameSync(backup, dest);
+        fs.renameSync(backup, realDest);
       } catch {
         // Preserve backup on disk if restore fails so nothing is lost.
       }
@@ -379,6 +711,7 @@ function installSkillFolder({
 
 module.exports = {
   MANAGED_MARKER,
+  resolveSkillsRoot,
   inspectSkillDestination,
   installSkillFolder,
 };

@@ -338,3 +338,226 @@ test("dryRun inspects without modifying disk", (t) => {
   assert.equal(res.status, "installed");
   assert.equal(fs.existsSync(target), false);
 });
+
+test("TOCTOU: edit saved into destination folder between pre-check and swap is never deleted", (t) => {
+  const work = tmpDir(t);
+  const srcV1 = makeSkillSource(path.join(work, "src-v1"), "demo-skill", {
+    "SKILL.md": V1_SKILL_MD,
+    "scripts/run.py": "print('v1')\n",
+  });
+  const srcV2 = makeSkillSource(path.join(work, "src-v2"), "demo-skill", {
+    "SKILL.md": V2_SKILL_MD,
+    "scripts/run.py": "print('v2')\n",
+  });
+
+  // Case 1: New draft saved during staging -> detected after moving to backup, restored to dest, draft intact!
+  {
+    const target = path.join(work, "t-toctou-restore");
+    installSkillFolder({ target, source: srcV1, name: "demo-skill" });
+    const dest = path.join(target, "demo-skill");
+    const res = installSkillFolder({
+      target,
+      source: srcV2,
+      name: "demo-skill",
+      copyFn: (src, dst) => {
+        fs.cpSync(src, dst, { recursive: true });
+        // Simulate concurrent user save into destination between pre-check and swap.
+        fs.writeFileSync(path.join(dest, "draft.md"), "my unsaved draft\n");
+      },
+    });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /draft\.md/);
+    assert.match(res.reason, /restored/);
+    assert.equal(fs.readFileSync(path.join(dest, "draft.md"), "utf8"), "my unsaved draft\n");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), V1_SKILL_MD);
+    // Staging temp dir cleaned up; no stray staging dirs left.
+    assert.deepEqual(fs.readdirSync(target), ["demo-skill"]);
+  }
+
+  // Case 2: Concurrent edit + restore blocked because something else appeared at dest -> backup is RETAINED on disk!
+  {
+    const target = path.join(work, "t-toctou-retain");
+    installSkillFolder({ target, source: srcV1, name: "demo-skill" });
+    const dest = path.join(target, "demo-skill");
+    const res = installSkillFolder({
+      target,
+      source: srcV2,
+      name: "demo-skill",
+      copyFn: (src, dst) => {
+        fs.cpSync(src, dst, { recursive: true });
+        fs.appendFileSync(path.join(dest, "SKILL.md"), "\n# Edited mid-upgrade\n");
+      },
+      renameFn: (oldPath, newPath) => {
+        fs.renameSync(oldPath, newPath);
+        // Simulate another process recreating dest immediately after dest -> backup rename.
+        fs.mkdirSync(oldPath, { recursive: true });
+      },
+    });
+    assert.equal(res.status, "skipped");
+    assert.ok(res.retainedBackup && fs.existsSync(res.retainedBackup), "backup must be retained on disk");
+    assert.match(res.reason, /manual recovery/);
+    assert.ok(fs.readFileSync(path.join(res.retainedBackup, "SKILL.md"), "utf8").includes("# Edited mid-upgrade"));
+  }
+});
+
+test("legacy ownership requires ONE complete release tree: partial or mixed-version folders are preserved", (t) => {
+  const work = tmpDir(t);
+  const repo = path.join(work, "repo");
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: repo,
+      stdio: "pipe",
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" },
+    });
+
+  const SCRIPT_PACKAGING_V1 = [
+    "---",
+    "name: create-script-and-packaging",
+    'description: "Script and packaging v1"',
+    'compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub."',
+    "---",
+    "",
+    "# Script & Packaging v1",
+    "",
+  ].join("\n");
+  const SCRIPT_PACKAGING_V2 = [
+    "---",
+    "name: create-script-and-packaging",
+    'description: "Script and packaging v2"',
+    'compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp."',
+    "---",
+    "",
+    "# Script & Packaging v2",
+    "",
+  ].join("\n");
+
+  fs.mkdirSync(path.join(repo, "skills", "create-script-and-packaging", "scripts"), { recursive: true });
+  fs.mkdirSync(path.join(repo, "skills", "create-script-and-packaging", "references"), { recursive: true });
+  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "SKILL.md"), SCRIPT_PACKAGING_V1);
+  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "scripts", "pack.py"), "print('v1')\n");
+  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "references", "guide.md"), "# Ref v1\n");
+  git("init", "-q", "-b", "stable");
+  git("add", "-A");
+  git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v1");
+
+  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "SKILL.md"), SCRIPT_PACKAGING_V2);
+  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "scripts", "pack.py"), "print('v2')\n");
+  fs.writeFileSync(path.join(repo, "skills", "create-script-and-packaging", "references", "guide.md"), "# Ref v2\n");
+  git("add", "-A");
+  git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  const source = path.join(repo, "skills", "create-script-and-packaging");
+
+  // Case 1: Marker-free partial create-script-and-packaging containing ONLY v1 SKILL.md (missing scripts & references) -> preserved!
+  {
+    const target = path.join(work, "t-partial");
+    const dest = path.join(target, "create-script-and-packaging");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), SCRIPT_PACKAGING_V1);
+
+    const res = installSkillFolder({ target, source, name: "create-script-and-packaging", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /missing files/);
+    assert.deepEqual(fs.readdirSync(dest), ["SKILL.md"]);
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), SCRIPT_PACKAGING_V1);
+  }
+
+  // Case 2: Mixed-version tree (v1 SKILL.md + v2 scripts/pack.py + v1 references/guide.md) -> preserved!
+  {
+    const target = path.join(work, "t-mixed");
+    const dest = path.join(target, "create-script-and-packaging");
+    fs.mkdirSync(path.join(dest, "scripts"), { recursive: true });
+    fs.mkdirSync(path.join(dest, "references"), { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), SCRIPT_PACKAGING_V1);
+    fs.writeFileSync(path.join(dest, "scripts", "pack.py"), "print('v2')\n");
+    fs.writeFileSync(path.join(dest, "references", "guide.md"), "# Ref v1\n");
+
+    const res = installSkillFolder({ target, source, name: "create-script-and-packaging", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /single complete released Kabo version/);
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), SCRIPT_PACKAGING_V1);
+    assert.equal(fs.readFileSync(path.join(dest, "scripts", "pack.py"), "utf8"), "print('v2')\n");
+  }
+});
+
+test("Muse rejects symlinked skill.yaml in source or staging BEFORE writing, and rejects symlinked skills root", (t) => {
+  const work = tmpDir(t);
+
+  // Case 1: Symlinked skill.yaml in source tree -> rejected before copy/staging/writing; external target untouched!
+  {
+    const target = path.join(work, "t-src-link");
+    const victim = path.join(work, "victim-src.txt");
+    fs.writeFileSync(victim, "DO NOT OVERWRITE\n");
+    const src = makeSkillSource(path.join(work, "src-link"), "demo-skill", { "SKILL.md": V2_SKILL_MD });
+    fs.symlinkSync(victim, path.join(src, "skill.yaml"));
+
+    assert.throws(
+      () =>
+        installSkillFolder({
+          target,
+          source: src,
+          name: "demo-skill",
+          folderName: "kabo-demo-skill",
+          allowMuseDescriptor: true,
+        }),
+      /source Skill is invalid: skill\.yaml is a symlink/,
+    );
+    assert.equal(fs.readFileSync(victim, "utf8"), "DO NOT OVERWRITE\n");
+    assert.equal(fs.existsSync(target), false);
+  }
+
+  // Case 2: Symlinked skill.yaml injected into staging before Muse descriptor write -> rejected before writing!
+  {
+    const target = path.join(work, "t-stage-link");
+    const victim = path.join(work, "victim-stage.txt");
+    fs.writeFileSync(victim, "STILL SAFE\n");
+    const src = makeSkillSource(path.join(work, "src-clean"), "demo-skill", { "SKILL.md": V2_SKILL_MD });
+
+    assert.throws(
+      () =>
+        installSkillFolder({
+          target,
+          source: src,
+          name: "demo-skill",
+          folderName: "kabo-demo-skill",
+          allowMuseDescriptor: true,
+          copyFn: (s, d) => {
+            fs.cpSync(s, d, { recursive: true });
+            fs.symlinkSync(victim, path.join(d, "skill.yaml"));
+          },
+        }),
+      /staged Skill is invalid: skill\.yaml is a symlink/,
+    );
+    assert.equal(fs.readFileSync(victim, "utf8"), "STILL SAFE\n");
+    assert.deepEqual(fs.readdirSync(target), []);
+  }
+
+  // Case 3: Symlinked destination skills root -> rejected before staging/writing; outside folder untouched!
+  {
+    const outside = path.join(work, "outside-root");
+    fs.mkdirSync(outside, { recursive: true });
+    const linkedRoot = path.join(work, "skills-root-link");
+    fs.symlinkSync(outside, linkedRoot, "dir");
+    const src = makeSkillSource(path.join(work, "src-root"), "demo-skill", { "SKILL.md": V2_SKILL_MD });
+
+    const res = installSkillFolder({ target: linkedRoot, source: src, name: "demo-skill" });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /Skills folder is a symlink/);
+    assert.deepEqual(fs.readdirSync(outside), []);
+  }
+
+  // Case 4: Symlinked parent of destination skills root -> rejected before creating/writing; outside folder untouched!
+  {
+    const outside = path.join(work, "outside-parent");
+    fs.mkdirSync(outside, { recursive: true });
+    const linkedParent = path.join(work, "parent-link");
+    fs.symlinkSync(outside, linkedParent, "dir");
+    const target = path.join(linkedParent, "skills");
+    const src = makeSkillSource(path.join(work, "src-parent"), "demo-skill", { "SKILL.md": V2_SKILL_MD });
+
+    const res = installSkillFolder({ target, source: src, name: "demo-skill" });
+    assert.equal(res.status, "skipped");
+    assert.match(res.reason, /Skills parent folder is a symlink/);
+    assert.deepEqual(fs.readdirSync(outside), []);
+  }
+});

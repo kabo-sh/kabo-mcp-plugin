@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { removeRetiredSkills } = require("./retired-skills.js");
-const { installSkillFolder } = require("./copy-skills.js");
+const { installSkillFolder, resolveSkillsRoot } = require("./copy-skills.js");
 const { skillFrontmatter } = require("./muse-skill.js");
 const { checkBundle } = require("./bundle-check.js");
 
@@ -158,32 +158,94 @@ function detect() {
 
 // ---------- shared steps ----------
 
-// If a marketplace is already registered (for example a local folder a developer added, or an earlier 1.x run),
-// `marketplace add` fails with a source conflict. Inspect the marketplace listing so we refresh existing remote
-// listings instead of silently reusing a stale 1.x copy.
-function probeMarketplaceList(bin, pre = [], env) {
-  const probe = spawnSync(bin, [...pre, "plugin", "marketplace", "list"], {
+function runCapture(bin, args, env) {
+  const probe = spawnSync(bin, args, {
     encoding: "utf8",
     shell: process.platform === "win32" && bin !== process.execPath,
     env: env ? { ...process.env, ...env } : process.env,
   });
-  if (probe.error || probe.status !== 0) return null;
-  return `${probe.stdout || ""}`;
+  return {
+    ok: !probe.error && probe.status === 0,
+    status: probe.status,
+    stdout: `${probe.stdout || ""}`,
+    stderr: `${probe.stderr || ""}`,
+  };
+}
+
+function stripAnsi(text) {
+  return String(text || "").replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
+}
+
+function parseJsonOutput(text) {
+  const trimmed = String(text || "").trim();
+  if (!trimmed) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const start = trimmed.search(/[\[{]/);
+    if (start > 0) {
+      try {
+        return JSON.parse(trimmed.slice(start));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+function readJsonFile(file) {
+  if (!exists(file)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// If a marketplace is already registered (for example a local folder a developer added, or an earlier 1.x run),
+// `marketplace add` fails with a source conflict. Inspect the marketplace listing so we refresh existing remote
+// listings instead of silently reusing a stale 1.x copy.
+function probeMarketplaceList(bin, pre = [], env) {
+  const probe = runCapture(bin, [...pre, "plugin", "marketplace", "list"], env);
+  if (!probe.ok) return null;
+  return probe.stdout;
 }
 
 function marketplaceLine(output, name) {
   if (!output) return null;
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`(^|\\s|")${escaped}(\\s|"|:|$)`);
-  for (const line of output.split(/\r?\n/)) {
+  const re = new RegExp(`(^|\\s|"|•|>)${escaped}(\\s|"|:|$)`);
+  for (const line of stripAnsi(output).split(/\r?\n/)) {
+    if (/\bnot added\b/i.test(line)) continue;
     if (re.test(line)) return line;
   }
   return null;
 }
 
-function addMarketplace(bin, pre = [], env) {
+function isMarketplaceRegistered(bin, pre = [], env, configDir, marketplaceName) {
+  const jsonProbe = runCapture(bin, [...pre, "plugin", "marketplace", "list", "--json"], env);
+  if (jsonProbe.ok) {
+    const parsed = parseJsonOutput(jsonProbe.stdout);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed && Array.isArray(parsed.marketplaces)
+        ? parsed.marketplaces
+        : null;
+    if (list) {
+      if (list.some((item) => item && item.name === marketplaceName)) return true;
+      const known = configDir ? readJsonFile(path.join(configDir, "plugins", "known_marketplaces.json")) : null;
+      return Boolean(known && typeof known === "object" && Object.prototype.hasOwnProperty.call(known, marketplaceName));
+    }
+  }
   const listing = probeMarketplaceList(bin, pre, env);
-  if (marketplaceLine(listing, "kabo-mcp-plugin")) {
+  if (marketplaceLine(listing, marketplaceName)) return true;
+  const known = configDir ? readJsonFile(path.join(configDir, "plugins", "known_marketplaces.json")) : null;
+  return Boolean(known && typeof known === "object" && Object.prototype.hasOwnProperty.call(known, marketplaceName));
+}
+
+function addMarketplace(bin, pre = [], env, configDir) {
+  if (isMarketplaceRegistered(bin, pre, env, configDir, "kabo-mcp-plugin")) {
     out("  Marketplace kabo-mcp-plugin is already registered; refreshing it to Kabo 2.x.");
     if (!run(bin, [...pre, "plugin", "marketplace", "update", "kabo-mcp-plugin"], env)) {
       out("  Could not refresh marketplace kabo-mcp-plugin. If it points to a local clone, run git pull there; otherwise remove and re-add kabo-sh/kabo-mcp-plugin.");
@@ -194,33 +256,176 @@ function addMarketplace(bin, pre = [], env) {
   return run(bin, [...pre, "plugin", "marketplace", "add", REPO], env);
 }
 
-// Finds locally inspectable copies of an installed plugin bundle (installed_plugins.json installPath, plugin cache,
-// or marketplace checkout) and verifies both major version 2.x and the V2 MCP endpoint.
-function findInstalledBundleDirs(configDir, marketplaceName, pluginKey) {
+function parsePluginListText(output, pluginKey) {
+  if (!output) return null;
+  const escaped = pluginKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const headerRe = new RegExp(`(?:^|[\\s>•*-])${escaped}(?:\\s|$)`);
+  const lines = stripAnsi(output).split(/\r?\n/);
+  let inBlock = false;
+  let version = "";
+  let scope = "";
+  let status = "";
+  let installPath = "";
+  let readingPath = false;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!inBlock) {
+      if (headerRe.test(line)) inBlock = true;
+      continue;
+    }
+    if (!line) {
+      readingPath = false;
+      continue;
+    }
+    if (/^[>•*-]\s*\S/.test(line) && !headerRe.test(line)) break;
+    const field = /^([A-Za-z][A-Za-z ]*):\s*(.*)$/.exec(line);
+    if (field) {
+      readingPath = false;
+      const key = field[1].trim().toLowerCase();
+      const val = field[2].trim();
+      if (key === "version") version = val.split(/\s+/)[0] || "";
+      else if (key === "scope") scope = val.split(/\s+/)[0] || "";
+      else if (key === "status") status = val;
+      else if (key === "path" || key === "install path") {
+        installPath = val;
+        readingPath = true;
+      }
+    } else if (readingPath && !/\s/.test(line)) {
+      installPath += line;
+    } else {
+      readingPath = false;
+    }
+  }
+  if (!inBlock) return null;
+  const enabled = status ? !/\bdisabled\b/i.test(status) : true;
+  return { installed: true, version, scope, status, enabled, installPath };
+}
+
+function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCodex = false, marketplaceName = "" } = {}) {
+  if (isCodex) {
+    const args = [...pre, "plugin", "list"];
+    if (marketplaceName) args.push("--marketplace", marketplaceName);
+    args.push("--json");
+    const jsonProbe = runCapture(bin, args, env);
+    if (jsonProbe.ok) {
+      const parsed = parseJsonOutput(jsonProbe.stdout);
+      const list = parsed && Array.isArray(parsed.installed)
+        ? parsed.installed
+        : Array.isArray(parsed)
+          ? parsed
+          : null;
+      if (list) {
+        const entry = list.find(
+          (item) =>
+            item &&
+            (item.pluginId === pluginKey ||
+              item.id === pluginKey ||
+              (item.name === "kabo" && (!marketplaceName || item.marketplaceName === marketplaceName))),
+        );
+        if (entry) {
+          return {
+            source: "cli-json",
+            installed: true,
+            version: String(entry.version ?? ""),
+            scope: String(entry.scope ?? ""),
+            enabled: entry.enabled !== false,
+            installPath: (entry.source && typeof entry.source.path === "string" ? entry.source.path : "") || entry.installPath || "",
+          };
+        }
+        return { source: "cli-json", installed: false, version: "", scope: "", enabled: false, installPath: "" };
+      }
+    }
+    return null;
+  }
+
+  const jsonProbe = runCapture(bin, [...pre, "plugin", "list", "--json"], env);
+  if (jsonProbe.ok) {
+    const parsed = parseJsonOutput(jsonProbe.stdout);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed && Array.isArray(parsed.plugins)
+        ? parsed.plugins
+        : parsed && Array.isArray(parsed.installed)
+          ? parsed.installed
+          : null;
+    if (list) {
+      const entry = list.find((item) => item && (item.id === pluginKey || item.pluginId === pluginKey));
+      if (entry) {
+        return {
+          source: "cli-json",
+          installed: true,
+          version: String(entry.version ?? ""),
+          scope: String(entry.scope ?? ""),
+          enabled: entry.enabled !== false,
+          installPath: typeof entry.installPath === "string" ? entry.installPath : typeof entry.path === "string" ? entry.path : "",
+        };
+      }
+      return { source: "cli-json", installed: false, version: "", scope: "", enabled: false, installPath: "" };
+    }
+  }
+
+  const textProbe = runCapture(bin, [...pre, "plugin", "list"], env);
+  if (textProbe.ok && textProbe.stdout.trim()) {
+    const parsed = parsePluginListText(textProbe.stdout, pluginKey);
+    if (parsed) return { source: "cli-text", ...parsed };
+  }
+
+  const registry = configDir ? readJsonFile(path.join(configDir, "plugins", "installed_plugins.json")) : null;
+  if (registry && typeof registry === "object") {
+    const map = registry.plugins && typeof registry.plugins === "object" ? registry.plugins : registry;
+    const entry = map[pluginKey];
+    const items = Array.isArray(entry) ? entry : entry ? [entry] : [];
+    const first = items.find((item) => item && typeof item === "object");
+    if (first) {
+      return {
+        source: "registry",
+        installed: true,
+        version: typeof first.version === "string" ? first.version : "",
+        scope: typeof first.scope === "string" ? first.scope : "",
+        enabled: true,
+        installPath: typeof first.installPath === "string" ? first.installPath : "",
+      };
+    }
+  }
+  return null;
+}
+
+function installOrUpdatePlugin(bin, pre = [], env, configDir, pluginKey) {
+  const existing = probeInstalledPlugin(bin, pre, env, configDir, pluginKey);
+  if (existing && existing.installed) {
+    out(`  Plugin ${pluginKey} is already installed${existing.version ? ` (version ${existing.version})` : ""}; updating it to Kabo 2.x.`);
+    const args = [...pre, "plugin", "update"];
+    if (existing.scope === "project" || existing.scope === "local") args.push("-s", existing.scope);
+    args.push(pluginKey);
+    return { ok: run(bin, args, env), ranUpdate: true };
+  }
+  return { ok: run(bin, [...pre, "plugin", "install", pluginKey], env), ranUpdate: false };
+}
+
+// Finds locally inspectable copies of an installed plugin bundle (CLI-reported installPath, installed_plugins.json,
+// plugin cache, known_marketplaces.json, or marketplace checkout) in priority order from active install to catalog.
+function findInstalledBundleDirs(configDir, marketplaceName, pluginKey, { pluginInfo, extraDirs = [], isCodex = false } = {}) {
   const dirs = [];
   const addIfDir = (p) => {
-    if (!p || dirs.includes(p)) return;
+    if (!p || typeof p !== "string" || dirs.includes(p)) return;
     try {
       if (fs.statSync(p).isDirectory()) dirs.push(p);
     } catch {
       /* ignore */
     }
   };
-  const registryPath = path.join(configDir, "plugins", "installed_plugins.json");
-  if (exists(registryPath)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8"));
-      const map = parsed && typeof parsed === "object" ? (parsed.plugins || parsed) : null;
-      const entry = map && map[pluginKey];
-      const items = Array.isArray(entry) ? entry : entry ? [entry] : [];
-      for (const item of items) {
-        if (item && typeof item.installPath === "string") addIfDir(item.installPath);
-      }
-    } catch {
-      /* ignore malformed registry */
+  if (pluginInfo && pluginInfo.installPath) addIfDir(pluginInfo.installPath);
+
+  const registry = readJsonFile(path.join(configDir, "plugins", "installed_plugins.json"));
+  if (registry && typeof registry === "object") {
+    const map = registry.plugins && typeof registry.plugins === "object" ? registry.plugins : registry;
+    const entry = map[pluginKey];
+    const items = Array.isArray(entry) ? entry : entry ? [entry] : [];
+    for (const item of items) {
+      if (item && typeof item.installPath === "string") addIfDir(item.installPath);
     }
   }
-  addIfDir(path.join(configDir, "plugins", "marketplaces", marketplaceName));
+
   const cacheBase = path.join(configDir, "plugins", "cache", marketplaceName, "kabo");
   if (exists(cacheBase)) {
     try {
@@ -235,26 +440,153 @@ function findInstalledBundleDirs(configDir, marketplaceName, pluginKey) {
       /* ignore */
     }
   }
+
+  const knownMarketplaces = readJsonFile(path.join(configDir, "plugins", "known_marketplaces.json"));
+  if (knownMarketplaces && typeof knownMarketplaces === "object") {
+    const mp = knownMarketplaces[marketplaceName];
+    if (mp && typeof mp === "object") {
+      if (typeof mp.installLocation === "string") addIfDir(mp.installLocation);
+      if (mp.source && typeof mp.source.path === "string") addIfDir(mp.source.path);
+    }
+  }
+
+  for (const dir of extraDirs) addIfDir(dir);
+  addIfDir(path.join(configDir, "plugins", "marketplaces", marketplaceName));
+  if (isCodex) {
+    addIfDir(path.join(configDir, ".tmp", "marketplaces", marketplaceName));
+  }
   return dirs;
 }
 
-function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName) {
-  if (dryRun) return true;
-  const dirs = findInstalledBundleDirs(configDir, marketplaceName, pluginKey);
-  if (!dirs.length) return true; // Host layout not locally inspectable; After installing check still verifies V2.
+function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName, { bin, pre = [], env, isCodex = false, extraDirs = [], silent = false } = {}) {
+  if (dryRun) return { ok: true };
+  const pluginInfo = bin ? probeInstalledPlugin(bin, pre, env, configDir, pluginKey, { isCodex, marketplaceName }) : null;
+
+  if (pluginInfo && pluginInfo.installed && pluginInfo.version && !/^2\./.test(pluginInfo.version)) {
+    if (!silent) {
+      out(`  ${hostName} reports Kabo version ${pluginInfo.version} is installed, but this installer (kabo-sh ${VERSION}) requires Kabo 2.x for ${MCP_URL}.`);
+      out("  Refresh or remove the old Kabo marketplace/plugin and install again once Kabo 2.x is published to that source.");
+    }
+    return { ok: false, reason: "version", version: pluginInfo.version };
+  }
+
+  if (pluginInfo && pluginInfo.source === "cli-json" && !pluginInfo.installed) {
+    if (!silent) {
+      out(`  ${hostName} does not report ${pluginKey} as installed, so Kabo 2.x (${MCP_URL}) could not be verified.`);
+      out("  Check your plugin list and reinstall Kabo 2.x once the marketplace contains it.");
+    }
+    return { ok: false, reason: "not-installed" };
+  }
+
+  const dirs = findInstalledBundleDirs(configDir, marketplaceName, pluginKey, { pluginInfo, extraDirs, isCodex });
+  if (!dirs.length) {
+    if (!silent) {
+      if (pluginInfo && pluginInfo.version) {
+        out(`  ${hostName} reported Kabo version ${pluginInfo.version}, but no installed bundle path could be inspected to confirm that it connects to ${MCP_URL}.`);
+      } else {
+        out(`  Could not locate or verify the installed Kabo 2.x bundle for ${hostName} (expected version 2.x connecting to ${MCP_URL}).`);
+      }
+      out("  Check that the installed Kabo plugin is version 2.x pointing to https://kabo.sh/mcp, or remove and reinstall the Kabo marketplace and plugin.");
+    }
+    return { ok: false, reason: "unverified", version: pluginInfo ? pluginInfo.version : "" };
+  }
+
   const bundleDir = dirs[0];
   const verdict = checkBundle(bundleDir, MCP_URL);
   if (verdict.ok) {
     out(`  Verified installed Kabo ${verdict.version} bundle (${MCP_URL}) in ${bundleDir}.`);
-    return true;
+    return { ok: true, version: verdict.version, bundleDir };
   }
-  if (verdict.reason === "endpoint") {
-    out(`  ${hostName} installed a Kabo bundle at ${bundleDir} that does not connect to ${MCP_URL} (${verdict.detail}).`);
-  } else {
-    out(`  ${hostName} installed Kabo version ${verdict.version || "unknown"} at ${bundleDir}, but this installer (kabo-sh ${VERSION}) requires Kabo 2.x for ${MCP_URL}.`);
+  if (!silent) {
+    if (verdict.reason === "endpoint") {
+      out(`  ${hostName} installed a Kabo bundle at ${bundleDir} that does not connect to ${MCP_URL} (${verdict.detail}).`);
+    } else {
+      out(`  ${hostName} installed Kabo version ${verdict.version || "unknown"} at ${bundleDir}, but this installer (kabo-sh ${VERSION}) requires Kabo 2.x for ${MCP_URL}.`);
+    }
+    out("  Refresh or remove the old Kabo marketplace/plugin and install again once Kabo 2.x is published to that source.");
   }
-  out("  Refresh or remove the old Kabo marketplace/plugin and install again once Kabo 2.x is published to that source.");
-  return false;
+  return { ok: false, reason: verdict.reason, version: verdict.version, bundleDir };
+}
+
+function codexConfigDir() {
+  return process.env.CODEX_HOME || path.join(HOME, ".codex");
+}
+
+function readCodexConfigMarketplace(configDir, name) {
+  const file = path.join(configDir, "config.toml");
+  if (!exists(file)) return null;
+  let text;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const headerRe = new RegExp(`^\\[marketplaces\\.(?:"${escaped}"|'${escaped}'|${escaped})\\]\\s*$`);
+  let inSection = false;
+  let sourceType = "";
+  let source = "";
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    if (line.startsWith("[")) {
+      if (inSection) break;
+      if (headerRe.test(line)) inSection = true;
+      continue;
+    }
+    if (!inSection) continue;
+    const m = /^([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"/.exec(line) || /^([A-Za-z0-9_-]+)\s*=\s*'([^']*)'/.exec(line);
+    if (!m) continue;
+    if (m[1] === "source_type") sourceType = m[2];
+    else if (m[1] === "source") source = m[2];
+  }
+  return inSection ? { sourceType, source } : null;
+}
+
+function isCodexManagedGitRoot(dir, configDir) {
+  if (!dir) return false;
+  const resolved = path.resolve(dir);
+  const managedRoot = path.resolve(configDir, ".tmp", "marketplaces");
+  const rel = path.relative(managedRoot, resolved);
+  if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
+  const posix = resolved.split(path.sep).join("/");
+  return /\/\.codex\/\.tmp\/marketplaces(?:\/|$)/.test(posix);
+}
+
+function probeCodexMarketplaces() {
+  const jsonProbe = runCapture("codex", ["plugin", "marketplace", "list", "--json"]);
+  if (jsonProbe.ok) {
+    const parsed = parseJsonOutput(jsonProbe.stdout);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed && Array.isArray(parsed.marketplaces)
+        ? parsed.marketplaces
+        : null;
+    if (list) {
+      return {
+        format: "json",
+        entries: list
+          .filter((item) => item && typeof item === "object" && typeof item.name === "string")
+          .map((item) => ({
+            name: item.name,
+            root: typeof item.root === "string" ? item.root : "",
+            sourceType:
+              (item.marketplaceSource && typeof item.marketplaceSource.sourceType === "string"
+                ? item.marketplaceSource.sourceType
+                : typeof item.sourceType === "string"
+                  ? item.sourceType
+                  : ""),
+            source:
+              (item.marketplaceSource && typeof item.marketplaceSource.source === "string"
+                ? item.marketplaceSource.source
+                : typeof item.source === "string"
+                  ? item.source
+                  : ""),
+          })),
+      };
+    }
+  }
+  return { format: "text", output: probeMarketplaceList("codex") };
 }
 
 // Inspects a WorkBuddy config directory for a legacy 1.x (/mcp-pub or /mcp-directory) Kabo connector entry.
@@ -322,12 +654,31 @@ const connectionNote = `a remote MCP server at ${MCP_URL} (Streamable HTTP, OAut
 
 // ---------- hosts ----------
 
+function installAndVerifyClaudeFamilyPlugin(bin, pre, env, configDir, hostName) {
+  const pluginKey = "kabo@kabo-mcp-plugin";
+  if (!addMarketplace(bin, pre, env, configDir)) return false;
+  const step = installOrUpdatePlugin(bin, pre, env, configDir, pluginKey);
+  if (!step.ok) return false;
+  if (dryRun) return true;
+  let verified = verifyInstalledBundle(configDir, "kabo-mcp-plugin", pluginKey, hostName, {
+    bin,
+    pre,
+    env,
+    silent: !step.ranUpdate,
+  });
+  if (!verified.ok && !step.ranUpdate && verified.reason === "version") {
+    out(`  ${hostName} kept Kabo version ${verified.version || "unknown"} after install; running plugin update to upgrade to Kabo 2.x.`);
+    if (!run(bin, [...pre, "plugin", "update", pluginKey], env)) return false;
+    verified = verifyInstalledBundle(configDir, "kabo-mcp-plugin", pluginKey, hostName, { bin, pre, env });
+  } else if (!verified.ok && !step.ranUpdate) {
+    verified = verifyInstalledBundle(configDir, "kabo-mcp-plugin", pluginKey, hostName, { bin, pre, env });
+  }
+  return verified.ok;
+}
+
 function installClaudeCode() {
   out("Claude Code");
-  const ok =
-    addMarketplace("claude") &&
-    run("claude", ["plugin", "install", "kabo@kabo-mcp-plugin"]) &&
-    verifyInstalledBundle(path.join(HOME, ".claude"), "kabo-mcp-plugin", "kabo@kabo-mcp-plugin", "Claude Code");
+  const ok = installAndVerifyClaudeFamilyPlugin("claude", [], undefined, path.join(HOME, ".claude"), "Claude Code");
   if (!ok) return { host: "Claude Code", ok: false };
   return {
     host: "Claude Code",
@@ -342,29 +693,68 @@ function installClaudeCode() {
   };
 }
 
-function prepareCodexMarketplace() {
-  const listing = probeMarketplaceList("codex");
-  const existing = marketplaceLine(listing, "kabo-plugin-openai");
-  if (existing) {
-    const localDir = extractLocalPath(existing);
-    if (localDir) {
-      out(`  Marketplace kabo-plugin-openai is already registered from a local source (${localDir}).`);
-      out("  Pull the latest 2.x changes in that clone, or run  codex plugin marketplace remove kabo-plugin-openai  to switch to GitHub.");
-      if (!dryRun && exists(localDir)) {
-        const verdict = checkBundle(localDir, MCP_URL);
-        if (!verdict.ok) {
-          out(`  Local marketplace ${localDir} failed the Kabo 2.x check (${verdict.reason === "endpoint" ? verdict.detail : `version ${verdict.version || "unknown"}`}); expected Kabo 2.x on ${MCP_URL}.`);
-          return false;
-        }
-      }
-      return true;
-    }
-    out("  Marketplace kabo-plugin-openai is already registered; upgrading it to Kabo 2.x.");
-    if (!run("codex", ["plugin", "marketplace", "upgrade", "kabo-plugin-openai"])) {
-      out("  Could not upgrade marketplace kabo-plugin-openai. Remove it with  codex plugin marketplace remove kabo-plugin-openai  and run this installer again.");
+function handleLocalCodexMarketplace(localDir) {
+  out(`  Marketplace kabo-plugin-openai is already registered from a local source (${localDir}).`);
+  out("  Pull the latest 2.x changes in that clone, or run  codex plugin marketplace remove kabo-plugin-openai  to switch to GitHub.");
+  if (!dryRun && exists(localDir)) {
+    const verdict = checkBundle(localDir, MCP_URL);
+    if (!verdict.ok) {
+      out(`  Local marketplace ${localDir} failed the Kabo 2.x check (${verdict.reason === "endpoint" ? verdict.detail : `version ${verdict.version || "unknown"}`}); expected Kabo 2.x on ${MCP_URL}.`);
       return false;
     }
-    return true;
+  }
+  return true;
+}
+
+function upgradeCodexMarketplace() {
+  out("  Marketplace kabo-plugin-openai is already registered; upgrading it to Kabo 2.x.");
+  if (!run("codex", ["plugin", "marketplace", "upgrade", "kabo-plugin-openai"])) {
+    out("  Could not upgrade marketplace kabo-plugin-openai. Remove it with  codex plugin marketplace remove kabo-plugin-openai  and run this installer again.");
+    return false;
+  }
+  return true;
+}
+
+function prepareCodexMarketplace(configDir) {
+  const probed = probeCodexMarketplaces();
+  if (probed.format === "json") {
+    const existing = probed.entries.find((item) => item.name === "kabo-plugin-openai");
+    if (existing) {
+      const cfg = readCodexConfigMarketplace(configDir, "kabo-plugin-openai");
+      const sourceType = (existing.sourceType || cfg?.sourceType || "").toLowerCase();
+      const rootPath = existing.source || existing.root || cfg?.source || "";
+      if (sourceType === "local" && !isCodexManagedGitRoot(existing.root || existing.source || "", configDir)) {
+        return handleLocalCodexMarketplace(rootPath);
+      }
+      return upgradeCodexMarketplace();
+    }
+    if (probed.entries.some((item) => item.name === "kabo-mcp-plugin")) {
+      out("  Note: marketplace kabo-mcp-plugin is also registered in Codex; Codex uses kabo-plugin-openai for Kabo.");
+    }
+    return run("codex", ["plugin", "marketplace", "add", REPO]);
+  }
+
+  const listing = probed.output;
+  const existing = marketplaceLine(listing, "kabo-plugin-openai");
+  if (existing) {
+    const cfg = readCodexConfigMarketplace(configDir, "kabo-plugin-openai");
+    const cfgType = (cfg?.sourceType || "").toLowerCase();
+    const extracted = extractLocalPath(existing);
+    if (cfgType === "local") {
+      return handleLocalCodexMarketplace(cfg.source || extracted);
+    }
+    if (cfgType === "git" || !extracted || isCodexManagedGitRoot(extracted, configDir)) {
+      return upgradeCodexMarketplace();
+    }
+    out("  Marketplace kabo-plugin-openai is already registered; attempting to upgrade it to Kabo 2.x.");
+    if (run("codex", ["plugin", "marketplace", "upgrade", "kabo-plugin-openai"])) {
+      return true;
+    }
+    if (exists(extracted)) {
+      return handleLocalCodexMarketplace(extracted);
+    }
+    out("  Could not upgrade marketplace kabo-plugin-openai. Remove it with  codex plugin marketplace remove kabo-plugin-openai  and run this installer again.");
+    return false;
   }
   if (marketplaceLine(listing, "kabo-mcp-plugin")) {
     out("  Note: marketplace kabo-mcp-plugin is also registered in Codex; Codex uses kabo-plugin-openai for Kabo.");
@@ -374,11 +764,25 @@ function prepareCodexMarketplace() {
 
 function installCodex() {
   out("Codex");
-  const ok =
-    prepareCodexMarketplace() &&
-    run("codex", ["plugin", "add", "kabo@kabo-plugin-openai"]) &&
-    verifyInstalledBundle(path.join(HOME, ".codex"), "kabo-plugin-openai", "kabo@kabo-plugin-openai", "Codex");
-  if (!ok) return { host: "Codex", ok: false };
+  const configDir = codexConfigDir();
+  if (!prepareCodexMarketplace(configDir) || !run("codex", ["plugin", "add", "kabo@kabo-plugin-openai"])) {
+    return { host: "Codex", ok: false };
+  }
+  if (!dryRun) {
+    const postProbed = probeCodexMarketplaces();
+    const extraDirs = [];
+    if (postProbed.format === "json") {
+      const mp = postProbed.entries.find((item) => item.name === "kabo-plugin-openai");
+      if (mp && mp.root) extraDirs.push(mp.root);
+      if (mp && mp.sourceType.toLowerCase() === "local" && mp.source) extraDirs.push(mp.source);
+    }
+    const verified = verifyInstalledBundle(configDir, "kabo-plugin-openai", "kabo@kabo-plugin-openai", "Codex", {
+      bin: "codex",
+      isCodex: true,
+      extraDirs,
+    });
+    if (!verified.ok) return { host: "Codex", ok: false };
+  }
   return {
     host: "Codex",
     ok: true,
@@ -417,10 +821,7 @@ function installCodeBuddyFamily(host) {
     configDir = path.join(HOME, build.configDir);
     env = { CODEBUDDY_CONFIG_DIR: configDir };
   }
-  const ok =
-    addMarketplace(bin, pre, env) &&
-    run(bin, [...pre, "plugin", "install", "kabo@kabo-mcp-plugin"], env) &&
-    verifyInstalledBundle(configDir, "kabo-mcp-plugin", "kabo@kabo-mcp-plugin", name);
+  const ok = installAndVerifyClaudeFamilyPlugin(bin, pre, env, configDir, name);
   if (!ok) return { host: name, ok: false };
   const legacyFile = isWorkBuddy ? detectLegacyV1Connection(configDir) : null;
   if (legacyFile) {
@@ -456,6 +857,13 @@ function installMuse() {
   out("Muse (cloud computer)");
   if (!cloneSkills()) return { host: "Muse", ok: false };
   const target = path.join(HOME, "workspace", "custom-skills");
+  if (!dryRun) {
+    const rootCheck = resolveSkillsRoot(target);
+    if (!rootCheck.ok) {
+      out(`  Refusing to install Skills into ${target}: ${rootCheck.reason}.`);
+      return { host: "Muse", ok: false };
+    }
+  }
   const names = dryRun && !exists(path.join(CLONE_DIR, "skills")) ? ["<each skill>"] : skillNames();
   let copied = 0;
   let skipped = 0;
@@ -474,6 +882,7 @@ function installMuse() {
         allowMuseDescriptor: true,
         repoDir: CLONE_DIR,
       });
+      if (res.warning) out(`  Warning: ${res.warning}`);
       if (res.status === "skipped") {
         reportSkippedActiveSkill(res.dir, res.reason);
         skipped += 1;
@@ -519,10 +928,14 @@ function copySkillFolders(target) {
   }
   out(`$ copy ${names.length} Skill folders  ${path.join(CLONE_DIR, "skills")}/*  ->  ${target}/`);
   if (dryRun) return { copied: names.length, skipped: 0 };
+  const rootCheck = resolveSkillsRoot(target);
+  if (!rootCheck.ok) {
+    out(`  Refusing to install Skills into ${target}: ${rootCheck.reason}.`);
+    return null;
+  }
   let copied = 0;
   let skipped = 0;
   try {
-    fs.mkdirSync(target, { recursive: true });
     for (const name of names) {
       const res = installSkillFolder({
         target,
@@ -530,6 +943,7 @@ function copySkillFolders(target) {
         name,
         repoDir: CLONE_DIR,
       });
+      if (res.warning) out(`  Warning: ${res.warning}`);
       if (res.status === "skipped") {
         reportSkippedActiveSkill(res.dir, res.reason);
         skipped += 1;
