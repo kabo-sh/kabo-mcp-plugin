@@ -2,6 +2,16 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.71
+
+- analyze-content-video: an observation written without an `observation_id` gets the next free `obs-<n>` (the
+  reference check saves it and lists it under `assigned_observation_ids`) instead of crashing the check, and a card's
+  `why_for_you` whose line breaks were escaped once too often (a literal backslash-n) gets real line breaks instead
+  of failing the three-line check. Both cost production runs a rewrite of the whole judgment or view.
+- analyze-content-video: a media result with `data.too_large` (the video file is over what the media step can read,
+  as with some videos of two hours or more) stops the observation at once with `status: too_large` and one
+  statement for the creator, with no fallback viewing. Needs the matching kabo change, shipped in the same round.
+
 ## 1.0.70
 
 - analyze-content-video: the loudness summary no longer counts the loudness meter's 0.4 s warm-up as a silent
