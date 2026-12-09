@@ -444,11 +444,32 @@ function readRegistryItems(configDir, pluginKey) {
   return (Array.isArray(entry) ? entry : entry ? [entry] : []).filter((item) => item && typeof item === "object");
 }
 
-function findMatchingRegistryEntry(configDir, pluginKey, pluginInfo) {
-  const items = readRegistryItems(configDir, pluginKey);
-  if (!items) return { hasRegistry: false, hasPluginEntries: false, entry: null };
-  if (!items.length) return { hasRegistry: true, hasPluginEntries: false, entry: null };
+function normalizePathIdentity(p) {
+  if (!p || typeof p !== "string") return "";
+  let trimmed = p.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("~/")) trimmed = path.join(HOME, trimmed.slice(2));
+  const resolved = path.resolve(trimmed);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+}
 
+function isProjectScopedRegistryItem(item) {
+  const scope = String(item && item.scope ? item.scope : "");
+  return scope === "project" || scope === "local";
+}
+
+function isRegistryItemEligibleForCwd(item, cwdIdentity = normalizeProjectIdentity(process.cwd())) {
+  if (!isProjectScopedRegistryItem(item)) return true;
+  if (!cwdIdentity) return false;
+  const itemProject = normalizeProjectIdentity(extractProjectPath(item));
+  return Boolean(itemProject) && itemProject === cwdIdentity;
+}
+
+function filterRegistryCandidates(items, pluginInfo) {
   let candidates = items;
   if (pluginInfo && pluginInfo.version) {
     candidates = candidates.filter((item) => String(item.version ?? "") === pluginInfo.version);
@@ -462,16 +483,20 @@ function findMatchingRegistryEntry(configDir, pluginKey, pluginInfo) {
       const itemProject = normalizeProjectIdentity(extractProjectPath(item));
       return Boolean(itemProject) && itemProject === wantedProject;
     });
-  } else if (pluginInfo && (pluginInfo.scope === "project" || pluginInfo.scope === "local")) {
+  } else {
     const cwdIdentity = normalizeProjectIdentity(process.cwd());
-    const cwdMatches = cwdIdentity
-      ? candidates.filter((item) => {
-          const itemProject = normalizeProjectIdentity(extractProjectPath(item));
-          return Boolean(itemProject) && itemProject === cwdIdentity;
-        })
-      : [];
-    candidates = cwdMatches.length === 1 ? cwdMatches : [];
+    candidates = candidates.filter((item) => isRegistryItemEligibleForCwd(item, cwdIdentity));
   }
+  return candidates;
+}
+
+function findMatchingRegistryEntry(configDir, pluginKey, pluginInfo) {
+  const items = readRegistryItems(configDir, pluginKey);
+  if (!items) return { hasRegistry: false, hasPluginEntries: false, entry: null };
+  if (!items.length) return { hasRegistry: true, hasPluginEntries: false, entry: null };
+
+  const wantedProject = pluginInfo ? normalizeProjectIdentity(pluginInfo.projectPath) : "";
+  const candidates = filterRegistryCandidates(items, pluginInfo);
   const entry =
     candidates.length === 1
       ? candidates[0]
@@ -479,6 +504,20 @@ function findMatchingRegistryEntry(configDir, pluginKey, pluginInfo) {
         ? candidates[0]
         : null;
   return { hasRegistry: true, hasPluginEntries: true, entry };
+}
+
+function findRegistryExpectedVersionForPath(configDir, pluginKey, pluginInfo, targetPath) {
+  if (!configDir || !targetPath) return "";
+  const items = readRegistryItems(configDir, pluginKey);
+  if (!items || !items.length) return "";
+  const targetIdentity = normalizePathIdentity(targetPath);
+  if (!targetIdentity) return "";
+  const candidates = filterRegistryCandidates(items, pluginInfo).filter((item) => {
+    if (typeof item.installPath !== "string" || !item.installPath.trim()) return false;
+    return normalizePathIdentity(item.installPath) === targetIdentity;
+  });
+  if (candidates.length !== 1) return "";
+  return typeof candidates[0].version === "string" ? candidates[0].version : "";
 }
 
 function resolvePluginEnabled(configDir, pluginKey, pluginInfo, { isCodex = false } = {}) {
@@ -588,17 +627,21 @@ function probeInstalledPlugin(bin, pre = [], env, configDir, pluginKey, { isCode
 
   const items = readRegistryItems(configDir, pluginKey);
   if (items && items.length) {
-    const first = items[0];
-    const projectPath = extractProjectPath(first);
-    return {
-      source: "registry",
-      installed: true,
-      version: typeof first.version === "string" ? first.version : "",
-      scope: typeof first.scope === "string" ? first.scope : "",
-      projectPath,
-      enabled: first.enabled !== false && readSettingsPluginEnabled(configDir, pluginKey, projectPath) !== false,
-      installPath: typeof first.installPath === "string" ? first.installPath : "",
-    };
+    const cwdIdentity = normalizeProjectIdentity(process.cwd());
+    const eligible = items.filter((item) => isRegistryItemEligibleForCwd(item, cwdIdentity));
+    if (eligible.length) {
+      const first = eligible[0];
+      const projectPath = extractProjectPath(first);
+      return {
+        source: "registry",
+        installed: true,
+        version: typeof first.version === "string" ? first.version : "",
+        scope: typeof first.scope === "string" ? first.scope : "",
+        projectPath,
+        enabled: first.enabled !== false && readSettingsPluginEnabled(configDir, pluginKey, projectPath) !== false,
+        installPath: typeof first.installPath === "string" ? first.installPath : "",
+      };
+    }
   }
   return null;
 }
@@ -635,9 +678,14 @@ function isSafeVersionSegment(v) {
 // checkout, or an unrelated newest cache directory.
 function resolveActiveBundlePath(configDir, marketplaceName, pluginKey, { pluginInfo, installedRoot = "", isCodex = false } = {}) {
   if (pluginInfo && pluginInfo.installPath) {
-    return isInspectableDir(pluginInfo.installPath)
-      ? { ok: true, dir: pluginInfo.installPath, viaVersionCache: false }
-      : { ok: false, reason: "uninspectable", path: pluginInfo.installPath };
+    if (!isInspectableDir(pluginInfo.installPath)) {
+      return { ok: false, reason: "uninspectable", path: pluginInfo.installPath };
+    }
+    const expectedVersion =
+      !pluginInfo.version && !isCodex && configDir
+        ? findRegistryExpectedVersionForPath(configDir, pluginKey, pluginInfo, pluginInfo.installPath)
+        : "";
+    return { ok: true, dir: pluginInfo.installPath, viaVersionCache: false, expectedVersion };
   }
 
   if (installedRoot) {

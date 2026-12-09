@@ -1267,3 +1267,170 @@ process.exit(0);
   assert.equal(localOverridesSettings.status, 0, localOverridesSettings.stdout);
   assert.doesNotMatch(localOverridesSettings.stdout, /currently disabled in Claude Code/);
 });
+
+test("P1-3a: sole project-B registry row is rejected in cwd project A when CLI omits scope/projectPath or falls back to registry alone", (t) => {
+  const work = tmpDir(t);
+  const home = path.join(work, "home");
+  const binDir = path.join(work, "bin");
+  fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+
+  const projectA = path.join(work, "project-a");
+  const projectB = path.join(work, "project-b");
+  fs.mkdirSync(projectA, { recursive: true });
+  fs.mkdirSync(projectB, { recursive: true });
+
+  const otherProjBundle = path.join(work, "other-proj-bundle");
+  writeBundle(otherProjBundle, "2.0.0-alpha.1", "https://kabo.sh/mcp");
+  const userBundle = path.join(work, "user-bundle");
+  writeBundle(userBundle, "2.0.0-alpha.1", "https://kabo.sh/mcp");
+
+  const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
+
+  for (const scope of ["project", "local"]) {
+    fs.writeFileSync(
+      path.join(home, ".claude", "plugins", "installed_plugins.json"),
+      JSON.stringify({
+        version: 2,
+        plugins: {
+          "kabo@kabo-mcp-plugin": [
+            { scope, projectPath: projectB, version: "2.0.0-alpha.1", installPath: otherProjBundle },
+          ],
+        },
+      }),
+    );
+
+    // Case 1: CLI omits both scope and projectPath (and installPath) while running in project A -> MUST FAIL!
+    makeFakeBin(
+      binDir,
+      "claude",
+      `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", version: "2.0.0-alpha.1", enabled: true }]));
+}
+process.exit(0);
+`,
+    );
+    const cliOmittedBoth = runCli(["install", "--host", "claude-code"], env, { cwd: projectA });
+    assert.equal(cliOmittedBoth.status, 1, `scope=${scope} must reject project-B row when CLI omits scope & projectPath:\n${cliOmittedBoth.stdout}`);
+    assert.doesNotMatch(cliOmittedBoth.stdout, /Verified installed Kabo/);
+
+    // Case 2: Registry-only fallback (both `plugin list --json` and `plugin list` fail) while running in project A -> MUST FAIL!
+    makeFakeBin(
+      binDir,
+      "claude",
+      `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args[0] === "plugin" && args[1] === "list") {
+  process.exit(1);
+}
+process.exit(0);
+`,
+    );
+    const registryOnly = runCli(["install", "--host", "claude-code"], env, { cwd: projectA });
+    assert.equal(registryOnly.status, 1, `scope=${scope} must reject project-B row in registry-only fallback:\n${registryOnly.stdout}`);
+    assert.doesNotMatch(registryOnly.stdout, /Verified installed Kabo/);
+  }
+
+  // User-scope registry row remains eligible everywhere (including in project A under registry-only fallback).
+  fs.writeFileSync(
+    path.join(home, ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        "kabo@kabo-mcp-plugin": [
+          { scope: "project", projectPath: projectB, version: "2.0.0-alpha.1", installPath: otherProjBundle },
+          { scope: "user", version: "2.0.0-alpha.1", installPath: userBundle },
+        ],
+      },
+    }),
+  );
+  const userFallback = runCli(["install", "--host", "claude-code"], env, { cwd: projectA });
+  assert.equal(userFallback.status, 0, userFallback.stdout);
+  assert.match(userFallback.stdout, /Verified installed Kabo 2\.0\.0-alpha\.1 bundle/);
+  assert.ok(userFallback.stdout.includes(userBundle), userFallback.stdout);
+});
+
+test("P1-3b: CLI installPath without version uses unique same-installPath registry version and rejects manifest mismatch", (t) => {
+  const work = tmpDir(t);
+  const home = path.join(work, "home");
+  const binDir = path.join(work, "bin");
+  fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+
+  const projectA = path.join(work, "project-a");
+  const projectB = path.join(work, "project-b");
+  fs.mkdirSync(projectA, { recursive: true });
+  fs.mkdirSync(projectB, { recursive: true });
+
+  const cliDir = path.join(work, "cli-install-path");
+  writeBundle(cliDir, "2.0.0-alpha.2", "https://kabo.sh/mcp");
+
+  const env = { PATH: `${binDir}${path.delimiter}${process.env.PATH}`, HOME: home, USERPROFILE: home };
+
+  // Case 1: User-scope registry row with same installPath reports 2.0.0-alpha.1 while manifest on disk is 2.0.0-alpha.2 -> MUST FAIL!
+  fs.writeFileSync(
+    path.join(home, ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        "kabo@kabo-mcp-plugin": [
+          { scope: "user", version: "2.0.0-alpha.1", installPath: cliDir },
+        ],
+      },
+    }),
+  );
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", scope: "user", enabled: true, installPath: ${JSON.stringify(cliDir)} }]));
+}
+process.exit(0);
+`,
+  );
+  const userMismatch = runCli(["install", "--host", "claude-code"], env, { cwd: projectA });
+  assert.equal(userMismatch.status, 1, userMismatch.stdout);
+  assert.match(userMismatch.stdout, /reported Kabo version 2\.0\.0-alpha\.1.*contains version 2\.0\.0-alpha\.2 instead/);
+  assert.doesNotMatch(userMismatch.stdout, /Verified installed Kabo/);
+
+  // Case 2: With CLI omitting version/scope/projectPath, cwd rule excludes project-B row so project-A row is uniquely matched -> MUST FAIL!
+  fs.writeFileSync(
+    path.join(home, ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        "kabo@kabo-mcp-plugin": [
+          { scope: "project", projectPath: projectB, version: "2.0.0-alpha.9", installPath: cliDir },
+          { scope: "project", projectPath: projectA, version: "2.0.0-alpha.1", installPath: cliDir },
+        ],
+      },
+    }),
+  );
+  makeFakeBin(
+    binDir,
+    "claude",
+    `
+const args = process.argv.slice(2);
+if (args.join(" ") === "plugin marketplace list --json") {
+  console.log(JSON.stringify([{ name: "kabo-mcp-plugin" }]));
+} else if (args.join(" ") === "plugin list --json") {
+  console.log(JSON.stringify([{ id: "kabo@kabo-mcp-plugin", enabled: true, installPath: ${JSON.stringify(cliDir + "/")} }]));
+}
+process.exit(0);
+`,
+  );
+  const projMismatch = runCli(["install", "--host", "claude-code"], env, { cwd: projectA });
+  assert.equal(projMismatch.status, 1, projMismatch.stdout);
+  assert.match(projMismatch.stdout, /reported Kabo version 2\.0\.0-alpha\.1.*contains version 2\.0\.0-alpha\.2 instead/);
+  assert.doesNotMatch(projMismatch.stdout, /Verified installed Kabo/);
+});
