@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { MANAGED_MARKER, installSkillFolder } = require("../bin/copy-skills.js");
+const { MANAGED_MARKER, installSkillFolder, verifyCleanTrustedCheckout } = require("../bin/copy-skills.js");
 const { museSkillYaml } = require("../bin/muse-skill.js");
 
 function tmpDir(t, prefix = "kabo-copy-") {
@@ -863,5 +863,143 @@ test("rejects non-system symlink ancestors two or more levels above destination 
     assert.equal(res.status, "skipped");
     assert.match(res.reason, /Skills ancestor folder is a symlink/);
     assert.deepEqual(fs.readdirSync(outside), []);
+  }
+});
+
+test("P1-5a: trustedReleaseRefs rejects slash descendants like refs/remotes/origin/stable/evil and refs/remotes/origin/main/evil", (t) => {
+  const work = tmpDir(t);
+  const upstream = path.join(work, "upstream");
+  const git = (cwd, ...args) =>
+    execFileSync("git", args, {
+      cwd,
+      stdio: "pipe",
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" },
+    });
+
+  const USER_CUSTOM_MD = V2_SKILL_MD.replace("# Demo v2", "# User customized skill");
+
+  fs.mkdirSync(path.join(upstream, "skills", "demo-skill"), { recursive: true });
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V2_SKILL_MD);
+  git(upstream, "init", "-q", "-b", "stable");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  // Case 1: Only refs/remotes/origin/stable/evil exists (pointing at an unpushed commit with user's custom content).
+  {
+    const repo = path.join(work, "repo-stable-evil");
+    git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+    const source = path.join(repo, "skills", "demo-skill");
+    fs.writeFileSync(path.join(source, "SKILL.md"), USER_CUSTOM_MD);
+    git(repo, "add", "-A");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "evil commit");
+    git(repo, "update-ref", "-d", "refs/remotes/origin/stable");
+    git(repo, "update-ref", "refs/remotes/origin/stable/evil", "HEAD");
+
+    const checkout = verifyCleanTrustedCheckout(repo);
+    assert.equal(checkout.ok, false, "refs/remotes/origin/stable/evil must NEVER be treated as a trusted release ref");
+
+    const target = path.join(work, "t-stable-evil");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), USER_CUSTOM_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), USER_CUSTOM_MD);
+  }
+
+  // Case 2: Valid refs/remotes/origin/stable exists, plus refs/remotes/origin/main/evil pointing at an unpushed commit.
+  {
+    const repo = path.join(work, "repo-main-evil");
+    git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+    const source = path.join(repo, "skills", "demo-skill");
+    fs.writeFileSync(path.join(source, "SKILL.md"), USER_CUSTOM_MD);
+    git(repo, "add", "-A");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "evil main descendant");
+    git(repo, "update-ref", "refs/remotes/origin/main/evil", "HEAD");
+
+    const checkout = verifyCleanTrustedCheckout(repo);
+    assert.equal(checkout.ok, false, "refs/remotes/origin/main/evil must NEVER match HEAD as a trusted release ref");
+
+    // Reset working tree to clean origin/stable, but keep refs/remotes/origin/main/evil in git refs.
+    // releasedGitTrees must ALSO exclude refs/remotes/origin/main/evil so USER_CUSTOM_MD is NOT certified!
+    git(repo, "reset", "--hard", "refs/remotes/origin/stable");
+    assert.equal(verifyCleanTrustedCheckout(repo).ok, true);
+
+    const target = path.join(work, "t-main-evil");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), USER_CUSTOM_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), USER_CUSTOM_MD);
+  }
+});
+
+test("P1-5b: verifyCleanTrustedCheckout and legacy replacement reject assume-unchanged and skip-worktree modifications", (t) => {
+  const work = tmpDir(t);
+  const upstream = path.join(work, "upstream");
+  const git = (cwd, ...args) =>
+    execFileSync("git", args, {
+      cwd,
+      stdio: "pipe",
+      encoding: "utf8",
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1" },
+    });
+
+  const USER_CUSTOM_MD = V2_SKILL_MD.replace("# Demo v2", "# User customized skill");
+
+  fs.mkdirSync(path.join(upstream, "skills", "demo-skill"), { recursive: true });
+  fs.writeFileSync(path.join(upstream, "skills", "demo-skill", "SKILL.md"), V2_SKILL_MD);
+  git(upstream, "init", "-q", "-b", "stable");
+  git(upstream, "add", "-A");
+  git(upstream, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "v2");
+
+  // Case 1: --assume-unchanged hides modified skills/demo-skill/SKILL.md from git status.
+  {
+    const repo = path.join(work, "repo-assume-unchanged");
+    git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+    const source = path.join(repo, "skills", "demo-skill");
+    git(repo, "update-index", "--assume-unchanged", "skills/demo-skill/SKILL.md");
+    fs.writeFileSync(path.join(source, "SKILL.md"), USER_CUSTOM_MD);
+
+    // Confirm git status is blind to this modification.
+    assert.equal(git(repo, "status", "--porcelain=v1").trim(), "");
+
+    const checkout = verifyCleanTrustedCheckout(repo);
+    assert.equal(checkout.ok, false, "assume-unchanged modification must fail verifyCleanTrustedCheckout");
+
+    const target = path.join(work, "t-assume-unchanged");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), USER_CUSTOM_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), USER_CUSTOM_MD);
+  }
+
+  // Case 2: --skip-worktree hides modified skills/demo-skill/SKILL.md from git status.
+  {
+    const repo = path.join(work, "repo-skip-worktree");
+    git(work, "clone", "-q", "--branch", "stable", "--single-branch", upstream, repo);
+    const source = path.join(repo, "skills", "demo-skill");
+    git(repo, "update-index", "--skip-worktree", "skills/demo-skill/SKILL.md");
+    fs.writeFileSync(path.join(source, "SKILL.md"), USER_CUSTOM_MD);
+
+    assert.equal(git(repo, "status", "--porcelain=v1").trim(), "");
+
+    const checkout = verifyCleanTrustedCheckout(repo);
+    assert.equal(checkout.ok, false, "skip-worktree modification must fail verifyCleanTrustedCheckout");
+
+    const target = path.join(work, "t-skip-worktree");
+    const dest = path.join(target, "demo-skill");
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, "SKILL.md"), USER_CUSTOM_MD);
+
+    const res = installSkillFolder({ target, source, name: "demo-skill", repoDir: repo });
+    assert.equal(res.status, "skipped");
+    assert.equal(fs.readFileSync(path.join(dest, "SKILL.md"), "utf8"), USER_CUSTOM_MD);
   }
 });

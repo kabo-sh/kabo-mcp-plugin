@@ -141,8 +141,12 @@ function verifyManagedManifest(dir, name, tree, readFileFn = fs.readFileSync) {
   return { ok: true, snapshot: { dirs: [...tree.dirs], files: verifiedFiles } };
 }
 
-// Lists ONLY trusted upstream remote tracking refs (origin/stable and origin/main),
-// strictly excluding arbitrary local branches, local-only tags (including unpushed refs/tags/v*), and stashes.
+const TRUSTED_RELEASE_REFS = ["refs/remotes/origin/stable", "refs/remotes/origin/main"];
+const TRUSTED_RELEASE_REF_SET = new Set(TRUSTED_RELEASE_REFS);
+
+// Lists ONLY exact trusted upstream remote tracking refs (origin/stable and origin/main),
+// strictly excluding arbitrary local branches, local-only tags (including unpushed refs/tags/v*),
+// stashes, and slash descendants such as refs/remotes/origin/stable/evil.
 function trustedReleaseRefs(repoDir) {
   const res = spawnSync(
     "git",
@@ -151,8 +155,7 @@ function trustedReleaseRefs(repoDir) {
       repoDir,
       "for-each-ref",
       "--format=%(refname)",
-      "refs/remotes/origin/stable",
-      "refs/remotes/origin/main",
+      ...TRUSTED_RELEASE_REFS,
     ],
     { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 },
   );
@@ -160,7 +163,7 @@ function trustedReleaseRefs(repoDir) {
   return res.stdout
     .split("\n")
     .map((line) => line.trim())
-    .filter(Boolean);
+    .filter((ref) => TRUSTED_RELEASE_REF_SET.has(ref));
 }
 
 function canonicalPath(p) {
@@ -198,8 +201,82 @@ function resolveGitCommit(repoDir, ref) {
   return res.stdout.trim();
 }
 
+function verifySkillsTreeMatchesHead(repoDir, head) {
+  const tree = spawnSync("git", ["-C", repoDir, "ls-tree", "-r", "-z", head, "--", "skills"], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (tree.error || tree.status !== 0) {
+    return { ok: false, reason: "could not inspect HEAD tree under skills/" };
+  }
+  const headBlobs = new Map();
+  for (const entry of tree.stdout.split("\0").filter(Boolean)) {
+    const tab = entry.indexOf("\t");
+    if (tab < 0) continue;
+    const meta = entry.slice(0, tab).split(" ");
+    const file = entry.slice(tab + 1);
+    if (meta[1] !== "blob" || meta[0] === "120000") {
+      return { ok: false, reason: `HEAD contains non-regular entry under skills/ (${file})` };
+    }
+    if (!file.startsWith("skills/")) continue;
+    headBlobs.set(file.slice("skills/".length), meta[2]);
+  }
+
+  const skillsDir = path.join(repoDir, "skills");
+  let skillsStat;
+  try {
+    skillsStat = fs.lstatSync(skillsDir);
+  } catch (error) {
+    if (error && error.code === "ENOENT") {
+      return headBlobs.size === 0
+        ? { ok: true }
+        : { ok: false, reason: "skills/ directory is missing from working tree" };
+    }
+    return { ok: false, reason: `could not inspect skills/: ${error.code || error.message}` };
+  }
+  if (skillsStat.isSymbolicLink() || !skillsStat.isDirectory()) {
+    return { ok: false, reason: "skills/ is not a regular directory" };
+  }
+  if (headBlobs.size === 0) {
+    return { ok: false, reason: "skills/ exists in working tree but not in HEAD" };
+  }
+
+  const diskTree = walkRegularTree(skillsDir);
+  if (diskTree.reason) {
+    return { ok: false, reason: `skills/ contains invalid entry (${diskTree.reason})` };
+  }
+  if (diskTree.files.length !== headBlobs.size) {
+    return { ok: false, reason: "skills/ working-tree file set does not match HEAD" };
+  }
+  const headPaths = [...headBlobs.keys()];
+  if (!diskTree.dirs.every((d) => isParentOfAny(d, headPaths))) {
+    return { ok: false, reason: "skills/ contains unexpected directories not in HEAD" };
+  }
+  for (const rel of diskTree.files) {
+    const expectedOid = headBlobs.get(rel);
+    if (!expectedOid) {
+      return { ok: false, reason: `skills/${rel} is not in HEAD` };
+    }
+    let buf;
+    try {
+      buf = fs.readFileSync(path.join(skillsDir, ...rel.split("/")));
+    } catch (error) {
+      return { ok: false, reason: `could not read skills/${rel}: ${error.code || error.message}` };
+    }
+    const digests = bufferDigests(buf);
+    const matches =
+      digests.rawGitSha1 === expectedOid ||
+      (process.platform === "win32" && digests.lfGitSha1 !== null && digests.lfGitSha1 === expectedOid);
+    if (!matches) {
+      return { ok: false, reason: `skills/${rel} working-tree bytes differ from HEAD` };
+    }
+  }
+  return { ok: true };
+}
+
 // Verifies that `repoDir` is a clean git checkout whose HEAD matches a trusted upstream release ref
-// (origin/stable or origin/main), with no modified, staged, untracked, or ignored-in-skills files.
+// (origin/stable or origin/main), with no modified, staged, untracked, ignored-in-skills,
+// assume-unchanged, or skip-worktree files, and with working-tree bytes under skills/ matching HEAD.
 function verifyCleanTrustedCheckout(repoDir) {
   if (!repoDir || !fs.existsSync(path.join(repoDir, ".git"))) {
     return { ok: false, reason: "not a git checkout" };
@@ -243,6 +320,26 @@ function verifyCleanTrustedCheckout(repoDir) {
   }
   if (ignoredSkills.stdout.trim()) {
     return { ok: false, reason: "skills/ contains ignored untracked files" };
+  }
+  const lsFiles = spawnSync("git", ["-C", repoDir, "ls-files", "-v", "-z"], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (lsFiles.error || lsFiles.status !== 0) {
+    return { ok: false, reason: "could not inspect git index flags" };
+  }
+  for (const entry of lsFiles.stdout.split("\0").filter(Boolean)) {
+    const tag = entry[0];
+    if (tag !== "H") {
+      return {
+        ok: false,
+        reason: "working tree has assume-unchanged, skip-worktree, or modified index entries",
+      };
+    }
+  }
+  const skillsMatch = verifySkillsTreeMatchesHead(repoDir, head);
+  if (!skillsMatch.ok) {
+    return skillsMatch;
   }
   return { ok: true, head, ref: matchedRef };
 }

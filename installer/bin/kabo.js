@@ -462,9 +462,14 @@ function findMatchingRegistryEntry(configDir, pluginKey, pluginInfo) {
       const itemProject = normalizeProjectIdentity(extractProjectPath(item));
       return Boolean(itemProject) && itemProject === wantedProject;
     });
-  } else if (pluginInfo && (pluginInfo.scope === "project" || pluginInfo.scope === "local") && candidates.length > 1) {
+  } else if (pluginInfo && (pluginInfo.scope === "project" || pluginInfo.scope === "local")) {
     const cwdIdentity = normalizeProjectIdentity(process.cwd());
-    const cwdMatches = candidates.filter((item) => normalizeProjectIdentity(extractProjectPath(item)) === cwdIdentity);
+    const cwdMatches = cwdIdentity
+      ? candidates.filter((item) => {
+          const itemProject = normalizeProjectIdentity(extractProjectPath(item));
+          return Boolean(itemProject) && itemProject === cwdIdentity;
+        })
+      : [];
     candidates = cwdMatches.length === 1 ? cwdMatches : [];
   }
   const entry =
@@ -480,15 +485,15 @@ function resolvePluginEnabled(configDir, pluginKey, pluginInfo, { isCodex = fals
   if (pluginInfo && typeof pluginInfo.enabled === "boolean") {
     return pluginInfo.enabled;
   }
-  const projectPath = pluginInfo ? pluginInfo.projectPath || "" : "";
+  const match = !isCodex && configDir ? findMatchingRegistryEntry(configDir, pluginKey, pluginInfo) : null;
+  const projectPath =
+    (pluginInfo && pluginInfo.projectPath) ||
+    (match && match.entry ? extractProjectPath(match.entry) : "");
   if (readSettingsPluginEnabled(configDir, pluginKey, projectPath) === false) {
     return false;
   }
-  if (!isCodex && configDir) {
-    const match = findMatchingRegistryEntry(configDir, pluginKey, pluginInfo);
-    if (match.entry && match.entry.enabled === false) {
-      return false;
-    }
+  if (match && match.entry && match.entry.enabled === false) {
+    return false;
   }
   return true;
 }
@@ -647,7 +652,12 @@ function resolveActiveBundlePath(configDir, marketplaceName, pluginKey, { plugin
     if (match.entry) {
       if (typeof match.entry.installPath === "string" && match.entry.installPath) {
         return isInspectableDir(match.entry.installPath)
-          ? { ok: true, dir: match.entry.installPath, viaVersionCache: false }
+          ? {
+              ok: true,
+              dir: match.entry.installPath,
+              viaVersionCache: false,
+              expectedVersion: typeof match.entry.version === "string" ? match.entry.version : "",
+            }
           : { ok: false, reason: "uninspectable", path: match.entry.installPath };
       }
     } else if (match.hasPluginEntries) {
@@ -718,10 +728,11 @@ function verifyInstalledBundle(configDir, marketplaceName, pluginKey, hostName, 
 
   const bundleDir = located.dir;
   const verdict = checkBundle(bundleDir, MCP_URL);
-  if (verdict.ok && located.viaVersionCache && pluginInfo && pluginInfo.version && verdict.version !== pluginInfo.version) {
+  const expectedVersion = (pluginInfo && pluginInfo.version) || located.expectedVersion || "";
+  if (verdict.ok && expectedVersion && verdict.version !== expectedVersion) {
     if (!silent) {
       out(
-        `  ${hostName} reported Kabo version ${pluginInfo.version}, but the cache directory at ${bundleDir} contains version ${verdict.version || "unknown"} instead.`,
+        `  ${hostName} reported Kabo version ${expectedVersion}, but the ${located.viaVersionCache ? "cache directory" : "installed bundle"} at ${bundleDir} contains version ${verdict.version || "unknown"} instead.`,
       );
       out("  Refresh or remove the old Kabo marketplace/plugin and install again once Kabo 2.x is published to that source.");
     }
