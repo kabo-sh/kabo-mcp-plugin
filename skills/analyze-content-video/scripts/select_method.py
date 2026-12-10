@@ -53,7 +53,10 @@ MIN_DENSE_INTERVAL_S = 0.2
 # closing, shot starts, dense windows, body; the windows take at most half of what the first three leave (more when
 # the body outside them needs less) and are thinned by a whole factor to fit, and the body runs only outside them.
 # In a blind review of 14 videos, frames every 0.5s beat the 1s body 9-5 and 10-4.
-DEFAULT_DENSE_WINDOW = {"start_s": 0.0, "end_s": 50.0, "interval_s": 0.5}
+# `min_video_s`: the window applies only to a video longer than 50 seconds. A shorter one keeps the standard plan
+# (the opening three seconds and the closing two every 0.5s, the body every second, shot starts kept): at 0.5s its
+# whole length did not fit the 60 images one turn can show.
+DEFAULT_DENSE_WINDOW = {"start_s": 0.0, "end_s": 50.0, "interval_s": 0.5, "min_video_s": 50.0}
 
 
 def with_default_window(windows: list[dict[str, Any]]) -> list[dict[str, Any]]:

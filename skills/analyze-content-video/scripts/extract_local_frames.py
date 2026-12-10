@@ -424,6 +424,9 @@ def plan_frames(duration_s: float, hook_window_s: float, base_interval_s: float,
     the windows' body need is the change candidates and anchors outside them, and change frames then anchors take the
     place of the body grid (acv_timing's docstring). Up to that length the plan is unchanged.
     """
+    # A window with `min_video_s` applies only to a video longer than that (the connector drops it the same way).
+    dense_windows = [{key: value for key, value in window.items() if key != "min_video_s"} for window in dense_windows
+                     if not (window.get("min_video_s") is not None and 0 < duration_s <= window["min_video_s"])]
     hook_interval_s = base_interval_s / hook_multiplier
     overview = overview_units is not None and duration_s > acv_timing.OVERVIEW_ABOVE_S
     shots_requested = cuts is not None
