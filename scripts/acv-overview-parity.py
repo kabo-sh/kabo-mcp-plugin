@@ -109,6 +109,10 @@ def build() -> dict:
                     (120, cuts, [])]
         if duration in (600.0, 1800.0):
             variants.append((40, cuts, [DEFAULT_WINDOW]))
+        # The budget a 60-image turn leaves beside the overview sheets (collect_media.IMAGE_BUDGET): the frames have
+        # to keep the shot starts there too.
+        sheets = acv_timing.overview_layout(duration)["sheets"] if duration > acv_timing.OVERVIEW_ABOVE_S else 0
+        variants.append((60 - sheets, cuts, [DEFAULT_WINDOW]))
         for budget, chosen_cuts, windows in variants:
             case = {"units": key, "duration_s": duration, "budget": budget, "cuts": chosen_cuts,
                     "dense_windows": windows}

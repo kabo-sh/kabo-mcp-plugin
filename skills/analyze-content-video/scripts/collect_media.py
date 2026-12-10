@@ -82,6 +82,10 @@ OPERATIONS = {
 QUICK_OPERATIONS = ("keyframes", "measure", "transcript")
 # The same value as the frame-count cap in static_host.job-call.
 MAX_FRAMES = static_host.FRAME_CAPS["public_video_extract_keyframes"]
+# The images one turn may show, frames and overview sheets together. Kabo Web shows at most 60 per turn and stops
+# reading at that limit in time order, so without it the end of a longer video went unseen (2026-12-10: the frames
+# ended at 28-51 s). The same on every host: none shows fewer, and the frames are read whole.
+IMAGE_BUDGET = 60
 # The keyframes request's two optional additions to the duration_scaled plan, both still inside max_frames: a frame
 # just after each detected cut (on by default), and up to three denser windows: the first 50 seconds every 0.5s on
 # every video (select_method.DEFAULT_DENSE_WINDOW) after any a method card asks for (analysis/method.json `frames`,
@@ -343,6 +347,11 @@ def call_arguments(args: argparse.Namespace) -> dict[str, Any]:
             # that does not know it ignores it, so it never causes a refusal and survives one.
             if observation_order.listen_with_server_frames():
                 parameters["listen"] = True
+            # How many images one turn can show: frames plus overview sheets. The server counts the sheets once it
+            # knows the duration and picks the frames by priority (opening, closing, shot starts first) within what
+            # is left, so a host that cuts the reads at its image limit never cuts off the end of the video. Like
+            # `listen`, a server that does not know it ignores it.
+            parameters["image_budget"] = IMAGE_BUDGET
         if quick and name in QUICK_OPERATIONS:
             # Fixed for the run at its first hand-over (fix_depth); a video at or under it gets the full pass.
             parameters["quick_above_s"] = int(quick)

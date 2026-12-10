@@ -210,7 +210,7 @@ Shared by every mode. Read *When to stop waiting* before the first data call of 
 
 ## Frame sampling
 
-The request asks for at most 120 frames with `"sampling": "duration_scaled"`: twice a second through
+The request asks for at most 120 frames, and at most 60 images with the overview sheets (`image_budget`), with `"sampling": "duration_scaled"`: twice a second through
 the first 50 seconds (a dense window every request carries) and through the closing two, one a second
 after that, the body spread out evenly once a longer video would exceed the cap. It also asks for a
 frame just after each detected cut (`include_shot_starts`) and for the dense windows the selected

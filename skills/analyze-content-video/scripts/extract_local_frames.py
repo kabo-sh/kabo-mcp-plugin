@@ -477,7 +477,9 @@ def plan_frames(duration_s: float, hook_window_s: float, base_interval_s: float,
 
     # On the overview plan the opening comes before the cuts: the windows keep what they need at twice their requested
     # interval (the default first 50s at one frame a second), and the shot starts get only what is left after that.
-    opening_reserve = min(max(0, left), sum(len(entry["kept"]) for entry in lay(2))) if overview else 0
+    # The reserve takes at most half of what is left: on a tight budget (a host showing 60 images a turn leaves 44-56
+    # frames beside the sheets) the whole reserve took everything and no shot start was kept.
+    opening_reserve = min(max(0, left) // 2, sum(len(entry["kept"]) for entry in lay(2))) if overview else 0
     if shots_requested:
         for cut in sorted({round(cut, 3) for cut in cuts}):  # repeated cuts count once, as the connector counts them
             at = round(cut + SHOT_START_OFFSET_S, 3)
