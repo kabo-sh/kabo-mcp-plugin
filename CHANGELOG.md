@@ -7,6 +7,12 @@ The version number follows `plugin.json`; the root package version in `.claude-p
 Plugin V2. Pre-release on branch `feat/plugin-v2`; not for the `stable` branch or Kabo Web until the V2 server and
 real-host acceptance are done.
 
+- New first session `find-what-works`: finds recent videos in a niche, for a product or in an industry that beat
+  their author's usual views and breaks one down. No account linking, local files or scripts. It is the Codex Setup
+  Skill, the Claude Code first-session offer and the first message the installer suggests; `start-with-kabo` is now for
+  setting up one's own account.
+- Listing: new subtitle, description, starter prompts and search keywords; the listing no longer talks about credit
+  prices.
 - Hosted keyframe replies: `analyze-content-video` and `review-creator-account-deep` accept `collect_video_media`
   results named `public_video_extract_keyframes_hosted_media` or `_hosted_stream` (staging, job polling and
   re-signing), while every outbound call still names `public_video_extract_keyframes`.

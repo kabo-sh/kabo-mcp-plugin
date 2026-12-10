@@ -12,14 +12,14 @@ mcp.json                        # Production MCP connection
 .claude-plugin/marketplace.json  # Claude Code marketplace (not included in the ZIP)
 .agents/plugins/marketplace.json # Codex marketplace (not included in the ZIP)
 .mcp.json                       # Claude Code HTTP MCP configuration
-skills/                         # Twenty-two complete Skills and their resources
+skills/                         # Twenty-three complete Skills and their resources
 skills.lock.json                # Original Skill source and versions
 runtime-contract.json           # Fixed tool and Skill inventory
 INSTALL.md                      # Installation steps written for an AI assistant to follow
 CHANGELOG.md                    # Version history
 ```
 
-The twenty-two Skills cover video analysis, standard and deep account reviews, scripts and packaging,
+The twenty-three Skills cover a first look at what is working (no account linking or scripts), video analysis, standard and deep account reviews, scripts and packaging,
 content ideas, Instagram/TikTok/YouTube trends, creator/TikTok competitor research, reach-drop
 diagnosis, publish-timing recommendations, platform monetization plans, official platform rule checks,
 brand identity options and media kits, content calendars, brand-deal pricing, thumbnail reviews (`review-thumbnail`), and `kabo-make-video`, which

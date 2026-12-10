@@ -23,7 +23,7 @@
   <a href="https://github.com/kabo-sh/kabo-mcp-plugin/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/kabo-sh/kabo-mcp-plugin?style=flat&color=blueviolet&label=release" /></a>
   <a href="../../LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat" /></a>
   <a href="#install"><img alt="works with" src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Grok%20Bot%20%C2%B7%20Muse-black?style=flat" /></a>
-  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-22-d8ff74?style=flat" /></a>
+  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-23-d8ff74?style=flat" /></a>
   <a href="#install"><img alt="install" src="https://img.shields.io/badge/install-1%20message-green?style=flat" /></a>
 </p>
 
@@ -42,7 +42,7 @@
 <p align="center"><a href="../../README.md">English</a> · <b>简体中文</b> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a></p>
 
 Kabo 是 YouTube、Instagram 和 TikTok 创作者的 AI 搭档。这个仓库就是 Kabo 插件：
-一个通往 Kabo 的连接，加上二十二个创作者技能（Skills），都直接运行在你已经在用的 AI 助手里。
+一个通往 Kabo 的连接，加上二十三个创作者技能（Skills），都直接运行在你已经在用的 AI 助手里。
 它有两点与众不同：
 
 - **一个 Kabo，四个助手。** 同一个账号、同一份已保存的个人档案、同一套技能，在
@@ -157,6 +157,7 @@ Kabo 是设计来天天用的，不是用一次就丢。
 
 | 要做的事 | Kabo 怎么做 | 技能 |
 | --- | --- | --- |
+| **不用设置，直接看什么管用** | 在你的领域、产品或行业里找出高于作者平时播放量的近期视频，并拆解其中一条；不用绑定账号，也不用本地文件 | `find-what-works` |
 | **开始使用，并养成每日节奏** | 首次使用的设置、每天三条精选、每条新帖子的复盘 | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
 | **把视频做出来** | 用样片、参考视频，或者只用一个主题或脚本，做一条 Kabo 画风的动画视频；渲染前先报价、先审分镜，还能单独重做某一帧或某一镜 | `kabo-make-video` |
 | **发现现在什么在起量** | 当前趋势，以及表现突出的内容背后的规律，并对照每个账号自己的基准来衡量 | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
@@ -211,7 +212,7 @@ npx -y kabo-sh install
 | **ChatGPT 和 Codex**（Codex 0.163 或更高版本） | ✅ 已支持 | 打开插件，找到 Kabo 并添加。从终端安装：`codex plugin marketplace add kabo-sh/kabo-mcp-plugin`，然后 `codex plugin add kabo@kabo-plugin-openai`。 |
 | **Grok Bot** | ✅ 已支持 | 把上面的消息粘贴给 Bot。它会把 Kabo 作为应用添加进去，并在 Bot 的电脑上加载技能。 |
 | **Muse** | ✅ 已支持 | 粘贴上面的消息。Muse 会把 Kabo 添加为自定义连接器，并在它的电脑上加载技能。 |
-| **豆包工作、千问工作、DeepSeek Harness 和 WorkBuddy** | ✅ 已支持 | 运行 `npx -y kabo-sh install`，或按 [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) 手动安装。第一条消息请点名技能，例如“请用 start-with-kabo 技能带我上手”。新的 V2 连接（`https://kabo.sh/mcp`）会申请读写权限；旧版 V1（`/mcp-pub`）连接需替换为新的 `https://kabo.sh/mcp` 授权，若 `/mcp` 连接仅缺少 `workspace:write`，Start With Kabo 会在关联账号或保存内容支柱前提示重新授权。 |
+| **豆包工作、千问工作、DeepSeek Harness 和 WorkBuddy** | ✅ 已支持 | 运行 `npx -y kabo-sh install`，或按 [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) 手动安装。第一条消息请点名技能，例如“请用 find-what-works 技能带我上手”。新的 V2 连接（`https://kabo.sh/mcp`）会申请读写权限；旧版 V1（`/mcp-pub`）连接需替换为新的 `https://kabo.sh/mcp` 授权，若 `/mcp` 连接仅缺少 `workspace:write`，Start With Kabo 会在关联账号或保存内容支柱前提示重新授权。 |
 | **Cursor 和其他 MCP 客户端** | 尚未测试 | 把 `https://kabo.sh/mcp` 作为支持 OAuth 的远程 MCP 服务器添加进去，再添加技能。 |
 
 你需要一个 Kabo 账号；用 Google 登录就会自动创建。基于脚本的调研技能需要 Python 3 以及一个助手可以读写的工作区；纯云端的视频制作技能（`kabo-make-video`）不需要本地 Python 或文件访问。
@@ -304,6 +305,7 @@ Instagram 和 TikTok、在你已经在用的助手里工作、并且能把一个
 
 2026 年 11 月的更新：
 
+- **先出结果，再谈设置。** `find-what-works` 是新的首次使用流程：说出你的领域或产品，或贴一条视频链接，就能看到高于作者平时播放量的近期视频，并拆解其中一条。不用绑定账号。
 - **每日节奏。** `start-with-kabo`、`pick-daily-viral-videos` 和 `review-new-posts` 先帮你一次设置好，之后每天给你送来精选和帖子复盘。
 - **任何助手都能一条消息安装。** [INSTALL.md](../../INSTALL.md) 让 Grok Bot、Muse 和其他助手可以替你安装 Kabo。
 

@@ -73,13 +73,13 @@ for scenario in scenarios:
 print(json.dumps(report))
 `;
 
-// review-thumbnail reviews uploaded images and calls no Kabo data tool, and kabo-make-video drives Kabo's cloud
-// video tools directly with no local scripts, so neither ships a static_host.py runtime. Every other Skill must
-// still carry one.
-const IMAGE_ONLY_SKILLS = ["review-thumbnail", "kabo-make-video"];
+// review-thumbnail reviews uploaded images and calls no Kabo data tool, kabo-make-video drives Kabo's cloud video
+// tools directly, and find-what-works answers from single read tools; none of the three has local scripts, so none
+// ships a static_host.py runtime. Every other Skill must still carry one.
+const SCRIPTLESS_SKILLS = ["review-thumbnail", "kabo-make-video", "find-what-works"];
 const allSkills = (await readdir(path.join(root, "skills"))).sort();
-for (const id of IMAGE_ONLY_SKILLS) assert.ok(allSkills.includes(id), `${id} is listed as image-only but is not a Skill`);
-const skills = allSkills.filter((id) => !IMAGE_ONLY_SKILLS.includes(id));
+for (const id of SCRIPTLESS_SKILLS) assert.ok(allSkills.includes(id), `${id} is listed as script-less but is not a Skill`);
+const skills = allSkills.filter((id) => !SCRIPTLESS_SKILLS.includes(id));
 const fetchSkills = [];
 for (const id of skills) {
   const text = await readFile(path.join(root, "skills", id, "scripts/static_host.py"), "utf8");

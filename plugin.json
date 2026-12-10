@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kabo",
   "version": "2.0.0-alpha.1",
-  "description": "Research YouTube, Instagram and TikTok creators, and make animated videos with Kabo.",
+  "description": "Find what works in short video for your niche or product, research YouTube, Instagram and TikTok creators, and make animated videos with Kabo.",
   "author": {
     "name": "Dealism",
     "email": "support@kabo.sh",
@@ -10,19 +10,38 @@
   },
   "homepage": "https://kabo.sh",
   "license": "MIT",
+  "keywords": [
+    "viral videos",
+    "video breakdown",
+    "hook analysis",
+    "competitor research",
+    "TikTok trends",
+    "Instagram Reels",
+    "YouTube Shorts",
+    "content ideas",
+    "product videos",
+    "ecommerce marketing",
+    "video transcript",
+    "song finder",
+    "animated video",
+    "video maker",
+    "video script"
+  ],
   "extensions": {
     "com.openai": {
-      "onboardingSkill": "./skills/start-with-kabo/SKILL.md",
+      "onboardingSkill": "./skills/find-what-works/SKILL.md",
       "interface": {
         "displayName": "Kabo",
-        "shortDescription": "Creator research and video",
-        "longDescription": "Research public YouTube, Instagram and TikTok accounts, compare competitors, find content trends, and analyze videos. Turn the evidence into content ideas and text scripts, with sources, sample sizes and limitations. Make animated videos in Kabo's styles from a sample, a reference video or just a topic: Kabo quotes the credits first and shows the storyboard for review before the final render, all in Kabo's cloud. Public evidence cannot establish private reach, retention or revenue. Kabo does not publish posts or send messages.\n\nThe research workflows require a host with Python 3, workspace file access, and a way to save complete tool results or download evidence. Local video files also require ffmpeg and ffprobe. Making videos needs no local tools. Connect your Kabo account through the host\u2019s OAuth flow. Requests may use your existing Kabo allowance.",
+        "shortDescription": "Find what works, then make it",
+        "longDescription": "Find recent short videos that beat their author's usual views in your niche, for your product or in your industry. Paste one video link to get a breakdown, check what other accounts posted this week, or research public YouTube, Instagram and TikTok accounts, competitors and trends. Turn the evidence into content ideas and text scripts, with source links, sample sizes and limitations. You do not need to link a social account to start. Make animated videos in Kabo's styles from a sample, a reference video or just a topic: you review the storyboard before the final render, which runs in Kabo's cloud and needs no local tools.\n\nPublic evidence cannot establish private reach, retention, sales or revenue. Kabo does not publish posts or send messages. Connect your Kabo account through the host\u2019s OAuth flow. Requests may use your existing Kabo allowance. Deeper research workflows need a host with Python 3, workspace file access, and a way to save complete tool results or download evidence; local video files also need ffmpeg and ffprobe.",
         "developerName": "Dealism",
         "category": "Productivity",
         "capabilities": [
+          "Find recent short videos that beat their author's usual views",
+          "Break down a video link: opening, structure and what to copy",
           "Research public creator accounts, competitors and trends",
-          "Analyze public videos and develop content ideas and text scripts",
-          "Make animated videos with a reviewed storyboard and quoted credits"
+          "Develop content ideas and text scripts from the evidence",
+          "Make animated videos with a storyboard you review first"
         ],
         "websiteURL": "https://kabo.sh",
         "supportURL": "https://kabo.sh/support",
@@ -31,13 +50,13 @@
         "logo": "./assets/composer-icon.png",
         "composerIcon": "./assets/composer-icon.png",
         "defaultPrompt": [
-          "Use Kabo to research my channel and identify what to improve.",
-          "Find the strongest videos in my niche and explain the evidence.",
-          "Make a 30-second animated video about my best topic with Kabo."
+          "Break down this video link, then show what else is working for the same creator.",
+          "Find this week's breakout videos for my niche or product and break down the best one.",
+          "Make a 30-second animated video from a topic or script I give you."
         ]
       },
       "publication": {
-        "release_notes": "Kabo 2.0 adds video making: send a sample, a reference video or just a topic, see the credits up front, review the storyboard, then get a finished animated video in one of Kabo's styles. You can change a single picture or redo a single shot, and the work runs in Kabo's cloud, so you can close the chat and come back. Kabo now connects at https://kabo.sh/mcp: if you connected an earlier version, reconnect Kabo once after updating."
+        "release_notes": "Kabo 2.0 starts with a result: name your niche or product, or paste a video link, and Kabo finds recent videos that beat their author's usual views and breaks one down, with no account linking. It also adds video making: send a sample, a reference video or just a topic, review the storyboard, then get a finished animated video in one of Kabo's styles. You can change a single picture or redo a single shot, and the work runs in Kabo's cloud, so you can close the chat and come back. Kabo now connects at https://kabo.sh/mcp: if you connected an earlier version, reconnect Kabo once after updating."
       }
     }
   }

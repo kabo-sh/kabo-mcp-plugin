@@ -137,6 +137,11 @@
       "id": "kabo-make-video",
       "derivedFromVersion": "0.1.0",
       "sourcePath": "kabo-mcp-plugin/skills/kabo-make-video"
+    },
+    {
+      "id": "find-what-works",
+      "derivedFromVersion": "0.1.0",
+      "sourcePath": "kabo-mcp-plugin/skills/find-what-works"
     }
   ]
 }

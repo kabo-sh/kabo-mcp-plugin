@@ -10,7 +10,7 @@ export const packageComponents = [
 export const distributionOnlyFiles = new Set([".claude-plugin/marketplace.json"]);
 // hooks/ serves only Claude Code installed from this repository (the marketplace source points at the repo root, so
 // the whole repo lands in the host cache):
-// the host has no "after install" event, so a SessionStart hook offers start-with-kabo once in the first session.
+// the host has no "after install" event, so a SessionStart hook offers find-what-works once in the first session.
 // It is not a package component and is not in the release ZIP; the OpenAI package check still rejects hooks, and ZIP
 // users reach onboarding through the Skill description and INSTALL.md.
 export const isPackageFile = name => packageComponents.includes(name.split("/")[0]) && !distributionOnlyFiles.has(name);

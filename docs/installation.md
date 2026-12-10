@@ -197,9 +197,10 @@ For development, use `claude --plugin-dir <plugin-root>` to load the working dir
 
 Claude Code has no install-time event, so the plugin registers one `SessionStart` hook
 (`hooks/hooks.json`). In the first session after installing, it asks Claude to offer
-`/kabo:start-with-kabo` when you send your first message; it never starts the setup on its own, and
+`/kabo:find-what-works` when you send your first message; it never starts anything on its own, and
 it is shown only once (a marker in the plugin's data folder records that it was offered). Run
-`/kabo:start-with-kabo` at any time to start the setup yourself. The hook is read only from this
+`/kabo:find-what-works` at any time to start it yourself, or `/kabo:start-with-kabo` to set up your own
+account. The hook is read only from this
 repository's Claude Code install; the release ZIP and other hosts do not contain it.
 
 ### Codex
@@ -226,8 +227,8 @@ adding Kabo and signing in, verify independently that you are on Plugin V2: conf
 `kabo-make-video`). Cloud-only workflows (`kabo-make-video` and MCP Prompts) work directly in ChatGPT without
 a local shell; script-based research Skills require a host with Python 3 and workspace file access.
 
-Starting with 1.0.46, Kabo declares `start-with-kabo` as its native Codex onboarding Skill. After
-installation, run Setup in the plugin interface to begin the guided setup. Codex opens it in a new
+Starting with 2.0, Kabo declares `find-what-works` as its native Codex onboarding Skill; it needs no
+account linking, local files or scripts. After installation, run Setup in the plugin interface to begin. Codex opens it in a new
 conversation, or in the existing conversation when you installed the plugin there. A terminal
 `codex plugin add` installs the plugin; to begin the conversation yourself, ask Codex to
 "Use Kabo to get me started."
@@ -259,7 +260,7 @@ international build, WorkBuddy AI (a separate app with settings in `~/.workbuddy
 | DeepSeek Harness | `~/.agents/skills` (2.x Skills only) | A local `mcp-remote` bridge entry in `~/.dsh/profiles/desktop/cordis.patch.yml` (never `cordis.yml`); see INSTALL.md for the entry. It requests `workspace:write`, and Kabo granted it on first sign-in. |
 | WorkBuddy | Its Skills folder, filled by the install command | Confirm Kabo points to `https://kabo.sh/mcp` (replace any older `/mcp-pub` entry), click Trust in connector management, then sign in. |
 
-Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me
+Start with a message that names the Skill, for example "Please use the find-what-works skill to get me
 started"; Doubao Work runs a Skill only when it is named, and Qwen Work picks it from a natural request only some of the time. `~/.agents/skills` is also read by Codex, so a
 user with Kabo installed in Codex sees the Skills twice. A fresh V2 authorization to `https://kabo.sh/mcp`
 requests read and write access (`workspace:read` and `workspace:write`). A V1 connection on `/mcp-pub`
@@ -342,7 +343,7 @@ Normal update commands:
 Moving from 1.x to 2.0 changes the connection and OAuth resource from `/mcp-pub` to `https://kabo.sh/mcp`:
 reconnect Kabo once after updating so the host signs in for the new resource (data, video, workspace:read and
 workspace:write). The video Skill changed too: `kabo-make-video` replaces `remake-viral-video`. Older
-installations using `/mcp-directory` must update and reauthorize. The current package has twenty-two fixed Skills, downloads full evidence, and
+installations using `/mcp-directory` must update and reauthorize. The current package has twenty-three fixed Skills, downloads full evidence, and
 stores raw tool results in each run's `host-results/` directory. The old dynamic menu, channel switch,
 download cache and Node runner are no longer included. Validate in a separate workspace before
 updating the existing `kabo` entry. Old research directories are not migrated or deleted automatically.

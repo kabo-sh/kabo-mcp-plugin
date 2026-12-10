@@ -60,7 +60,8 @@ Then ask the user to run `/reload-plugins` (or start a new session), run `/mcp`,
 first (`/plugin marketplace update kabo-mcp-plugin`) and confirm the installed bundle passes "Check the Skills are 2.x";
 when upgrading from Kabo 1.x (`/mcp-pub`), reconnect through `/mcp` so Claude Code authorizes `https://kabo.sh/mcp`.
 The plugin contains both the connection and the Skills. In the first new session, the plugin asks
-Claude to offer the Kabo setup once; the user can also type `/kabo:start-with-kabo` at any time.
+Claude to offer once to show what is working in the user's niche or for their product; the user can also
+type `/kabo:find-what-works` at any time.
 
 ## Codex and ChatGPT
 
@@ -79,7 +80,7 @@ If `kabo-plugin-openai` is already listed in `codex plugin marketplace list`, up
 remove the old listing with `codex plugin marketplace remove kabo-plugin-openai` to switch to GitHub) and confirm
 the bundle passes "Check the Skills are 2.x" before running `codex plugin add kabo@kabo-plugin-openai`.
 The user signs in to Kabo when prompted, then opens a new task so the tools and Skills load. Starting
-with 1.0.46, Codex's Setup entry point runs `start-with-kabo`. After a terminal install, the user can
+with 2.0, Codex's Setup entry point runs `find-what-works`, which needs no account linking. After a terminal install, the user can
 also ask Codex to "Use Kabo to get me started." If Kabo was connected before (including on Kabo 1.x `/mcp-pub`
 or with read-only permissions), sign in again with all permissions for `https://kabo.sh/mcp`:
 
@@ -155,7 +156,7 @@ for the assistant you are running in, and do not tell the user Kabo is ready unt
 "After installing" has passed.
 
 If it cannot run, do the steps below by hand. In every one of these hosts, the first message to the
-assistant should name the Skill, for example "Please use the start-with-kabo skill to get me started":
+assistant should name the Skill, for example "Please use the find-what-works skill to get me started":
 Doubao Work runs a Skill only when it is named, and Qwen Work chose it from a natural request only some
 of the time.
 
@@ -227,7 +228,7 @@ Then ask the user, in the build they use, to:
 2. Open WorkBuddy's connector management, confirm Kabo points to `https://kabo.sh/mcp` (if an older
    `https://kabo.sh/mcp-pub` connection is still listed, remove or replace it first), click Trust on Kabo and
    sign in to Kabo in the browser. Skip sign-in only if Kabo is already connected to `https://kabo.sh/mcp`.
-3. Send "Please use the start-with-kabo skill to get me started" after the check under "After installing"
+3. Send "Please use the find-what-works skill to get me started" after the check under "After installing"
    has passed.
 
 By hand, check the Skills are 2.x, add them to WorkBuddy's Skills folder and the connection `https://kabo.sh/mcp` as a
@@ -247,4 +248,5 @@ then add `https://kabo.sh/mcp` as a remote MCP server and load the Skill folders
    change it to `https://kabo.sh/mcp` and reconnect. If it fails with an authentication error, ask the user
    to disconnect and reconnect Kabo; do not retry with a different address.
 2. Tell the user in one sentence that Kabo is installed and which Skills are available.
-3. Start the first session: follow the `start-with-kabo` Skill.
+3. Start the first session: follow the `find-what-works` Skill. It gives a first result without linking an
+   account; use `start-with-kabo` when the user wants Kabo to remember their account.

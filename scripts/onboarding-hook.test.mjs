@@ -33,18 +33,18 @@ test("hooks.json calls the in-repo script only in startup sessions, with the pat
   assert.ok(hook.timeout <= 10);
 });
 
-test("the first session prints the start-with-kabo offer once, then stays silent", async t => {
+test("the first session prints the find-what-works offer once, then stays silent", async t => {
   const data = path.join(await temp(t), "plugin-data");
   const first = JSON.parse(run({ CLAUDE_PLUGIN_DATA: data }));
   assert.equal(first.hookSpecificOutput.hookEventName, "SessionStart");
   const note = first.hookSpecificOutput.additionalContext;
-  assert.match(note, /kabo:start-with-kabo/);
+  assert.match(note, /kabo:find-what-works/);
   // A user who does not take the offer right away must still know how to start later, so the note has to give a
   // command that can be typed directly.
-  assert.match(note, /typing \/kabo:start-with-kabo/);
+  assert.match(note, /typing \/kabo:find-what-works/);
   // The note may only have the model ask for consent, never start for the creator; it must not be started in
   // unattended scheduled tasks.
-  assert.match(note, /Never start the setup without the user's agreement/);
+  assert.match(note, /Never start it without the user's agreement/);
   assert.match(note, /scheduled or unattended runs/);
   assert.ok(existsSync(path.join(data, "onboarding-offered")));
   assert.equal(run({ CLAUDE_PLUGIN_DATA: data }), "");
@@ -52,7 +52,7 @@ test("the first session prints the start-with-kabo offer once, then stays silent
 
 test("falls back to ~/.kabo when an older host has no CLAUDE_PLUGIN_DATA", async t => {
   const home = await temp(t);
-  assert.match(run({ HOME: home }), /start-with-kabo/);
+  assert.match(run({ HOME: home }), /find-what-works/);
   assert.ok(existsSync(path.join(home, ".kabo/onboarding-offered")));
   assert.equal(run({ HOME: home }), "");
 });

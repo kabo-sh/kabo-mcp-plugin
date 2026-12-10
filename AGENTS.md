@@ -12,8 +12,9 @@
 - The repository root is the plugin root. Maintain one `skills/` directory, one `kabo` entry and one
   build entry point. Codex, Claude Code and Cursor add only host metadata; do not copy business content
   or remove features for a particular host.
-- The user selected twenty-two Skills; see `skills.lock.json`. Seventeen were adapted from
-  creator-skills and are now edited directly in this repository; five more were written here: three for
+- The user selected twenty-three Skills; see `skills.lock.json`. Seventeen were adapted from
+  creator-skills and are now edited directly in this repository; six more were written here: `find-what-works`,
+  the first session, which needs no account linking or scripts; three for
   the creator's daily routine (`start-with-kabo`, `pick-daily-viral-videos`, `review-new-posts`),
   `review-thumbnail`, which reviews uploaded images and calls no Kabo data tool, and `kabo-make-video`
   (Plugin V2), the Make Similar video SOP that runs entirely on Kabo's cloud video tools. The old
@@ -35,7 +36,7 @@
   `/mcp-pub`). Each tool is pinned in `contracts/mcp-v2/` and must match the provider's V2 golden. Do not introduce a registry, a general-purpose executor or remote end-to-end
   research tasks. The provider keeps the old dynamic server protocol compatible.
 - One lifecycle hook only: `hooks/hooks.json` runs `SessionStart` (`startup`) in Claude Code to offer
-  `start-with-kabo` once after install, because the host has no install-time event. It only adds a note to
+  `find-what-works` once after install, because the host has no install-time event. It only adds a note to
   the model's context: it never starts a Skill, calls Kabo, or saves results for the model. It is not a
   package component, so the release ZIP excludes it and the OpenAI package check still rejects `hooks/`.
   Add no other hooks. Save complete MCP responses explicitly and verify digests, run ownership and

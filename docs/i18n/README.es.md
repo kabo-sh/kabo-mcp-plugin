@@ -23,7 +23,7 @@
   <a href="https://github.com/kabo-sh/kabo-mcp-plugin/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/kabo-sh/kabo-mcp-plugin?style=flat&color=blueviolet&label=release" /></a>
   <a href="../../LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat" /></a>
   <a href="#install"><img alt="works with" src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Grok%20Bot%20%C2%B7%20Muse-black?style=flat" /></a>
-  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-22-d8ff74?style=flat" /></a>
+  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-23-d8ff74?style=flat" /></a>
   <a href="#install"><img alt="install" src="https://img.shields.io/badge/install-1%20message-green?style=flat" /></a>
 </p>
 
@@ -42,7 +42,7 @@
 <p align="center"><a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Español</b> · <a href="README.pt-BR.md">Português</a></p>
 
 Kabo es un socio de IA para creadores de YouTube, Instagram y TikTok. Este repositorio es el plugin de Kabo:
-una sola conexión a Kabo y veintidós Skills para creadores que funcionan dentro del asistente de IA que ya usas.
+una sola conexión a Kabo y veintitrés Skills para creadores que funcionan dentro del asistente de IA que ya usas.
 Hay dos cosas que lo distinguen:
 
 - **Un solo Kabo, cuatro asistentes.** La misma cuenta, el mismo perfil guardado y los mismos Skills funcionan en
@@ -158,6 +158,7 @@ y leer los resultados cuando lleguen.
 
 | Tarea | Qué hace Kabo | Skills |
 | --- | --- | --- |
+| **Ver qué funciona, sin configurar nada** | Videos recientes de tu nicho, producto o sector que superan las vistas habituales de su autor, con uno desglosado; sin vincular cuentas ni usar archivos locales | `find-what-works` |
 | **Empezar y mantener un ritmo diario** | Configuración de la primera sesión, tres selecciones al día, una revisión de cada publicación nueva | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
 | **Hacer el video** | Hace un video animado en uno de los estilos de Kabo a partir de una muestra, un video de referencia o solo un tema o guion; muestra el precio y el storyboard antes del render, y rehace fotogramas o tomas sueltas | `kabo-make-video` |
 | **Detectar lo que funciona ahora** | Tendencias actuales y los patrones detrás de los videos de mejor desempeño, medidos contra la base de cada cuenta | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
@@ -214,7 +215,7 @@ de arriba.
 | **ChatGPT y Codex** (Codex 0.163 o posterior) | ✅ Compatible | Abre Plugins, busca Kabo y agrégalo. Desde una terminal: `codex plugin marketplace add kabo-sh/kabo-mcp-plugin`, luego `codex plugin add kabo@kabo-plugin-openai`. |
 | **Grok Bot** | ✅ Compatible | Pega el mensaje de arriba en el Bot. Agrega Kabo como app y carga los Skills en la computadora del Bot. |
 | **Muse** | ✅ Compatible | Pega el mensaje de arriba. Muse agrega Kabo como conector personalizado y carga los Skills en su computadora. |
-| **Doubao Work, Qwen Work, DeepSeek Harness y WorkBuddy** | ✅ Compatible | Ejecuta `npx -y kabo-sh install` o sigue [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) a mano. Empieza con un mensaje que nombre el Skill, por ejemplo "Usa el skill start-with-kabo para empezar". Una conexión V2 nueva a `https://kabo.sh/mcp` pide acceso de lectura y escritura; una conexión V1 en `/mcp-pub` debe reemplazarse con una nueva autorización a `https://kabo.sh/mcp`, y una conexión `/mcp` sin `workspace:write` recibe una invitación de Start With Kabo para reconectar antes de vincular una cuenta o guardar pilares. |
+| **Doubao Work, Qwen Work, DeepSeek Harness y WorkBuddy** | ✅ Compatible | Ejecuta `npx -y kabo-sh install` o sigue [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) a mano. Empieza con un mensaje que nombre el Skill, por ejemplo "Usa el skill find-what-works para empezar". Una conexión V2 nueva a `https://kabo.sh/mcp` pide acceso de lectura y escritura; una conexión V1 en `/mcp-pub` debe reemplazarse con una nueva autorización a `https://kabo.sh/mcp`, y una conexión `/mcp` sin `workspace:write` recibe una invitación de Start With Kabo para reconectar antes de vincular una cuenta o guardar pilares. |
 | **Cursor y otros clientes MCP** | Aún sin probar | Agrega `https://kabo.sh/mcp` como servidor MCP remoto con OAuth y luego agrega los Skills. |
 
 Necesitas una cuenta de Kabo; iniciar sesión con Google crea una. Los Skills de investigación con scripts
@@ -312,6 +313,7 @@ Novedades de la 2.0:
 
 Novedades de noviembre de 2026:
 
+- **Un resultado antes de configurar nada.** `find-what-works` es la nueva primera sesión: di tu nicho o producto, o pega el enlace de un video, y recibe videos recientes que superan las vistas habituales de su autor, con uno desglosado. Sin vincular cuentas.
 - **El ciclo diario.** `start-with-kabo`, `pick-daily-viral-videos` y `review-new-posts` te configuran una sola vez y luego te traen selecciones y revisiones de publicaciones todos los días.
 - **Instalación con un solo mensaje para cualquier asistente.** [INSTALL.md](../../INSTALL.md) permite que Grok Bot, Muse y otros asistentes instalen Kabo por ti.
 
