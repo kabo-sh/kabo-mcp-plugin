@@ -28,19 +28,19 @@ Every project moves through the same five stages, in this order:
 `plan → pictures → voice → shots → mix`
 
 - **plan**: script, art direction and the shot list.
-- **pictures**: one keyframe picture per shot (`video`-engine styles; `code`-engine CTV styles have no
-  keyframes).
+- **pictures**: one keyframe picture per shot (required before rendering for `video`-engine styles;
+  optional for `code`-engine styles).
 - **voice**: narration and word timing.
 - **shots**: each shot rendered as video.
 - **mix**: sound mix, captions and a check that every shot is present (a missing shot fails the render).
 
 For `video`-engine styles, the first two stages (`plan` and `pictures`) run with
-`prepare_video_storyboard` and stop for keyframe review. For `code`-engine styles (CTV styles, which
-have no keyframes), `prepare_video_storyboard` stops at `plan` for script and shot-plan review, and
-`render_reviewed_video` runs directly from that approved `plan` checkpoint (no `pictures` stage needed).
-The last three stages run together, unattended, with `render_reviewed_video` after the creator approves
-the storyboard. Never skip the storyboard review, and never start a paid stage without the creator's
-explicit yes to its quoted price.
+`prepare_video_storyboard` and stop for keyframe review. For `code`-engine styles, keyframes are
+optional for review: stop `prepare_video_storyboard` at `plan` to review the script and shot plan, then
+proceed directly to quote and `render_reviewed_video` from that approved `plan` checkpoint (no
+`pictures` stage needed). The last three stages run together, unattended, with `render_reviewed_video`
+after the creator approves the storyboard. Never skip the storyboard review, and never start a paid
+stage without the creator's explicit yes to its quoted price.
 
 ## 1. Read the catalog first
 
@@ -113,8 +113,8 @@ Never ask the creator to paste a file's contents, and never upload a file they d
      matching entry in `items` (do not rely on `get_video_job`, which reads the latest checkpoint and can
      return no job or no project version), then confirm with the creator before retrying.
 2. Call `quote_video_plan` with `project_id`, `project_revision` (the saved version) and
-   `target_stage`: `pictures` for a `video`-engine storyboard, `plan` for a `code`-engine (CTV)
-   storyboard (or to review a `video`-engine script before pictures), and `render` for the final video.
+   `target_stage`: `pictures` for a `video`-engine storyboard, `plan` for a `code`-engine storyboard (or
+   to review a `video`-engine script before pictures), and `render` for the final video.
 3. Show the creator, in plain words, before anything is charged:
    - the credits due now (`credits`) and the whole-video total (`total_credits`: storyboard plus
      render), and their balance from `available_credits` in the quote (`get_workspace_context` also
@@ -153,17 +153,17 @@ After the creator confirms the storyboard quote, call `prepare_video_storyboard`
 `project_revision`, the `quote_token`, a new `idempotency_key` and `stop_at`:
 
 - `stop_at: "pictures"` (the usual choice for `video`-engine styles): plan and keyframe pictures, ready
-  to review. (If `pictures` is run on a `code`-engine style, missing keyframes do not fail, though
-  `stop_at: "plan"` is the normal path.)
-- `stop_at: "plan"`: script and shot list only. For `code`-engine styles (CTV styles, which have no
-  keyframes), this is the storyboard checkpoint: review the script and shot plan with the creator, then
-  quote `target_stage: "render"` and call `render_reviewed_video` directly using that approved ready
-  `plan` checkpoint (no `pictures` stage needed). For `video`-engine styles, use `stop_at: "plan"` when
-  the creator wants to check the words before any pictures; to continue later from a ready `plan`
-  checkpoint into `pictures`, first call `quote_video_plan` with `project_id`, `project_revision` and
-  `target_stage: "pictures"` and wait for an explicit yes. Then call `prepare_video_storyboard` with `project_id`,
-  `project_revision`, the new `quote_token`, a new `idempotency_key`, `stop_at: "pictures"` and
-  `from_checkpoint_id` set to the ready `plan` checkpoint.
+  to review. (Keyframes are optional on `code`-engine styles: if `pictures` is run on `code`, missing
+  keyframes do not fail, though `stop_at: "plan"` is the normal path.)
+- `stop_at: "plan"`: script and shot list only. For `code`-engine styles, keyframes are optional for
+  review, so use `stop_at: "plan"` as the storyboard checkpoint: review the script and shot plan with
+  the creator, then quote `target_stage: "render"` and call `render_reviewed_video` directly using that
+  approved ready `plan` checkpoint (no `pictures` stage needed). For `video`-engine styles, use
+  `stop_at: "plan"` when the creator wants to check the words before any pictures; to continue later
+  from a ready `plan` checkpoint into `pictures`, first call `quote_video_plan` with `project_id`,
+  `project_revision` and `target_stage: "pictures"` and wait for an explicit yes. Then call
+  `prepare_video_storyboard` with `project_id`, `project_revision`, the new `quote_token`, a new
+  `idempotency_key`, `stop_at: "pictures"` and `from_checkpoint_id` set to the ready `plan` checkpoint.
 
 It returns `job_id` and `checkpoint_id`. Check progress with `get_video_job`
 (`job_id` or `checkpoint_id`); it is read-only and safe to call again. Do not call it in a tight loop:
@@ -174,8 +174,8 @@ When `state` is `ready`, present the storyboard:
 - For `video`-engine `pictures` checkpoints, call `get_video_job` with `images` (up to 6) to receive
   the keyframes as images, and show them with each shot's number, seconds, line and description from
   `storyboard.shots`.
-- For `code`-engine `plan` checkpoints (no keyframes), show the script and shot plan from
-  `storyboard.shots` (each shot's number, seconds, line and description).
+- For `code`-engine `plan` checkpoints, show the script and shot plan from `storyboard.shots` (each
+  shot's number, seconds, line and description).
 - Ask for one of: approve, change a frame (`video`-engine styles only), or change the plan (topic,
   script, style, length).
 
@@ -213,16 +213,16 @@ prompt; it does not take new directions. To change what a shot shows, revise its
 first.
 
 **Change the plan** (topic, script, style, length, aspect): save a new version with
-`save_video_project`, quote again and prepare a new storyboard. A note for one shot's picture can go in
-`shot_patch` (`shot_id` and `visual_note`) together with `storyboard_ref`, the id of this project's
-storyboard checkpoint that holds the shot (a `plan`, `pictures` or revised-frame checkpoint); the save is
-refused without it. A saved note takes effect when that shot's picture is drawn from this project's
-storyboard: when you continue from a ready `plan` checkpoint into `pictures` (`stop_at: "pictures"` with
-`from_checkpoint_id`), or when you run `revise_video_frame` on that shot. A fresh `pictures` run with no
-`plan` parent does not apply it.
+`save_video_project`, quote again and prepare a new storyboard. For `video`-engine styles only (not
+`code`-engine), a note for one shot's picture can go in `shot_patch` (`shot_id` and `visual_note`)
+together with `storyboard_ref`, the id of this project's storyboard checkpoint that holds the shot (a
+`plan`, `pictures` or revised-frame checkpoint); the save is refused without it. A saved note takes
+effect when that shot's picture is drawn from this project's storyboard: when you continue from a ready
+`plan` checkpoint into `pictures` (`stop_at: "pictures"` with `from_checkpoint_id`), or when you run
+`revise_video_frame` on that shot. A fresh `pictures` run with no `plan` parent does not apply it.
 
-`revise_video_frame` and `retake_video_shot` work on video-engine styles. For a code-engine style, make
-a change by saving a new version and preparing a new storyboard.
+`shot_patch`, `revise_video_frame` and `retake_video_shot` work on `video`-engine styles only. For a
+`code`-engine style, make a change by saving a new version and preparing a new storyboard.
 
 ## 6. Render the final video
 
@@ -230,7 +230,7 @@ Required approved checkpoint before rendering:
 
 - **`video`-engine styles**: strictly require an approved ready `pictures` or `revise_frame`
   checkpoint.
-- **`code`-engine styles** (CTV styles, which have no keyframes): render directly from an approved
+- **`code`-engine styles**: keyframes are optional for review, so render directly from an approved
   ready `plan` checkpoint (no `pictures` stage needed; if `pictures` was run on `code`, missing
   keyframes do not fail and that ready checkpoint is also accepted).
 

@@ -1,6 +1,6 @@
 {
   "sourceRepository": "https://github.com/kabo-sh/kabo",
-  "sourceCommit": "b556dc58417ad3ef3ce90a6783567f77a99a3b08",
+  "sourceCommit": "b8bb139e130e7ad08b2ceb96149511f4bf5f7aa0",
   "sourceCommand": "pnpm --filter @kabo/api mcp:audit --surface mcp-v2 --output <directory>",
   "sourceFiles": {
     "tools-list.json": "docs/contracts/mcp-v2-tools-list.golden.json",
