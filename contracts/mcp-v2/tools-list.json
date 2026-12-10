@@ -1111,7 +1111,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Renders the final video from an approved pictures checkpoint with its storyboard and frames pinned. Needs a matching render quote_token. Returns a new checkpoint_id and job_id.",
+      "description": "Renders the final video from an approved pictures checkpoint (or plan checkpoint for code styles) with its storyboard pinned. Needs a matching render quote_token. Returns a new checkpoint_id and job_id.",
       "execution": {
         "taskSupport": "forbidden"
       },

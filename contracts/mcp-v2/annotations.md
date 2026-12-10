@@ -31,8 +31,8 @@ OAuth 通过 `securitySchemes` 与 `_meta.securitySchemes` 同值声明。下表
 | update_content_preferences | workspace:write | false | true | false | 改本人对已绑定账号的画像偏好，remove / merge / reset 会去掉已有修改；必填 expected_version，改主打内容另带 basis。重放时版本已变必回 409、不会重复生效，所以不带幂等键（待目录面负责人确认）。不访问第三方、不启动生成、不扣 credits。 |
 | get_for_you_videos | workspace:read | false | false | false | 读本人账号已生成的推荐；首次读取把该账号纳入后台每日推荐，没有当日结果时让既有调度生成（平台承担费用、每账号每天至多一次、不扣 credits）。请求内不访问第三方、不调模型。 |
 | prepare_creator_profile | workspace:write | false | false | true | 账号还没有可用画像时，经产品复盘用例创建一次账号复盘（与网页同一路径，平台承担费用、不扣 credits）；有在途复盘就复用，24 小时内已结束的不重跑。账号没有赛道时先用创作者给的 niche，否则复用网页诊断分析器从公开内容推断一次（访问公开数据并调一次模型，平台承担；同账号在途复用、失败冷却 24 小时），推断出带目录 id 的赛道才写入。 |
-| start_skill_run | data | false | false | false | 宿主声明一次 skill 运行：按 (用户, run_id) 幂等记一笔 Regular credits（价格读价表）。额度用完先拦；开关关闭、内部或审核账号不记。不访问第三方、不改产品数据。 |
-| claim_credit_task | workspace:write | false | false | false | 用户要求时领取一条一次性任务的 Regular credits；条件不满足或已领过则不发，账本唯一约束保证重放不重复入账。不领取每日任务。 |
+| start_skill_run | data | false | false | false | 宿主声明一次 skill 运行：按 (用户, run_id) 幂等记一笔 Agent Credits（价格读价表）。额度用完先拦；开关关闭、内部或审核账号不记。不访问第三方、不改产品数据。 |
+| claim_credit_task | workspace:write | false | false | false | 用户要求时领取一条一次性任务的 Agent Credits；条件不满足或已领过则不发，账本唯一约束保证重放不重复入账。不领取每日任务。 |
 | collect_instagram_trend_candidates | data | false | false | true | 读取第三方公开数据，并占账号每日取数额度或创建账号拥有的任务/候选集；不修改上游内容。 |
 | enrich_instagram_shortlist | data | false | false | true | 读取第三方公开数据，并占账号每日取数额度或创建账号拥有的任务/候选集；不修改上游内容。 |
 | collect_youtube_trend_candidates | data | false | false | true | 读取第三方公开数据，并占账号每日取数额度或创建账号拥有的任务/候选集；不修改上游内容。 |

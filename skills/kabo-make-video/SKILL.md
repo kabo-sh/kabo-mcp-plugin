@@ -28,15 +28,19 @@ Every project moves through the same five stages, in this order:
 `plan → pictures → voice → shots → mix`
 
 - **plan**: script, art direction and the shot list.
-- **pictures**: one keyframe picture per shot (the storyboard the creator reviews).
+- **pictures**: one keyframe picture per shot (`video`-engine styles; `code`-engine CTV styles have no
+  keyframes).
 - **voice**: narration and word timing.
 - **shots**: each shot rendered as video.
 - **mix**: sound mix, captions and a check that every shot is present (a missing shot fails the render).
 
-The first two stages run with `prepare_video_storyboard` and stop for review. The last three run
-together, unattended, with `render_reviewed_video`, after the creator approves the storyboard. Never
-skip the storyboard review, and never start a paid stage without the creator's explicit yes to its
-quoted price.
+For `video`-engine styles, the first two stages (`plan` and `pictures`) run with
+`prepare_video_storyboard` and stop for keyframe review. For `code`-engine styles (CTV styles, which
+have no keyframes), `prepare_video_storyboard` stops at `plan` for script and shot-plan review, and
+`render_reviewed_video` runs directly from that approved `plan` checkpoint (no `pictures` stage needed).
+The last three stages run together, unattended, with `render_reviewed_video` after the creator approves
+the storyboard. Never skip the storyboard review, and never start a paid stage without the creator's
+explicit yes to its quoted price.
 
 ## 1. Read the catalog first
 
@@ -47,7 +51,9 @@ never invent an id.
 - `kind: "styles"`: the available styles; each says whether it renders with the `video` engine or the
   `code` engine (the code-drawn styles).
 - `kind: "samples"`: built-in sample videos and the style each uses by default.
-- `kind: "models"`: video models, their resolutions, default resolution and credit multiplier.
+- `kind: "models"`: available video models, their priced `resolutions`, `default_resolution`, and
+  `credit_multiplier` (reference rate multiplier at `default_resolution`; exact credits come from the
+  quote step).
 - `kind: "engines"`: which engines are available right now.
 
 Every answer also lists the allowed `durations_s` and `aspects`. Results are paged: pass `next_cursor`
@@ -107,7 +113,8 @@ Never ask the creator to paste a file's contents, and never upload a file they d
      matching entry in `items` (do not rely on `get_video_job`, which reads the latest checkpoint and can
      return no job or no project version), then confirm with the creator before retrying.
 2. Call `quote_video_plan` with `project_id`, `project_revision` (the saved version) and
-   `target_stage`: `plan` or `pictures` for the storyboard, `render` for the final video.
+   `target_stage`: `pictures` for a `video`-engine storyboard, `plan` for a `code`-engine (CTV)
+   storyboard (or to review a `video`-engine script before pictures), and `render` for the final video.
 3. Show the creator, in plain words, before anything is charged:
    - the credits due now (`credits`) and the whole-video total (`total_credits`: storyboard plus
      render), and their balance from `available_credits` in the quote (`get_workspace_context` also
@@ -145,13 +152,18 @@ This holds for `prepare_video_storyboard`, `revise_video_frame`, `retake_video_s
 After the creator confirms the storyboard quote, call `prepare_video_storyboard` with `project_id`,
 `project_revision`, the `quote_token`, a new `idempotency_key` and `stop_at`:
 
-- `stop_at: "pictures"` (the usual choice): plan and keyframe pictures, ready to review.
-- `stop_at: "plan"`: only the script and shot list, for a creator who wants to check the words before
-  any pictures. To continue later from a ready `plan` checkpoint into `pictures`, first call
-  `quote_video_plan` with `project_id`, `project_revision` and `target_stage: "pictures"` and wait for
-  an explicit yes, then call `prepare_video_storyboard` with `project_id`, `project_revision`, the new
-  `quote_token`, a new `idempotency_key`, `stop_at: "pictures"` and `from_checkpoint_id` set to the
-  ready `plan` checkpoint.
+- `stop_at: "pictures"` (the usual choice for `video`-engine styles): plan and keyframe pictures, ready
+  to review. (If `pictures` is run on a `code`-engine style, missing keyframes do not fail, though
+  `stop_at: "plan"` is the normal path.)
+- `stop_at: "plan"`: script and shot list only. For `code`-engine styles (CTV styles, which have no
+  keyframes), this is the storyboard checkpoint: review the script and shot plan with the creator, then
+  quote `target_stage: "render"` and call `render_reviewed_video` directly using that approved ready
+  `plan` checkpoint (no `pictures` stage needed). For `video`-engine styles, use `stop_at: "plan"` when
+  the creator wants to check the words before any pictures; to continue later from a ready `plan`
+  checkpoint into `pictures`, first call `quote_video_plan` with `project_id`, `project_revision` and
+  `target_stage: "pictures"` and wait for an explicit yes. Then call `prepare_video_storyboard` with `project_id`,
+  `project_revision`, the new `quote_token`, a new `idempotency_key`, `stop_at: "pictures"` and
+  `from_checkpoint_id` set to the ready `plan` checkpoint.
 
 It returns `job_id` and `checkpoint_id`. Check progress with `get_video_job`
 (`job_id` or `checkpoint_id`); it is read-only and safe to call again. Do not call it in a tight loop:
@@ -159,9 +171,13 @@ tell the creator it is working, wait, then check. While it runs, `next_hint` say
 
 When `state` is `ready`, present the storyboard:
 
-- Call `get_video_job` with `images` (up to 6) to receive the keyframes as images, and show them with
-  each shot's number, seconds, line and description from `storyboard.shots`.
-- Ask for one of: approve, change a frame, or change the plan (topic, script, style, length).
+- For `video`-engine `pictures` checkpoints, call `get_video_job` with `images` (up to 6) to receive
+  the keyframes as images, and show them with each shot's number, seconds, line and description from
+  `storyboard.shots`.
+- For `code`-engine `plan` checkpoints (no keyframes), show the script and shot plan from
+  `storyboard.shots` (each shot's number, seconds, line and description).
+- Ask for one of: approve, change a frame (`video`-engine styles only), or change the plan (topic,
+  script, style, length).
 
 When `state` is `failed`, say why from `error` in plain words (never invent a cause) and offer to try
 again with a new quote. If `get_video_job` returns `error_code` `storyboard_unavailable`, prepare the storyboard again (this handles a parent
@@ -210,19 +226,28 @@ a change by saving a new version and preparing a new storyboard.
 
 ## 6. Render the final video
 
-Only after the creator approves a ready `pictures` or `revise_frame` checkpoint:
+Required approved checkpoint before rendering:
+
+- **`video`-engine styles**: strictly require an approved ready `pictures` or `revise_frame`
+  checkpoint.
+- **`code`-engine styles** (CTV styles, which have no keyframes): render directly from an approved
+  ready `plan` checkpoint (no `pictures` stage needed; if `pictures` was run on `code`, missing
+  keyframes do not fail and that ready checkpoint is also accepted).
+
+After the creator approves that checkpoint:
 
 1. Quote with `project_id`, `project_revision` and `target_stage: "render"`, and wait for a yes to the
    render credits.
-2. Call `render_reviewed_video` with `project_id`, `approved_checkpoint_id` (the approved storyboard),
-   `expected_version`, the `quote_token` and a new `idempotency_key`. The approved script and pictures
-   are pinned; Kabo runs voice, shots and mix in the cloud.
+2. Call `render_reviewed_video` with `project_id`, `approved_checkpoint_id` (the approved storyboard
+   checkpoint), `expected_version`, the `quote_token` and a new `idempotency_key`. The approved
+   storyboard (and keyframes on `video`-engine styles) is pinned; Kabo runs voice, shots and mix in the
+   cloud.
 3. Tell the creator it runs in the background and that they can close the chat. Do not invent or give
    a render duration: `storyboard.est_seconds` is the planned length of the film, not how long the
    render takes. Next time, ask about the video and you will look it up (`list_video_projects`, then
    `get_video_job` with `project_id`).
 4. When `state` is `ready`, give `video_url` as the finished MP4 link. Offer one follow-up: redo a
-   shot, or make another version.
+   shot (`video`-engine styles), or make another version.
 
 **Cancel** a running stage only when the creator asks: `cancel_video_job` with `job_id` or
 `checkpoint_id` and a new `request_id`. Tell them the credits released (`credits_released`); a stage
