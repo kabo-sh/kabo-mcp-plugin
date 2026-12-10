@@ -63,8 +63,9 @@ For up to 5 promising videos, list the author's recent posts:
 
 The author's usual is the median views of their **other** recent posts: leave out the video being
 judged and posts less than a day old. It needs at least 5 posts with view counts; with fewer, say the
-video could not be compared. Keep videos with at least 2 times the usual and show at most 3. If fewer
-qualify, say so. Never fill the list with videos that did not pass.
+video could not be compared. Keep videos with at least 2 times the usual and show at most 3, all in one
+list. If fewer qualify, say so. Leave out everything that did not pass or could not be compared: no
+second table or list of other high-view videos.
 
 ## Step 3. Break down the strongest one
 
@@ -84,23 +85,26 @@ Report:
 - what to copy: a shot list with their product for a seller, an opening line on their topic for a
   creator, one idea for their offer for a business
 
-Describe only what you actually received. If you cannot see the frames, say the visuals were not
-checked and work from the transcript. If neither can be read, say so and use only the caption and the
-public numbers.
+Describe only what you actually received. Some hosts give you only a frame's file details, not the
+picture. Then do not try again: say once that the visuals and on-screen text were not checked, work from
+the transcript, and say they can paste a screenshot of the opening if they want it read. If neither
+frames nor transcript can be read, say so and use only the caption and the public numbers.
 
 ## Reply shape
 
-First the videos: link, author, views, how many times the author's usual, date, and how many posts
-the usual was taken from. Then the breakdown. End with exactly one next step that continues today's
+First the videos, each with a clickable link to the original post (a video without its link is no use
+to them), then author, views, how many times the author's usual, date, and how many posts the usual was
+taken from. Then the breakdown. End the first reply with exactly one next step that continues today's
 work, not a menu: for example turn this into a shot list for their product, write the opening of
 their version, make an animated video from it (`kabo-make-video`), or check what 3 similar accounts
 posted this week.
 
-## After they follow up once
+## Your second reply: offer a schedule
 
-Offer once to repeat this on a schedule: daily for sellers and creators, weekly for businesses. Never
-offer it in the first reply. If they agree, give them this instruction for the host's scheduled
-tasks, filled in with their own words:
+When they send their first follow-up, answer it, then end that same reply with one line offering to
+repeat this on a schedule: daily for sellers and creators, weekly for businesses. That line replaces
+the next step. Offer it once in the conversation, never in the first reply. If they agree, give them
+this instruction for the host's scheduled tasks, filled in with their own words:
 
 > Use Kabo to check these accounts: {accounts}, and search these keywords: {keywords} on {platform},
 > for an audience in {country and language}. Only videos published between 24 and 48 hours ago
@@ -108,7 +112,8 @@ tasks, filled in with their own words:
 > 3, never one you already sent, and break down the first. If none qualify, say so in one line. Stop
 > after {end date}.
 
-Suggest an end date two weeks away and say they can pause or delete the task in the same place.
+Use an end date two weeks away. Under the instruction, say that they can pause or delete the task
+wherever the host lists scheduled tasks.
 
 ## Their own account
 
