@@ -123,12 +123,11 @@ and say that it needs a host that can run Python and keep files.
 
 ## When something fails
 
-Retry a failed search once, then try another platform and say that you switched. If Kabo reports that
-today's allowance is used up, say that this cannot be run right now and offer what the results
-already in hand can still answer.
+Retry a failed search once, then try another platform and say that you switched. If instead Kabo says
+the allowance or credits are used up, do not retry or switch: pass on what Kabo says, keeping any link
+and date as written, and offer what the results already in hand can still answer.
 
 ## Never
 
-Do not mention prices, credits, subscriptions or upgrades, and do not pass on links to buy any of
-them. Do not claim sales data or private numbers such as reach or retention. Do not present guesses as
+Do not claim sales data or private numbers such as reach or retention. Do not present guesses as
 facts. Do not publish posts or send messages.
