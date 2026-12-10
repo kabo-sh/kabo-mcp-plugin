@@ -11,6 +11,8 @@ real-host acceptance are done.
   their author's usual views and breaks one down. No account linking, local files or scripts. It is the Codex Setup
   Skill, the Claude Code first-session offer and the first message the installer suggests; `start-with-kabo` is now for
   setting up one's own account.
+- `research-tiktok-trends` no longer excludes TikTok Shop questions: product videos are in scope, while sales, price
+  and shop data are not available.
 - Listing: new subtitle, description, starter prompts and search keywords; the listing no longer talks about credit
   prices.
 - Hosted keyframe replies: `analyze-content-video` and `review-creator-account-deep` accept `collect_video_media`
