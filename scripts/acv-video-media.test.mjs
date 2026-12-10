@@ -88,7 +88,7 @@ test("video analysis media single composite call: hand off one call, resume unti
   // And the quick threshold, on every operation a quick first read samples: a video past 600 s comes back partial.
   // image_budget: the images one turn can show (frames and sheets), so the server picks frames by priority within it.
   assert.deepEqual(keyframes.parameters, { url: URL_, sampling: "duration_scaled", max_frames: 120, include_shot_starts: true,
-    dense_windows: [{ start_s: 0, end_s: 50, interval_s: 0.5 }], overview: true, listen: true, image_budget: 60,
+    dense_windows: [{ start_s: 0, end_s: 50, interval_s: 0.5, min_video_s: 50 }], overview: true, listen: true, image_budget: 60,
     quick_above_s: 600 });
   assert.deepEqual(args.requests.map((r) => r.parameters.quick_above_s), [600, 600, 600]);
 

@@ -211,8 +211,9 @@ Shared by every mode. Read *When to stop waiting* before the first data call of 
 ## Frame sampling
 
 The request asks for at most 120 frames, and at most 60 images with the overview sheets (`image_budget`), with `"sampling": "duration_scaled"`: twice a second through
-the first 50 seconds (a dense window every request carries) and through the closing two, one a second
-after that, the body spread out evenly once a longer video would exceed the cap. It also asks for a
+the opening three seconds and the closing two, one a second between them on a video of 50 seconds or less;
+on a longer one twice a second through the first 50 seconds (a dense window every request carries), one a
+second after that, the body spread out evenly once a longer video would exceed the cap. It also asks for a
 frame just after each detected cut (`include_shot_starts`) and for the dense windows the selected
 method cards name (`dense_windows`, from `analysis/method.json`, sent before the default one, three at
 most). The opening, the closing and shot starts come first; the windows then take at most half of

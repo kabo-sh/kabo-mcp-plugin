@@ -2187,7 +2187,8 @@ print(json.dumps(viewer_response.read(b"MCP error -32603: subscription_required:
 // Frame sampling, one rule on both ends: the keyframes request asks for the contract's 120 frames, a frame just
 // after each cut, the dense windows the selected method cards name (analysis/method.json `frames`), and the default
 // window, the first 50 seconds every 0.5s.
-const DEFAULT_WINDOW = { start_s: 0, end_s: 50, interval_s: 0.5 };
+// The default window applies only past 50 seconds (min_video_s); a shorter video keeps the standard plan.
+const DEFAULT_WINDOW = { start_s: 0, end_s: 50, interval_s: 0.5, min_video_s: 50 };
 const keyframesOf = (call) => call.arguments.requests.find((request) => request.operation === "extract_keyframes").parameters;
 const pinnedKeyframes = JSON.parse(readFileSync(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools
   .find((tool) => tool.name === "public_video_extract_keyframes");

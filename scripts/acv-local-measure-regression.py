@@ -310,7 +310,8 @@ class SamplingRuleTest(unittest.TestCase):
         self.assertEqual(["hook"] * 6 + ["closing"] * 4, [plan["_kinds"][index] for index in order[:10]])
 
     def default_plan(self, duration, cuts=(), budget=120):
-        """What both ends sample by default: the standard plan plus the default window (the first 50s every 0.5s)."""
+        """What both ends sample by default: the standard plan plus the default window (the first 50s every 0.5s,
+        only past 50s)."""
         return self.plan(duration, budget=budget, cuts=list(cuts),
                          dense_windows=self.module.select_method.with_default_window([]))
 
@@ -324,15 +325,19 @@ class SamplingRuleTest(unittest.TestCase):
         def body(plan):
             return [at for at, kind in zip(plan["_timestamps"], plan["_kinds"]) if kind == "body"]
 
-        # 20s and 50s: the window covers the whole video, every frame sits on the 0.5s grid, nothing is degraded.
+        # 20s and 50s: the default window applies only past 50s, so these keep the standard plan: the opening three
+        # seconds and the closing two every 0.5s, the body every second, nothing degraded and no window laid.
+        def standard(until):
+            return grid(3.0) + [float(second) for second in range(3, int(until) - 2)] + [until - 2 + index * 0.5
+                                                                                        for index in range(4)]
         short = self.default_plan(20.0)
-        self.assertEqual(grid(20.0), short["_timestamps"])
-        self.assertEqual((40, False, 0), (short["frames"], short["body_degraded"], short["body_frames"]))
-        self.assertEqual([{"start_s": 0.0, "end_s": 20.0, "requested_interval_s": 0.5, "interval_s": 0.5, "frames": 30,
-                           "clipped": True, "ignored": None}], short["dense_windows"])
+        self.assertEqual(standard(20.0), short["_timestamps"])
+        self.assertEqual((25, False, 15, 1.0), (short["frames"], short["body_degraded"], short["body_frames"],
+                                                short["body_interval_s"]))
+        self.assertEqual([], short["dense_windows"])
         whole = self.default_plan(50.0)
-        self.assertEqual(grid(50.0), whole["_timestamps"])
-        self.assertEqual((100, False, 0), (whole["frames"], whole["body_degraded"], whole["body_frames"]))
+        self.assertEqual(standard(50.0), whole["_timestamps"])
+        self.assertEqual((55, False, 45), (whole["frames"], whole["body_degraded"], whole["body_frames"]))
         # 90s: the body after 50s needs 38 of the 110 frames left, so the window gets 72 at most; 94 do not fit, so it
         # is stretched to 1s (47). The body then runs every 1s from 50s to the closing band, and nothing is degraded.
         mid = self.default_plan(90.0)
@@ -570,12 +575,15 @@ class EndToEndTest(unittest.TestCase):
         self.assertAlmostEqual(7.05, shots[1], delta=0.15)
         dense = [item["t_seconds"] for item in items if item["source"] == "dense_window"]
         self.assertEqual([0.25, 0.75, 1.25, 1.75], [at for at in dense if at < 2], "the card's window, laid first")
-        # The default window: every 0.5s point of the video has a frame on it, or a cut frame within 0.25s.
+        # A 12s video keeps the standard plan (the default window applies only past 50s): every 0.5s point of the
+        # opening three seconds and the closing two, and every second between, has a frame within 0.25s.
         times = [item["t_seconds"] for item in items]
-        for point in (index * 0.5 for index in range(24)):
+        points = [index * 0.5 for index in range(6)] + [float(second) for second in range(3, 10)] + [10.0, 10.5, 11.0,
+                                                                                                    11.5]
+        for point in points:
             self.assertTrue(any(abs(at - point) < 0.25 for at in times), point)
-        self.assertEqual([(0.0, 2.0), (0.0, 12.0)], [(window["start_s"], round(window["end_s"]))
-                                                     for window in document["frames"]["sampling_plan"]["dense_windows"]])
+        self.assertEqual([(0.0, 2.0)], [(window["start_s"], round(window["end_s"]))
+                                        for window in document["frames"]["sampling_plan"]["dense_windows"]])
         self.assertEqual(sorted(item["t_seconds"] for item in items), [item["t_seconds"] for item in items])
         plan = document["frames"]["sampling_plan"]
         self.assertEqual((True, "detected", 2), (plan["include_shot_starts"], plan["shot_detection"]["status"],
@@ -606,8 +614,8 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(2, summary["frame_sources"]["shot_start"])
         self.assertIn("detect_shot_starts", [step["operation"] for step in document["steps"]])
 
-        # --dense-window replaces the method's windows (the default one still follows), and --no-shot-starts turns
-        # the cut frames off; the whole video sits inside the default window, so no body point is left.
+        # --dense-window replaces the method's windows (the default one still follows, applying only past 50s), and
+        # --no-shot-starts turns the cut frames off; this 12s video keeps the body every second outside 8-9s.
         plain = subprocess.run(
             [sys.executable, str(SCRIPT), "--media", str(media), "--out-dir", str(run / "plain"),
              "--artifact", str(run / "analysis" / "plain.json"), "--no-shot-starts", "--dense-window", "8:9:0.25",
@@ -615,9 +623,10 @@ class EndToEndTest(unittest.TestCase):
             capture_output=True, text=True, timeout=600)
         self.assertEqual(0, plain.returncode, plain.stderr)
         again = json.loads((run / "analysis" / "plain.json").read_text(encoding="utf-8"))
-        self.assertEqual({"hook", "closing", "dense_window"}, {item["source"] for item in again["frames"]["items"]})
+        self.assertEqual({"hook", "closing", "dense_window", "body"},
+                         {item["source"] for item in again["frames"]["items"]})
         self.assertEqual([], again["frames"]["contact_sheets"])
-        self.assertEqual([8.0, 0.0], [window["start_s"] for window in again["frames"]["sampling_plan"]["dense_windows"]])
+        self.assertEqual([8.0], [window["start_s"] for window in again["frames"]["sampling_plan"]["dense_windows"]])
 
     def test_a_long_file_gets_the_overview_and_change_frames(self) -> None:
         media = self.dir / "long.mp4"

@@ -88,7 +88,7 @@ MAX_FRAMES = static_host.FRAME_CAPS["public_video_extract_keyframes"]
 IMAGE_BUDGET = 60
 # The keyframes request's two optional additions to the duration_scaled plan, both still inside max_frames: a frame
 # just after each detected cut (on by default), and up to three denser windows: the first 50 seconds every 0.5s on
-# every video (select_method.DEFAULT_DENSE_WINDOW) after any a method card asks for (analysis/method.json `frames`,
+# every video longer than 50 seconds (select_method.DEFAULT_DENSE_WINDOW) after any a method card asks for (analysis/method.json `frames`,
 # written by select_method.py). And `overview`: on a video longer than 50 seconds, low-resolution sheets of every
 # second and, in place of the body grid, high-resolution frames where the picture or on-screen text changes
 # (acv_timing.py's docstring). A server that does not know them yet ignores them
