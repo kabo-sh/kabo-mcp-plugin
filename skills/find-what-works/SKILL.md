@@ -28,8 +28,7 @@ Then say only that Kabo is not connected and how to reconnect it here:
 - Anywhere else: in the plugin or connector settings, disconnect Kabo, connect it again and sign in.
 
 Ask them to send the same message again afterwards. Do not use web search or another source instead,
-do not call Kabo's address yourself, and offer no next step or schedule. The first reply that has
-results counts as your first reply.
+do not call Kabo's address yourself, and offer no next step or schedule.
 
 ## Before searching
 
@@ -114,17 +113,19 @@ frames nor transcript can be read, say so and use only the caption and the publi
 
 First the videos, each with a clickable link to the original post (a video without its link is no use
 to them), then author, views, how many times the author's usual, date, and how many posts the usual was
-taken from. Then the breakdown. End the first reply with exactly one next step that continues today's
-work, not a menu: for example turn this into a shot list for their product, write the opening of
+taken from. Then the breakdown. End the first reply that has results with exactly one next step that
+continues today's work, not a menu: for example turn this into a shot list for their product, write the opening of
 their version, make an animated video from it (`kabo-make-video`), or check what 3 similar accounts
 posted this week.
 
-## Your second reply: offer a schedule
+## After they have seen results: offer a schedule
 
-When they send their first follow-up, answer it, then end that same reply with one line offering to
-repeat this on a schedule: daily for sellers and creators, weekly for businesses. That line replaces
-the next step. Offer it once in the conversation, never in the first reply. If they agree, give them
-this instruction for the host's scheduled tasks, filled in with their own words:
+The first time they write again after a reply that gave them results (videos or a breakdown), answer,
+then end that same reply with one line offering to repeat this on a schedule: daily for sellers and
+creators, weekly for businesses. Answering a question you asked before any results does not count, and
+the reply with the first results never carries the offer. That line replaces the next step. Offer it
+once in the conversation. If they agree, give them this instruction for the host's scheduled tasks,
+filled in with their own words:
 
 > Use Kabo to check these accounts: {accounts}, and search these keywords: {keywords} on {platform},
 > for an audience in {country and language}. Only videos published between 24 and 48 hours ago
