@@ -2,6 +2,17 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.72
+
+- analyze-content-video: every keyframes request sends `image_budget: 60`, the images one turn can show (frames and
+  overview sheets). The server picks the frames by priority (opening, closing, shot starts) within what is left after
+  the sheets, so a host that stops at 60 images no longer cuts off the end of the video (production frames had
+  stopped at 28-51 s). On a tight budget the overview plan's opening reserve takes at most half of what is left, so
+  shot starts are kept; the local sampler and the shared golden vectors follow.
+- analyze-content-video: a video of 50 seconds or less keeps the standard plan, one frame a second in the body
+  (the opening three seconds and the closing two stay at 0.5 s, shot starts kept); the default first-50-seconds
+  window applies only to longer videos. Needs kabo#2667, shipped first.
+
 ## 1.0.71
 
 - analyze-content-video: an observation written without an `observation_id` gets the next free `obs-<n>` (the
