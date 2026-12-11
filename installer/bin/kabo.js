@@ -1164,7 +1164,7 @@ function installCodeBuddyFamily(host) {
             : []),
           `Quit ${name} completely and open it again so it loads the Kabo plugin. Restarting only ${name} is enough; no other assistant needs a restart.`,
           `Open Connector management, find Kabo (custom connector), confirm its address is ${MCP_URL} (if an older https://kabo.sh/mcp-pub entry is still listed, remove or replace it first), click Trust, then sign in to Kabo in your browser. Skip sign-in only if Kabo is already connected to ${MCP_URL}.`,
-          'Then send: "Please use the start-with-kabo skill to get me started."',
+          'Then send: "Please use the find-what-works skill to get me started."',
         ]
       : [
           ...(disabled
@@ -1241,7 +1241,7 @@ function installMuse() {
       `Check with skill_search that the kabo-* skills are found.`,
       `Connection: first check whether a Kabo V2 tool (get_workspace_context or get_video_catalog) is available and connected to ${MCP_URL}. Do not skip connector setup just because older Kabo tools from https://kabo.sh/mcp-pub are available.`,
       `If V2 tools are missing or Kabo still points to https://kabo.sh/mcp-pub, remove or replace the old connector, follow your custom-connector-setup skill to register ${connectionNote}, and give the user the Connect card so they sign in in the browser. Never ask for a password, token or API key.`,
-      "After sign-in, call the Kabo tool get_workspace_context with {} to confirm the V2 connection works, then run the kabo-start-with-kabo skill.",
+      "After sign-in, call the Kabo tool get_workspace_context with {} to confirm the V2 connection works, then run the kabo-find-what-works skill.",
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };
@@ -1373,7 +1373,7 @@ function installDoubao() {
     "Doubao has no config file for connections, so add Kabo by hand in the app: open 插件 · 技能 · 工作台 → 管理 → 连接器 → 添加 → 自定义连接器.",
     `  Name: kabo   Type: HTTP   Address: ${MCP_URL}   Headers: leave empty. Save it.`,
     "Doubao then shows 连接器需要授权: click 去授权, and sign in to Kabo in the browser that opens. Never ask for a password, token or API key.",
-    "Doubao never picks a Skill by itself from a natural request, so the first message must name the Skill. Send:  请用 start-with-kabo 技能带我开始",
+    "Doubao never picks a Skill by itself from a natural request, so the first message must name the Skill. Send:  请用 find-what-works 技能带我开始",
     "If the Kabo Skills do not show up in Doubao, quit Doubao completely and open it again.",
   ];
   left.push(...sharedSkillsNote("doubao"));
@@ -1445,7 +1445,7 @@ function installQwenWork() {
       "Quit Qwen Work (千问工作) completely and open it again so it loads the connection.",
       "Kabo asks you to sign in in the browser. Do it there; never type a password, token or API key into the chat.",
       "Create a Qwen Work project with a working folder you choose, then start Kabo and create daily tasks inside that project. Unattended runs with this setup still need verification.",
-      "Then send:  请用 start-with-kabo 技能带我开始",
+      "Then send:  请用 find-what-works 技能带我开始",
     ],
   };
 }
@@ -1510,7 +1510,7 @@ function installDeepSeek() {
     `${dryRun ? "Skills would be" : `${copied.copied} Skills were`} copied to ${AGENTS_SKILLS_DIR} (the folder DeepSeek Harness reads); the Kabo connection ${connection === "unchanged" ? "was already in" : dryRun ? "would be written to" : "was written to"} ${file} (a local bridge, ${npx} -y mcp-remote). Run this command again later to update the Skills.`,
     "Quit DeepSeek Harness completely and open it again so it loads the connection.",
     "A browser window opens for you to sign in to Kabo (it asks for write access too). Never type a password, token or API key into the chat. The first start may take a moment while mcp-remote downloads.",
-    "Then send:  请用 start-with-kabo 技能带我开始",
+    "Then send:  请用 find-what-works 技能带我开始",
   ];
   left.push(...sharedSkillsNote("deepseek"));
   return {
@@ -1553,7 +1553,7 @@ function installGrokBot() {
       `Save all ${names.length} skills listed above with UpdateSkill, retire any stale Kabo-owned kabo-remake-viral-video entry (only if it points to ${path.join(CLONE_DIR, "skills", "remake-viral-video")}), then tell the user how many were saved.`,
       `Connection: first check whether a Kabo V2 tool (get_workspace_context or get_video_catalog) is available and connected to ${MCP_URL}. Do not skip connector setup just because older Kabo tools from https://kabo.sh/mcp-pub are available.`,
       `If V2 tools are missing or Kabo still points to https://kabo.sh/mcp-pub, remove or replace the old connector, add ${connectionNote} as a custom app from this chat, and show the user the Connect card so they sign in in the browser. Never ask for a password, token or API key.`,
-      'After sign-in, call the Kabo tool get_workspace_context with {} to confirm the V2 connection works, then run the kabo-start-with-kabo skill.',
+      'After sign-in, call the Kabo tool get_workspace_context with {} to confirm the V2 connection works, then run the kabo-find-what-works skill.',
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };

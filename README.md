@@ -21,7 +21,7 @@
   <a href="https://github.com/kabo-sh/kabo-mcp-plugin/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/kabo-sh/kabo-mcp-plugin?style=flat&color=blueviolet&label=release" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat" /></a>
   <a href="#install"><img alt="works with" src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Grok%20Bot%20%C2%B7%20Muse-black?style=flat" /></a>
-  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-22-d8ff74?style=flat" /></a>
+  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-23-d8ff74?style=flat" /></a>
   <a href="#install"><img alt="install" src="https://img.shields.io/badge/install-1%20message-green?style=flat" /></a>
 </p>
 
@@ -40,7 +40,7 @@
 <p align="center"><b>English</b> · <a href="docs/i18n/README.zh-CN.md">简体中文</a> · <a href="docs/i18n/README.es.md">Español</a> · <a href="docs/i18n/README.pt-BR.md">Português</a></p>
 
 Kabo is an AI partner for YouTube, Instagram and TikTok creators. This repository is the Kabo plugin:
-one connection to Kabo and twenty-two creator Skills that run inside the AI assistant you already use.
+one connection to Kabo and twenty-three creator Skills that run inside the AI assistant you already use.
 Two things set it apart:
 
 - **One Kabo, four assistants.** The same account, the same saved profile and the same Skills work in
@@ -154,6 +154,7 @@ the results when they arrive.
 
 | Job | What Kabo does | Skills |
 | --- | --- | --- |
+| **Find what works, no setup** | Recent videos in your niche, product or industry that beat their author's usual views, with one broken down; no account linking or local files | `find-what-works` |
 | **Start and keep a daily rhythm** | First-session setup, three picks a day, a review of every new post | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
 | **Make the video** | Makes an animated video in one of Kabo's styles from a sample, a reference video, or just a topic or script; shows the price and the storyboard before the render, and redoes single frames or shots | `kabo-make-video` |
 | **Spot what is working now** | Current trends and the patterns behind high performers, measured against each account's own baseline | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
@@ -208,7 +209,7 @@ above instead.
 | **ChatGPT and Codex** (Codex 0.163 or later) | ✅ Supported | Open Plugins, find Kabo and add it. From a terminal: `codex plugin marketplace add kabo-sh/kabo-mcp-plugin`, then `codex plugin add kabo@kabo-plugin-openai`. |
 | **Grok Bot** | ✅ Supported | Paste the message above into the Bot. It adds Kabo as an app and loads the Skills on the Bot's computer. |
 | **Muse** | ✅ Supported | Paste the message above. Muse adds Kabo as a custom connector and loads the Skills on its computer. |
-| **Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy** | ✅ Supported | Run `npx -y kabo-sh install`, or follow [INSTALL.md](INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) by hand. Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me started". A fresh V2 connection to `https://kabo.sh/mcp` asks for read and write access; an existing V1 `/mcp-pub` connection must be replaced with a fresh `https://kabo.sh/mcp` grant, and a `/mcp` connection missing `workspace:write` prompts once via Start With Kabo before linking an account or saving pillars. |
+| **Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy** | ✅ Supported | Run `npx -y kabo-sh install`, or follow [INSTALL.md](INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) by hand. Start with a message that names the Skill, for example "Please use the find-what-works skill to get me started". A fresh V2 connection to `https://kabo.sh/mcp` asks for read and write access; an existing V1 `/mcp-pub` connection must be replaced with a fresh `https://kabo.sh/mcp` grant, and a `/mcp` connection missing `workspace:write` prompts once via Start With Kabo before linking an account or saving pillars. |
 | **Cursor and other MCP clients** | Not yet tested | Add `https://kabo.sh/mcp` as a remote MCP server with OAuth, then add the Skills. |
 
 You need a Kabo account; signing in with Google creates one. Script-based research Skills need Python 3
@@ -306,6 +307,7 @@ New in 2.0:
 
 New in November 2026:
 
+- **A result before any setup.** `find-what-works` is the new first session: name a niche or product, or paste a video link, and get recent videos that beat their author's usual views, with one broken down. No account linking.
 - **The daily loop.** `start-with-kabo`, `pick-daily-viral-videos` and `review-new-posts` set you up once, then bring picks and post reviews every day.
 - **One-message install for any assistant.** [INSTALL.md](INSTALL.md) lets Grok Bot, Muse and other assistants install Kabo for you.
 

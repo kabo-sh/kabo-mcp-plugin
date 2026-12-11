@@ -9446,7 +9446,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Records one regular-credit run for a bundled skill: skill_id is the skill name, run_id the run directory's last path segment. The same run_id is recorded once; later tools in that run add no charge. Returns recorded, or the error credits_exhausted.",
+      "description": "Records one run of a bundled skill: skill_id is the skill name, run_id the run directory's last path segment. The same run_id is recorded once. Costs no credits; only data and video tools are charged. Returns recorded.",
       "execution": {
         "taskSupport": "forbidden"
       },

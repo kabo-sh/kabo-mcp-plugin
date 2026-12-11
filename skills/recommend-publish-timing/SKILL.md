@@ -50,7 +50,7 @@ request `selected_timing`: choose once, before computation. A failed script or v
 run: report it and the missing deliverable, and never reopen the run, repair its artifacts, repeat
 completed retrieval or start a replacement run.
 
-**Declare the run.** Right after the run directory is reserved, call the Kabo tool `start_skill_run` once with `skill_id` `recommend-publish-timing` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. If it fails with `credits_exhausted`, tell the user their credits are used up, give them the link in the error, and stop. If the tool is not available, continue without it.
+**Declare the run.** Right after the run directory is reserved, call the Kabo tool `start_skill_run` once with `skill_id` `recommend-publish-timing` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. It costs no credits and never stops the run; only Kabo's data and video tools are charged. If one of those says the credits are used up, do not retry: pass on what Kabo says, keeping any link and date as written, and offer only what the results already in hand can still answer. If the tool is not available, continue without it.
 
 ## Retrieve the history
 

@@ -26,7 +26,8 @@
     "start-with-kabo",
     "pick-daily-viral-videos",
     "review-new-posts",
-    "review-thumbnail"
+    "review-thumbnail",
+    "find-what-works"
   ],
   "requiredTools": [
     "analyze_content_video",

@@ -14,8 +14,8 @@ Everything is checked before the run is reserved, so a refused command leaves no
 
 The script itself fetches nothing: the observation's first run only prints the hand-over calls (and the resume
 command). Who makes those calls depends on the host. On a host with the Kabo tool `start_skill_run` the model makes
-them, so right after the run directory is printed it calls `start_skill_run` (the credit check, `run_id` the run
-directory's last path segment) and waits for its answer before making any printed call; the line after the run
+them, so right after the run directory is printed it calls `start_skill_run` (it records the run and costs
+no credits, `run_id` the run directory's last path segment) and waits for its answer before making any printed call; the line after the run
 directory says so. On a host without it (Kabo Web) the host makes the printed calls itself inside this command.
 
 It does, in order, what four separate steps did and still do on their own:
@@ -139,10 +139,11 @@ def replay_args(args: argparse.Namespace, question: str) -> list[str]:
 
 def credit_line(run: Path) -> str:
     """The line after the run directory: where the host has start_skill_run, the model makes the printed calls, and
-    the run is declared (the credit check) before the first of them."""
-    return ("Credit check: where the Kabo tool start_skill_run exists, call it now (skill_id analyze-content-video, "
-            f"run_id {run.name}) and wait for its answer before making any call printed below; if it fails with "
-            "credits_exhausted, tell the creator and stop. This command fetched nothing itself.")
+    the run is declared (it costs no credits and never stops the run) before the first of them."""
+    return ("Declare the run: where the Kabo tool start_skill_run exists, call it now (skill_id analyze-content-video, "
+            f"run_id {run.name}) and wait for its answer before making any call printed below; it costs no credits. "
+            "If a printed call says the credits are used up, pass on what Kabo says and do not retry. "
+            "This command fetched nothing itself.")
 
 
 def main(argv: list[str] | None = None) -> int:
