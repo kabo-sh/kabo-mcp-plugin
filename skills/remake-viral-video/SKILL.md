@@ -84,7 +84,9 @@ that, not by how the request is worded ("remake" included):
    **Whenever a narrated reference video IS provided (a screen walkthrough, UI tutorial, animated
    or drawn explainer, map or chart narration), always run the whole remake
    (`references/formats/narration.md`), never project steps** -- except when the creator has
-   nothing of their own to give (no clip, photo or recording; nobody on camera and a preset voice)
+   nothing of their own to give (no clip, photo or recording; nobody on camera and a preset voice),
+   the creator gave the narration itself, recorded, to be heard as the video's soundtrack (their
+   own voice-over, not a voice sample; `references/steps/project.md`, "Their own narration"),
    or the reference is a dialogue between characters, a song or a silent piece: then build it from
    steps, taking the reference's look, characters, pacing and sound as the model and their script
    or lines as the words, and follow its workflow stage by stage: a voice over pictures,
