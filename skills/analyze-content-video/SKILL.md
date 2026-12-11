@@ -1,6 +1,6 @@
 ---
 name: analyze-content-video
-description: "Diagnose one video or still-image post from its own timestamped evidence and say what to keep, recut or replace next; or break down how a video was made into steps one person can follow. Also exports a video's transcript as TXT or SRT and reports its cover and tags. Use for what a video is about or says, why it flopped or took off, hook and retention review, a re-edit plan, an unpublished local cut, how was this edited, whether its music or sound fits, or getting a video's subtitles."
+description: "Diagnose one video or image post from its own timestamped evidence and say what to keep, recut or replace; or break down how a video was made into steps one person can follow. Also exports a transcript as TXT or SRT, with cover and tags. Use for what a video is about or says, why it flopped or took off, hook and retention review, a re-edit plan, a local cut, how it was edited, whether its sound fits, or its subtitles. A first link with no ask, or no Python: use find-what-works."
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp, Python 3, a writable workspace, and script network access to kabo.sh and the signed storage.googleapis.com links Kabo tool results return (or a host that saves a tool's complete result to a file). Local video files need ffmpeg and ffprobe; optional local speech recognition needs faster-whisper and its small model, installed by the user. Kabo permissions: data; video for the whole-video viewing (analyze_content_video, get_analysis_run)."
 metadata:

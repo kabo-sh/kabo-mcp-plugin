@@ -50,8 +50,8 @@
         "logo": "./assets/composer-icon.png",
         "composerIcon": "./assets/composer-icon.png",
         "defaultPrompt": [
-          "Break down this video link, then show what else is working for the same creator.",
-          "Find this week's breakout videos for my niche or product and break down the best one.",
+          "Find recent TikTok videos about home coffee brewing that beat their creator's usual views, and break down the best one.",
+          "Find recent breakout videos for my niche or product and break down the best one.",
           "Make a 30-second animated video from a topic or script I give you."
         ]
       },

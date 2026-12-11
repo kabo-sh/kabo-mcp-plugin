@@ -15,6 +15,10 @@ real-host acceptance are done.
   and shop data are not available.
 - Listing: new subtitle, description, starter prompts and search keywords; the listing no longer talks about credit
   prices.
+- The three trend research Skills and `analyze-content-video` hand a first question, or a host without Python, to
+  `find-what-works`. `find-what-works` says that scheduled runs use Kabo allowance, makes the scheduled instruction
+  stop in one line when credits are used up, says the host keeps a task running after its end date and that a video
+  can repeat, and no longer switches away from a platform the person named.
 - Hosted keyframe replies: `analyze-content-video` and `review-creator-account-deep` accept `collect_video_media`
   results named `public_video_extract_keyframes_hosted_media` or `_hosted_stream` (staging, job polling and
   re-signing), while every outbound call still names `public_video_extract_keyframes`.
