@@ -11,6 +11,26 @@ allowed-tools: instagram_baseline_search_reels instagram_resolve_profile instagr
 Give a useful result in the first reply. Reply in the person's language, in everyday words: no tool
 names, field names or error codes.
 
+## If Kabo is not connected
+
+Kabo is not connected when none of its tools are there, even after loading tools the way this host
+does, or when a Kabo call is refused because the sign-in is missing or expired. An old sign-in can
+still show as connected and offer no tools.
+
+Then say only that Kabo is not connected and how to reconnect it here:
+
+- Claude Code: run `/mcp`, choose Kabo and sign in.
+- Codex: in a terminal, run
+  `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`,
+  approve in the browser, then open a new task.
+- ChatGPT: in Settings, Plugins, Kabo, reconnect the account, or remove Kabo and add it again, then
+  start a new chat.
+- Anywhere else: in the plugin or connector settings, disconnect Kabo, connect it again and sign in.
+
+Ask them to send the same message again afterwards. Do not use web search or another source instead,
+do not call Kabo's address yourself, and offer no next step or schedule. The first reply that has
+results counts as your first reply.
+
 ## Before searching
 
 You need three things: what they make, sell or do; which language and country their audience is in;
