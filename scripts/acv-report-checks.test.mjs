@@ -357,7 +357,8 @@ local = dict(evidence, content_ref={}, media={"duration_source": "local_probe"},
              frames=dict(evidence["frames"], sampling_plan=local_run))
 server = dict(evidence, frames=dict(evidence["frames"], sampling_plan=dict(
     local_run, body_interval_s=None, closing_frame_s=None, body_degraded=True)))
-fresh = plan_frames(13.1, 3.0, 1.0, 2, 120, cuts=[], dense_windows=select_method.with_default_window([]))
+# A window covering the whole video (the default one now applies only past 50 s, so name it plainly here).
+fresh = plan_frames(13.1, 3.0, 1.0, 2, 120, cuts=[], dense_windows=[{"start_s": 0.0, "end_s": 50.0, "interval_s": 0.5}])
 def derive(item):
     try:
         note = canonical_note(item, analysis, view("en"))

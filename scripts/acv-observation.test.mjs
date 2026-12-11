@@ -2187,7 +2187,8 @@ print(json.dumps(viewer_response.read(b"MCP error -32603: subscription_required:
 // Frame sampling, one rule on both ends: the keyframes request asks for the contract's 120 frames, a frame just
 // after each cut, the dense windows the selected method cards name (analysis/method.json `frames`), and the default
 // window, the first 50 seconds every 0.5s.
-const DEFAULT_WINDOW = { start_s: 0, end_s: 50, interval_s: 0.5 };
+// The default window applies only past 50 seconds (min_video_s); a shorter video keeps the standard plan.
+const DEFAULT_WINDOW = { start_s: 0, end_s: 50, interval_s: 0.5, min_video_s: 50 };
 const keyframesOf = (call) => call.arguments.requests.find((request) => request.operation === "extract_keyframes").parameters;
 const pinnedKeyframes = JSON.parse(readFileSync(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools
   .find((tool) => tool.name === "public_video_extract_keyframes");
@@ -2198,7 +2199,7 @@ test("keyframes request: the contract's max_frames, shot starts and the default 
   const first = python("observe_video.py", ["--url", TIKTOK, "--mode", "diagnosis"], plain);
   assert.deepEqual(keyframesOf(callLines(first.out)[0]),
     { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, include_shot_starts: true, dense_windows: [DEFAULT_WINDOW],
-      overview: true, listen: true, quick_above_s: 600 });
+      overview: true, listen: true, image_budget: 60, quick_above_s: 600 });
 
   const run = await newRun(t);
   const method = await selectFirst(run, "opening,editing-pacing");
@@ -2207,7 +2208,7 @@ test("keyframes request: the contract's max_frames, shot starts and the default 
   const call = callLines(out)[0];
   // The card's window first, then the default one.
   assert.deepEqual(keyframesOf(call), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, include_shot_starts: true,
-    dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true, listen: true, quick_above_s: 600 });
+    dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true, listen: true, image_budget: 60, quick_above_s: 600 });
   // The options are fixed at the first hand-over, so a repeated call while jobs run sends the same arguments.
   assert.deepEqual((await readJson(path.join(run, "collect-media.json"))).frame_options,
     { include_shot_starts: true, dense_windows: [{ start_s: 0, end_s: 5, interval_s: 0.25 }, DEFAULT_WINDOW], overview: true });
@@ -2264,7 +2265,7 @@ test("a server refusing the frame options (keyframes item validation_error, or -
   assert.equal(retriedAgain.code, 0, retriedAgain.out);
   const [again] = callLines(retriedAgain.out);
   assert.equal(again.tool, "collect_video_media");
-  assert.deepEqual(keyframesOf(again), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, quick_above_s: 600 });
+  assert.deepEqual(keyframesOf(again), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, image_budget: 60, quick_above_s: 600 });
   assert.equal(again.arguments.run_key, call.arguments.run_key);
   assert.equal((await readJson(path.join(run, "collect-media.json"))).frame_options_refused, true);
   const { out } = await driveFrom(run, retriedAgain.out);
@@ -2284,7 +2285,7 @@ test("a server refusing the frame options (keyframes item validation_error, or -
   const repeated = shell(resumeOf(repeatedOnce.out));
   assert.equal(repeated.code, 0, repeated.out);
   assert.match(repeated.out, /did not accept include_shot_starts \/ dense_windows/);
-  assert.deepEqual(keyframesOf(callLines(repeated.out)[0]), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, quick_above_s: 600 });
+  assert.deepEqual(keyframesOf(callLines(repeated.out)[0]), { url: TIKTOK, sampling: "duration_scaled", max_frames: 120, listen: true, image_budget: 60, quick_above_s: 600 });
   // Inside collect_video_media a bad option fails only the keyframes item (validation_error) while the other items
   // run: that too repeats the call once without the options, and the newer keyframes result is the one used.
   const itemRun = await newRun(t);

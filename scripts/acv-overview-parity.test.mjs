@@ -12,7 +12,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const PARITY_SHA256 = "ae6292665babf955d1a750599aff07276013f90f651097442aa4571ecdacb64a";
+const PARITY_SHA256 = "eeeef3092980c59111ba0601e25964d1a07de006accde0c4e5727dd73cae7e26";
 
 test("the overview golden vectors are the file the connector's test pins", () => {
   const raw = readFileSync(new URL("fixtures/acv-overview-parity.json", import.meta.url));

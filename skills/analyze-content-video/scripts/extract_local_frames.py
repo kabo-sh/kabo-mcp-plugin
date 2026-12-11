@@ -424,6 +424,9 @@ def plan_frames(duration_s: float, hook_window_s: float, base_interval_s: float,
     the windows' body need is the change candidates and anchors outside them, and change frames then anchors take the
     place of the body grid (acv_timing's docstring). Up to that length the plan is unchanged.
     """
+    # A window with `min_video_s` applies only to a video longer than that (the connector drops it the same way).
+    dense_windows = [{key: value for key, value in window.items() if key != "min_video_s"} for window in dense_windows
+                     if not (window.get("min_video_s") is not None and 0 < duration_s <= window["min_video_s"])]
     hook_interval_s = base_interval_s / hook_multiplier
     overview = overview_units is not None and duration_s > acv_timing.OVERVIEW_ABOVE_S
     shots_requested = cuts is not None
@@ -477,7 +480,9 @@ def plan_frames(duration_s: float, hook_window_s: float, base_interval_s: float,
 
     # On the overview plan the opening comes before the cuts: the windows keep what they need at twice their requested
     # interval (the default first 50s at one frame a second), and the shot starts get only what is left after that.
-    opening_reserve = min(max(0, left), sum(len(entry["kept"]) for entry in lay(2))) if overview else 0
+    # The reserve takes at most half of what is left: on a tight budget (a host showing 60 images a turn leaves 44-56
+    # frames beside the sheets) the whole reserve took everything and no shot start was kept.
+    opening_reserve = min(max(0, left) // 2, sum(len(entry["kept"]) for entry in lay(2))) if overview else 0
     if shots_requested:
         for cut in sorted({round(cut, 3) for cut in cuts}):  # repeated cuts count once, as the connector counts them
             at = round(cut + SHOT_START_OFFSET_S, 3)
