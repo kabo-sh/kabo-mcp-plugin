@@ -500,7 +500,7 @@ const section = (brief, number) => {
 const cardsLine = (when) => "Sections 5-7 are references/diagnosis-rules.md plus this run's topic cards, which the brief prints at its end "
   + "(in section 5 they follow the base card, in place of the line \"No topic card was asked for\"): do not read analysis/rules.md; "
   + `read references/diagnosis-rules.md whole ${when} only when it is not already in your context.`;
-const CREDIT_LINE = /^Credit check: where the Kabo tool start_skill_run exists, call it now \(skill_id analyze-content-video, run_id \d{8}T\d{6}Z-[0-9a-f]{12}\) and wait for its answer before making any call printed below; if it fails with credits_exhausted, tell the creator and stop\. This command fetched nothing itself\.$/;
+const CREDIT_LINE = /^Declare the run: where the Kabo tool start_skill_run exists, call it now \(skill_id analyze-content-video, run_id \d{8}T\d{6}Z-[0-9a-f]{12}\) and wait for its answer before making any call printed below; it costs no credits\. If a printed call says the credits are used up, pass on what Kabo says and do not retry\. This command fetched nothing itself\.$/;
 // The whole brief: sections 1-4 (analysis/brief.md, from the evidence) and 5-7 (analysis/rules.md, from the request).
 const readBrief = async (run) => (await readFile(path.join(run, "analysis/brief.md"), "utf8")) + "\n"
   + (await readFile(path.join(run, "analysis/rules.md"), "utf8"));
@@ -1142,7 +1142,7 @@ test("a YouTube run that already holds its metadata envelope makes no metadata c
 
 test("a transcript export builds the evidence at the end of the observation and goes straight to the export", async (t) => {
   const { run, begun } = await beginInWorkspace(t, ["--url", TIKTOK, "--subject-state", "unknown", "--mode", "transcript_export", "--confirmed-by-user"]);
-  // No brief, so no rules line: the run directory and the credit check are the only lines before observe_video.py's.
+  // No brief, so no rules line: the run directory and the run declaration are the only lines before observe_video.py's.
   assert.match(begun.out.split("\n")[1], CREDIT_LINE);
   assert.match(begun.out.split("\n")[2], /^Observation source: /);
   const { out } = await driveFrom(run, begun.out);
@@ -1354,10 +1354,10 @@ test("a video attached in Kabo (kabo-file:<id>) goes to the media tool as its ur
     "--max-connector-calls", "1", "--output", path.join(run, "analysis/other.json")], run).code, 1);
 });
 
-test("SKILL.md: cards are chosen before the observation, the credit check comes before the fetch, and an unsupported link stops the run", async () => {
+test("SKILL.md: cards are chosen before the observation, the run is declared before the fetch, and an unsupported link stops the run", async () => {
   const text = await readFile(path.join(skill, "SKILL.md"), "utf8");
   // One setup command, on every host, reserves the run, takes the cards and prints the observation's calls; where
-  // start_skill_run exists, its answer (the credit check) comes before the first printed call.
+  // start_skill_run exists, its answer comes before the first printed call.
   assert.match(text, /python3 <skill directory>\/scripts\/begin_analysis\.py --workspace '<user-workspace>' --url '<link exactly as given>' --subject-state <chosen-state> --mode <diagnosis\|content_read\|craft_teardown\|transcript_export> --question '<their words, verbatim>' \[--focus <id>\[,<id>\]\] \[--ask identify_track\]/);
   assert.match(text, /On every host the first command, `begin_analysis\.py --workspace` \(analysis step 2\), reserves it; a\s+local file reserves it with:/);
   assert.match(text, /call the Kabo tool `start_skill_run` once right after the run directory is printed/);

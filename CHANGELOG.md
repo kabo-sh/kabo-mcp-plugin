@@ -19,6 +19,12 @@ real-host acceptance are done.
   `find-what-works`. `find-what-works` says that scheduled runs use Kabo allowance, makes the scheduled instruction
   stop in one line when credits are used up, says the host keeps a task running after its end date and that a video
   can repeat, and no longer switches away from a platform the person named.
+- Billing wording follows kabo#2671: a Skill run itself is free, and only Kabo's data and video tools are charged.
+  `start_skill_run` now only records the run and never returns `credits_exhausted`, so the 14 Skills that declare a
+  run (and `begin_analysis.py`'s printed line) no longer stop on it; when credits are used up, the charged data or
+  video tool says so and the Skill passes on Kabo's words, keeping any link as written. `create-script-and-packaging`
+  no longer calls its run a regular-credit run. `contracts/mcp-v2/` is re-exported from kabo `1671d7a28`
+  (`start_skill_run`'s new description and annotation).
 - Hosted keyframe replies: `analyze-content-video` and `review-creator-account-deep` accept `collect_video_media`
   results named `public_video_extract_keyframes_hosted_media` or `_hosted_stream` (staging, job polling and
   re-signing), while every outbound call still names `public_video_extract_keyframes`.
