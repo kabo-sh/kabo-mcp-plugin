@@ -62,7 +62,7 @@ Chinese/English day/week binding, without rewriting the user's quote or metric t
 
 ## 4. Compute and deliver one complete reply
 
-Run `scripts/forecast.py` with the command in `SKILL.md`. It writes `forecast_scope.json` (the
+Run `scripts/forecast.py` with the command in `forecast-reply.md`. It writes `forecast_scope.json` (the
 target, the verbatim request and its reference) and one calculation input per metric from the
 flags, so every input carries the same target and contract. It chooses the method from what was
 supplied: two or more dated counts give `observed_pace`; one dated count plus `--rate` gives

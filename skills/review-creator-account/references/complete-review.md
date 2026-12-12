@@ -1,209 +1,154 @@
 # Complete review: retrieval, composition and recovery
 
-`drive.py` and the backend call it hands over apply every rule in this file exactly as written. It is here so you know what each
-printed call and placement means, and so the same rules hold for any Envelope you fetch and place
-yourself. Commands use `<skill directory>` (the folder holding `SKILL.md`) and run from the run
-directory, with `KABO_STATIC_RUN_DIR` set to it on the same command line.
+`drive.py` and the backend call it hands over apply these rules exactly; they explain each printed call
+and placement and bind any Envelope you fetch and place yourself. Commands use `<skill directory>` (the
+folder holding `SKILL.md`) and run from the run directory with `KABO_STATIC_RUN_DIR` set on the same line.
 
-## Retrieval rules
+## Steps
 
-Keep public and owner modes explicit. Retain the canonical handle verified for the user's
-requested account.
+Read this whole before step 1. `drive.py` runs every mechanical step; your one judgment is the
+synthesis. Its printed output is your synthesis input: do not open the files it wrote or rerun
+scripts it ran, and never start a `drive.py` command again while it runs.
 
-`fetch` hands over one `collect_account_history` call. The backend applies the rules below inside
-that call and returns every underlying response in fetch order; `fetch --placed` places each one as
-`snapshot/envelope-NN.json`, byte for byte from the copy `static_host.py fetch` saved.
+**Hand-over.** `drive.py` exits 0 after printing a `call:` line. That pause is unfinished work. Make
+exactly that call with the arguments verbatim, then run the printed resume command with each call's
+result id in it (`--id NN=<id>`: the 22 characters between `research-export/v1/` and `.json` in that
+result's download url), which fetches every result itself; save a result, whole, to the file named
+under its slot only when it has no download url. Never retype, paste or edit returned data. A complete
+public review needs no readiness check. A handed-over call that still failed: run the resume command,
+and stop only if the stage itself stops because that response was never recorded. A script failure
+ends the run unless its message names a correction in this open run (*Corrections and closed runs*);
+it never permits refetching, writing an envelope yourself or another run.
 
-**Instagram.** Resolve the profile, then retrieve Feed and Reels pages. Persist every page and keep
-Feed and Reels as separate comparable formats.
+1. **Fetch.** Pass the platform, the handle the user named (`--channel-id UC…` instead for a YouTube
+   channel URL that names no handle), the exact window only when the user asked for one, and the
+   user's original request verbatim on standard input:
 
-- The public sample is at most 100 persisted rows across Feed and Reels **combined**. While both
-  operations still have another page and the combined count is under 100, take the next page from
-  the format that currently has fewer persisted rows. Stop both as soon as the combined count
-  reaches 100, even if either side still has `more_available`. Do not spend the whole cap on one
-  format first. The call's parameters say exactly this: `max_items: 100`, `max_pages: 40`, and
-  `instagram_formats` with `balance: "fewer_rows_first"`.
-- Hitting the combined cap is the latest bounded sample, not the account's complete history: keep
-  coverage incomplete, and do not attest an operation as complete while it still had
-  `more_available` or was cut off by the cap. Attest a paginated operation as complete only after
-  its final persisted Envelope says `more_available=false` and the combined count stayed at or under
-  100; intermediate cursors are not incomplete coverage after that terminal page. A page that
-  failed stays out of the Snapshot and leaves its format incomplete.
-- A known handle or an `instagram.com/<handle>/reels/` URL is one account's history. Never use a
-  topic-search or trend collector in its place.
-- When the handle does not resolve, the same call searches accounts for it
-  (`on_identity_miss: "candidates"`); `fetch` prints up to 10 candidates and stops.
+   ```sh
+   cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/drive.py' fetch --platform <instagram|youtube|tiktok> --handle "<handle>" [--window <start>/<end>] --question-file - <<'TEXT'
+   <the user's original request, verbatim>
+   TEXT
+   ```
 
-**YouTube.** Resolve the requested handle (or channel id), then list the channel's uploads 50 per
-page (`page_size: 50`, `max_pages: 2`), for at most 100 uploads, and persist both pages. If the
-second page still has a token, the run covers only the latest 100 uploads and the Snapshot is
-incomplete; only a final persisted page with an explicit `next_page_token=null` attests complete
-coverage. A completed call by itself is not proof of exhaustive channel coverage. A handle the data
-service rejects as malformed is reported with a hint to fetch again with `--channel-id`.
+   When an Instagram handle does not resolve, `fetch` lists account-search candidates and stops; for
+   YouTube or TikTok it says so and stops. Only when one candidate clearly is the requested account,
+   or the creator confirms the handle, start a new run with that handle, carrying nothing over but
+   what the creator said; otherwise say it was not found and ask for the exact handle. **Never review
+   a different account in the requested one's place.** When `fetch` finishes, it prints the synthesis
+   schema, then the compact synthesis input.
 
-**TikTok.** List the account's posts once with the canonical handle and `limit: 100`
-(`max_items: 100`); the data service pages internally. Persist the single returned Envelope. Attest
-complete coverage only when `more_available=false`. Successful account-post resolution is the
-account-existence evidence for this review: do not gate it on a separate handle check. Do not use a
-public account snapshot to infer private TikTok analytics.
+2. **Growth (only when asked).** Read `growth-estimation.md` and `growth-review-workflow.md`; check
+   the requested metric before choosing a command. For a supported content scenario (views, likes or
+   comments):
+   `cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/drive.py' growth --language <synthesis language> --metric <requested content metric> --horizon-days <requested days>`
+   Use defaults views/30 days only when omitted by the user. It lists choices with their binding
+   commands; run the one that fits. For subscribers/followers or additional metrics, run `forecast.py`
+   (`forecast-reply.md`) with a distinct `--output` and append its handoff as the reference says;
+   changing `--metric` does not replace an existing growth input. Only the selected report-slot result
+   belongs in the synthesis. Missing forecast inputs do not stop the supported review or other valid
+   metrics.
 
-**Failures.** A profile, channel or account-post answer of `not_found` (or a handle refused as
-malformed) means the account was not found. A capability that is missing or spent (not offered, not
-allowed, quota used up) stops the review with no retry. Any other failure says nothing about the
-account: `fetch` stops, keeps that response out of the Snapshot and, run again without `--placed`,
-hands the call over once more.
+3. **Synthesis.** Read `synthesis-authoring.md` whole. Apply its public-snapshot branch even to
+   mature posts: observations and proposed tests, not performance winners/losers. Write one
+   `account-review-synthesis.v3` object and compose in the same call:
 
-**Assembly.** `build_public_snapshot.py` assembles every persisted public content Envelope with the
-resolved platform and the window: the user's exact requested window when one exists, otherwise
-`auto`, which derives the observed public-history span. The profile or channel Envelope is included
-so `creators[]` carries the public biography and follower count already fetched. Instagram Feed and
-Reels rows stay with the resolved account even when Instagram attributes a collab to the other
-handle. Never drop Feed rows to force them into the Reel cohort.
+   ```sh
+   cd '<run directory>' && cat > account_review_synthesis.json <<'JSON'
+   { …account-review-synthesis.v3… }
+   JSON
+   KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/drive.py' report --allow-authoring-correction --output-dir report
+   ```
 
-## Analysis and the compact input
+   Only `needs_revision` permits correcting the named authored fields in this same open run; it
+   writes no report. Never replace a mistyped ID with a guessed near match.
 
-- `account_analyzers.py --operation all` runs with the canonical handle of the creator whose
-  resolved platform account id matches the requested account (on YouTube this may be the channel
-  title or custom handle normalized into the Snapshot, not the user's alias). It resolves that
-  creator deterministically and fails closed when the handle is missing or ambiguous; owner
-  snapshots need no focus handle. Its coverage, baselines, rankings, outlier ratios, metric values
-  and claim boundaries are authoritative.
-- YouTube format evidence is authoritative too: declarative provider fields and canonical Shorts
-  URLs are `explicit`; a duration-only fallback is `provisional`. Format confidence, source,
-  cohort classification counts and source limitations travel through analysis and synthesis. A
-  provisional baseline is usable fallback evidence, never a platform-declared format fact, and
-  the Creator-facing evidence line says when a cited same-format multiple depends on
-  duration-inferred classification, without exposing enum or field names.
-- `build_synthesis_input.py` checks that rankings, outliers, baselines and coverage agree, then
-  writes one compact `account-review-synthesis-input.v1` view without changing the complete
-  analysis. It carries each item's public media length (`duration_seconds`) when the platform
-  reported one, so a length the data has is never described as unavailable, and the stored profile
-  Envelope's biography and follower count into `scope`. `--user-question` carries the user's
-  original request verbatim.
+4. **Verify.** When `report` prints that the report is final, it is the final step. Only a run that
+   got `needs_revision` ends, once `report` returns a validated report, with this read-only
+   recomputation:
+
+   ```sh
+   cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/drive.py' verify-report --output-dir report
+   ```
+
+   A rendered file or a `needs_revision` response is not delivery; no source or approval error permits
+   a fallback or a new run. Deliver as SKILL.md *Delivery* says.
+
+## Retrieval failures
+
+`drive.py` and the backend apply the platform retrieval, paging, assembly and analysis rules in
+`complete-review-details.md`; read it only when a printed call, placement, coverage note or analyzer
+result needs explaining.
+
+**Failures.** `not_found` (or a malformed handle) for profile, channel or posts = account not found. A
+missing or spent capability (not offered, not allowed, quota used up) stops the review, no retry. Any
+other failure says nothing about the account: `fetch` stops, keeps that response out of the Snapshot and,
+rerun without `--placed`, hands the call over again.
 
 ## Passing the original request
 
-Pass the user's complete original request to `fetch` on standard input with `--question-file -`,
-preserving the user's platform, handle or channel id and window options. Never write a question
-file first, and never write question or synthesis files into the Skill directory.
+Pass the complete original request to `fetch` on stdin with `--question-file -`, keeping the user's
+platform, handle or channel id and window. Never write a question file first or put question or synthesis
+files in the Skill directory.
 
-When the request contains a line that is exactly `TEXT`, or the host cannot feed standard input to
-a command, pass the same request as one argument instead: `--question '<original request>'`.
-Enclose it in single quotes and encode each original apostrophe as `'"'"'`. Keep embedded newlines
-and trailing whitespace inside that literal. This encoding changes no argument bytes; backticks,
-`$` and command-substitution text remain data. Never paste the request into double-quoted or
-unquoted shell source or use `eval`. A `--placed` resume repeats the first command exactly,
-including the same question argument or standard input, and only adds `--placed`; any other change
-is a different request, which the run refuses. Do not reserve again or replace the stored question.
+If the request has a line exactly `TEXT`, or stdin is unavailable, use `--question '<original request>'`:
+single quotes, each apostrophe as `'"'"'`, newlines and trailing whitespace kept (bytes unchanged;
+backticks, `$` and substitutions stay data). Never double-quoted or unquoted source, never `eval`. A
+`--placed` resume repeats the first command exactly and only adds `--placed`; any other change is a new
+request the run refuses. Never reserve again or replace the stored question.
 
 ## A TikTok post already read
 
-Only when the request comes with an actual `linked-media-evidence.v1` file for a TikTok post
-(directly or inside its `linked_media` field), pass that exact file as `--linked-evidence <file>` on
-`fetch`. The driver binds it to the original question and account, preserves its photo or video
-type and original link, and keeps it across `--placed` hand-overs. Keep the file intact; never
-manufacture one from connector fields. Do not infer a post's format from the account-list operation
-or compare a photo post against a video baseline; insufficient same-format samples remain
-insufficient.
+Only with an actual `linked-media-evidence.v1` file for a TikTok post (directly or in its `linked_media`
+field), pass it as `--linked-evidence <file>` on `fetch`; the driver binds it to the question and account,
+keeps its photo/video type and link across `--placed` hand-overs. Never alter it or build one from
+connector fields. Never infer format from the account listing or compare a photo post with a video
+baseline; too few same-format samples stay too few.
 
 ## Composition and validation
 
-- `report` checks the complete author schema and exact source IDs before composition, then runs
-  `compose_review.py` with the complete `AccountAnalysis` to bind selected patterns to Analyzer
-  URLs, metrics, baselines and account identity (with the same profile Envelope as the compact
-  input).
-- The Composer attaches `content_profile.caption_phrases` deterministically from the creator's own
-  caption text, and `extensions.content_style.hashtags` when the synthesis did not supply them.
-  Never write, reorder or translate `caption_phrases`: they carry the creator's literal wording in
-  the original content language, and downstream retrieval matches them literally.
-- The Composer projects the composed facts to `ACCOUNT_REVIEW.md` deterministically: the diagnosis,
-  what works, what hurts, and next actions grouped as one move to do first, moves worth testing and
-  moves to hold off on. Never invoke another model to rewrite, translate, shorten or expand it. For
-  Simplified Chinese (`zh`, `zh-CN`, `zh-SG`, or `zh-Hans` with CN/SG) it renders fixed section
-  labels, public identity, metrics and conditional platform checks in Chinese; other languages
-  keep English labels, and semantic strings stay in `output_language`. Right after the executive
-  diagnosis it renders the sample-window start and end and the authored `data_gaps` inline,
-  preserving values and gap order; missing dates are not inferred. There are no standalone
-  evaluation-basis or data-boundary sections: complete baselines and coverage stay in the native
-  JSON.
-- `report` then runs `validate_artifacts.py`, and `validate_creator_report.py` on
-  `ACCOUNT_REVIEW.md` with every connector Envelope this run stored: that validator reads their
-  source strings and rejects the report if any reached the Creator-facing text. Both validators
-  must pass before the result is presented. When no `needs_revision` came back earlier in this
-  run, `report` says the report is final and is the final step; after a correction,
-  `verify-report` reruns both on the existing bytes as the final step. Do not run them by hand.
-- The final step prints the complete validated body between `KABO_FINAL_REPLY_BEGIN` and
-  `KABO_FINAL_REPLY_END`, including an idempotent verification of an already finalized report.
-  Relay that body in full; a report link or a rewritten diagnosis is not delivery. Preserve the
-  cited evidence, adjacent limits and success criteria as well as the headings. If the host truncates
-  the printed report, use the printed `read-report` command from this same run; continue with its
-  `next_offset` until null. This is bounded, read-only recovery of the finalized bytes, not a new
-  synthesis, fetch, verification or run. It checks the finalized report digest and cannot repair or
-  change the report. Do not deliver a partial chunk as the whole review.
+- `report` checks the author schema and exact source IDs, then `compose_review.py` binds patterns to
+  Analyzer URLs, metrics, baselines and identity using the complete `AccountAnalysis` (same profile
+  Envelope as the compact input).
+- The Composer adds `content_profile.caption_phrases` from the creator's own captions, and
+  `extensions.content_style.hashtags` if the synthesis gave none. Never write, reorder or translate
+  `caption_phrases` (literal original-language wording, matched literally downstream).
+- The Composer renders `ACCOUNT_REVIEW.md` deterministically: diagnosis, what works, what hurts, next
+  actions (one to do first, ones to test, ones to hold off). Never have another model rewrite, translate,
+  shorten or expand it. Simplified Chinese (`zh`, `zh-CN`, `zh-SG`, or `zh-Hans` with CN/SG) gets Chinese
+  fixed labels, identity, metrics and conditional platform checks; other languages keep English labels;
+  semantic strings stay in `output_language`. After the executive diagnosis it shows the sample-window
+  start and end and authored `data_gaps` inline in order (missing dates not inferred); no separate
+  evaluation-basis or data-boundary sections (baselines and coverage stay in native JSON).
+- `report` then runs `validate_artifacts.py` and `validate_creator_report.py` (with every stored connector
+  Envelope; it rejects any source string leaking into Creator-facing text). Both must pass before
+  presenting. Without an earlier `needs_revision`, `report` declares the report final and is the last
+  step; after a correction, `verify-report` reruns both on the existing bytes as the last step. Never run
+  them by hand.
+- The final step prints the validated body between `KABO_FINAL_REPLY_BEGIN` and `KABO_FINAL_REPLY_END`
+  (also on idempotent re-verification). Relay it in full with cited evidence, adjacent limits, success
+  criteria and headings; a link or rewritten diagnosis is not delivery. If the host truncates it, use the
+  printed `read-report` command from this run, following `next_offset` until null: bounded read-only
+  recovery of the finalized bytes (digest-checked; no new synthesis, fetch, verification or run; it
+  cannot change the report). Never deliver a chunk as the whole review.
 
 ## Corrections and closed runs
 
-- If a `drive.py` command stops with an error while the run remains open, its message names what to
-  fix. Fix it and run the same command again (a fetch exactly as first given); add `--placed` when it says its data calls had
-  already gone out, so they are not made twice.
-- A `growth` input rejection and a `needs_revision` from `report --allow-authoring-correction` are
-  corrections in this same open run. Invalid source or provenance, a closed run or any other
-  failure is fatal.
-- A run is closed once its final step succeeded or a step failed with no correction named. Stop
-  that attempt and return its failure. Do not repair or rewrite its synthesis, reports, envelopes
-  or state, even to correct a content ID or profile field; preserve the failed bytes and recorded
-  hashes. A later authorized attempt uses a new run; a corrected-Skill regression is a separate
-  test round, never a continuation of the closed run.
-- If a message says the network or the data service was interrupted, tell the user to try again in
-  a few minutes; do not guess a cause.
-- If the printed compact input or schema is truncated by the host, obtain the remaining output
-  before the synthesis. If the host cannot return it, read only this run's `synthesis_input.json`
-  in complete bounded chunks and run
+- An erroring `drive.py` command in an open run names the fix: fix it and rerun the same command (a fetch
+  exactly as first given), adding `--placed` when it says its data calls already went out.
+- `growth` input rejections and `needs_revision` from `report --allow-authoring-correction` are
+  corrections in this open run; invalid source or provenance, a closed run or any other failure is fatal.
+- A run is closed once its final step succeeded or a step failed with no named correction: stop and
+  return the failure. Never repair or rewrite its synthesis, reports, envelopes or state (not even a
+  content ID or profile field); keep failed bytes and hashes. A later authorized attempt is a new run; a
+  corrected-Skill regression is a separate test round, never a continuation.
+- Network or data-service interruption: tell the user to retry in a few minutes; guess no cause.
+- Truncated compact input or schema: get the rest of the output before synthesis; if impossible, read only
+  this run's `synthesis_input.json` in complete bounded chunks and run
   `cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/profile_contract.py'` to
-  print the fully resolved synthesis schema. This is the only exception to the no-readback rule: it
-  does not permit reading the full analysis, another fetch, or guessing missing content IDs or
-  nested fields.
+  print the resolved schema. This sole read-back exception never permits reading the full analysis,
+  another fetch or guessing content IDs or nested fields.
 
-## Placing Envelopes you fetch yourself
+## Elsewhere
 
-In a complete review `drive.py` places every Envelope. Outside it (an engagement-rate profile,
-for example), fetch each complete result as `SKILL.md` says, then persist every Envelope this run
-fetched, one per Envelope in fetch order (a batch of calls returns several):
-
-```sh
-cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/persist_envelope.py' --dest snapshot/envelope-NN.json --connector <connector_id> --operation <operation> --handle <verified handle> --any-status
-```
-
-`connector_id` and `operation` are the fields inside the result (for example `instagram-discovery`
-and `resolve_profile` for `instagram_resolve_profile`). Retrieve what a step needs first: the
-profile and the content pages are independent once the handle is verified, so send those calls in
-the same response, then place one operation's responses with one command, in the order the calls
-were made (one `--handle` per target when the operation needs it):
-
-```sh
-cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/persist_many.py' --connector <connector_id> --operation <operation> --dest snapshot/envelope-NN.json --dest snapshot/envelope-MM.json --handle <verified handle> --handle <verified handle> --any-status
-```
-
-Each persist takes the earliest staged response of that connector and operation not yet placed, so
-the order of the chain binds each response to its file. It copies the staged complete copy, never
-the tool result you were shown. Calls you make yourself are always persisted with `--any-status`, so
-a failed response is kept as that route's evidence and cannot slide the next response into its slot.
-A result `static_host.py fetch` or `stage` refused (a tool error with no connector evidence, or a
-job still queued) was never staged: do not persist it; record that route's gap and continue. Never
-write `envelope-NN.json` yourself, and never `echo` or `python -c` a connector payload. If the
-script finds no complete copy of a result you staged, stop: empty or truncated files fail closed. Do
-not compose, and do not substitute an envelope or report from another directory, and do not search
-other runs for a substitute `ACCOUNT_REVIEW.md`.
-
-## Downstream idea context
-
-Only when a downstream idea task asks for account-performance context, and only after the native
-report passed both validators, project its compact context deterministically (no model call):
-
-```sh
-cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/project_idea_context.py' report/account_review.json --output report/account_idea_context.json
-```
-
-Pass its compact `account` object onward while the report's identity and lineage stay separate. Do
-not pass the complete report into the idea model by default, and do not parse `ACCOUNT_REVIEW.md`.
-Reused artifacts do not establish a new fetch.
+Placing Envelopes you fetch yourself (narrow operations): `placing-envelopes.md`. Downstream idea
+context for a later idea task: `complete-review-details.md`.

@@ -1,5 +1,15 @@
 # Narrow operations
 
+**Calls you make yourself** take `{"parameters": {…}, "delivery": "download"}`; run
+`static_host.py fetch --tool <tool-name> --id=<result id>` on each (the 22 characters between
+`research-export/v1/` and `.json` in its download url; a result with no download url is saved whole to
+a file under `host-results/` and fetched with `--input <that file>`), then persist it as
+`placing-envelopes.md` says, with `--any-status` so a failure is
+recorded too. These operations call `instagram_resolve_profile`, `instagram_list_posts` and
+`instagram_list_reels` themselves. Any data call other than a complete public review needs one
+`get_research_capabilities` call per run; reuse its answer. A failed call you made yourself is a gap
+for that route; continue (`data-calls.md`).
+
 Each operation here is deterministic. Run only the one that matches the request and return its
 native JSON with a short, bounded explanation. Do not run the complete synthesis or turn the result
 into a Creator-facing Account Review unless the user asked for diagnosis, patterns or
@@ -57,7 +67,7 @@ Use `calculate_engagement_rate.py`. This never triggers a semantic synthesis or 
   `manual_averages`. YouTube `followers` means subscribers.
 - **A public Instagram username**: one `get_research_capabilities` readiness call for this run
   first. Call `instagram_resolve_profile`, fetch and persist its Envelope as
-  `references/complete-review.md` (*Placing Envelopes you fetch yourself*) says, and run the
+  `references/placing-envelopes.md` says, and run the
   calculator with that profile. If it says the profile has fewer than six embedded calculable
   posts, call `instagram_list_posts`, persist its Envelope and rerun with `--content-envelope`. If
   it says the public profile requires `list_reels` because embedded posts have no play counts, call
