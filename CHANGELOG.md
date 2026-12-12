@@ -2,6 +2,13 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.73
+
+- Video analysis reuses preloaded references and keeps timing and visual evidence checks explicit.
+- Script packaging loads the full workflow when needed and restores the version used to build the run manifest.
+- Account reviews load the selected review instructions and preserve the data handoff and report pointer.
+- Content ideas load generation steps on demand and check comment availability before reporting a gap.
+
 ## 1.0.72
 
 - analyze-content-video: every keyframes request sends `image_budget: 60`, the images one turn can show (frames and
