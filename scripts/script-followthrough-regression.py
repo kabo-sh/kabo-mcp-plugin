@@ -108,6 +108,29 @@ class InstructionRules(unittest.TestCase):
         self.assertIn("**Links that cannot be read.**", body)
         self.assertIn("Do not answer with generic templates", body)
 
+    def test_native_workflow_is_reachable_and_can_identify_the_skill(self):
+        body = self.text(SKILL / "SKILL.md")
+        self.assertIn("`references/native-package.md`", body)
+        self.assertIn("one grouped question batch", body)
+        procedure = self.text(SKILL / "references/native-package.md")
+        steps = [
+            "build_direct_selected_idea.py", "project_input_snapshot.py",
+            "validate_script_package.py' request", "validate_script_package.py' package",
+            "render_script_package.py", "build_run_manifest.py",
+        ]
+        position = 0
+        for step in steps:
+            position = procedure.index(step, position) + len(step)
+
+        # The manifest builder reads the installed frontmatter, independently of the installer.
+        identity = json.loads(subprocess.check_output(
+            [sys.executable, "-B", "-c",
+             "import build_run_manifest, json; print(json.dumps(build_run_manifest.skill_identity()))"],
+            cwd=SKILL / "scripts", text=True,
+        ))
+        self.assertEqual(identity["name"], SKILL.name)
+        self.assertRegex(identity["version"], r"^\d+\.\d+\.\d+$")
+
     def test_failed_save_keeps_the_shown_draft(self):
         saving = self.text(SKILL / "references/saved-kabo-scripts.md")
         self.assertIn("the draft you already showed stays the deliverable", saving)

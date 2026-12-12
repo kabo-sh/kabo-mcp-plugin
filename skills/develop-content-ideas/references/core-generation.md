@@ -1,152 +1,102 @@
-# Core generation budget (prep / core)
+# Core generation budget and continuations
 
-## Stages and timing
+## Budget (prep / core)
 
-Split every run into **prep** and **core**. Do not move idea authorship or revision into prep to evade the core budget. If stages overlap in wall time, record each once; do not sum overlapping intervals.
+Every run splits into **prep** (upstream artifacts and comment evidence, intent authoring, request
+build and validation, generation decision) and **core** (from `ready_for_generation` through idea
+authorship, at most one aggregate validation-triggered revision, final validate + render). Never move
+authorship or revision into prep to evade the core budget; overlapping wall time is recorded once.
+`stage_timing.json` (`ideas-stage-timing.v1`) records prep and core intervals and
+`core.generation_attempts`; hosts may count model/tool calls separately, and parallel prep work is
+never counted into core; total wall clock lists approval waits separately. The script cannot hard-cap host calls.
 
-| Stage | Includes | Records |
-| --- | --- | --- |
-| Prep | Using upstream artifacts and comment evidence, intent authoring, request build, request validation, generation decision | `stage_timing.json` prep duration; host may also count prep model/tool calls |
-| Core | From `ready_for_generation` through idea authorship, at most one aggregate validation-triggered revision, final validate + render | `stage_timing.json` core duration and `generation_attempts` |
-| Full task | User send → final delivery | Total wall clock; approval waits listed separately |
+New generation follows `run-stages.md`: `ceil(idea_count / 10)` initial authoring passes (at most
+ten candidates each), then at most one aggregate revision. Initial batches are not validation retries;
+never call two batches plus a revision "two model calls". Core's `generation_attempts` counts
+complete-set validations (maximum two: the first assembled `idea_set.json`, and one aggregate revision
+after `revision_brief.json`); `initial_authoring_submissions` counts accepted batches,
+`aggregate_validation_attempts` labels the former for batch runs, and `within_two_calls` is a legacy
+field, not evidence of two host calls. Prep evidence, tool calls, approvals, the stage commands
+themselves, a host truncation continuation of the same response and network/5xx retries are not
+attempts; record those retries with
+`cd '<run directory>' && python3 '<skill directory>/scripts/run_ideas_stages.py' core --run-dir . --record-network-retry "<note>"`.
+No creative retries beyond that budget; nothing resets the counter.
 
-Network / 5xx / host truncation retries are allowed and must be recorded with `cd '<run directory>' && python3 '<skill directory>/scripts/run_ideas_stages.py' core --run-dir . --record-network-retry "<note>"` (does not consume a generation attempt). Unlimited creative retries after two generation attempts are not allowed.
-
-## Budget
-
-New generation follows `batched-authoring.md`: `ceil(idea_count / 10)` initial model authoring
-passes (at most ten candidates each), then at most one aggregate revision after validation.
-Initial batches are not validation retries. Do not label two initial batches plus a revision as
-“two model calls”. This script cannot hard-cap host calls; record actual host calls separately.
-Core's existing `generation_attempts` counts complete-set validation attempts (maximum two);
-`initial_authoring_submissions` records accepted batches and `aggregate_validation_attempts`
-labels the former counter explicitly for batch runs. `within_two_calls` is a legacy validation
-budget field, not evidence of two host calls for batch runs.
-
-## Counting rules
-
-| Counted as one generation attempt | Not a generation attempt |
-| --- | --- |
-| Validating the first assembled `idea_set.json` | Prep evidence, tool calls, approvals |
-| Validating one aggregate revision of `idea_set.json` after `revision_brief.json` | `run_ideas_stages.py prep` / `core` themselves |
-| | Host truncation continuation of the **same** response |
-| | Network / 5xx retries recorded via `--record-network-retry` |
-
-`stage_timing.json` → `core.generation_attempts` is the skill-side attempt counter. Live harnesses should also count host model calls attributed to this skill's core window and report both.
-
-## Required sequence
-
-1. Prep: evidence + `intent.json` → `cd '<run directory>' && python3 '<skill directory>/scripts/run_ideas_stages.py' prep --intent intent.json --run-dir .` (+ artifact flags).
-2. Only when decision status is `ready_for_generation`: one model pass writes a complete IdeaSet.
-3. `cd '<run directory>' && python3 '<skill directory>/scripts/run_ideas_stages.py' core --run-dir .`
-4. Read structured script stdout: `status="needs_revision"` and `revision_remaining=1` (exit `0`, still unvalidated) requires targeted edits through `run_ideas_stages.py revise --run-dir . --input revision.json` (field-level `edits` from `error_details`; it dry-runs validation without an attempt), then core again in the same run directory once revise returns `ready_for_core`. Keep the attempt counter; do not restart prep or deliver unvalidated prose instead of this runnable step.
-5. `status="ok"` with report paths (exit `0`) makes the reports ready; `status="not_met"` (exit `3`) stops creative retries. A failed/missing status is not permission to claim completion or reset the budget. If execution is unavailable, report that the draft remains unvalidated.
-
-Run these commands from the run directory `SKILL.md` sets up. Every core call is non-final,
-including the first attempt. Only after `status="ok"`, run SKILL.md's separate final validation
-step, without calling core again; its deliverable is `RESULT.md` at the run root, not under
-`report/`. Exit `0` for `needs_revision` keeps the run open; it does not mean validation passed.
-Invalid request/upstream inputs remain hard failures, distinct from a repairable
-authored IdeaSet; validation still rejects an incorrect source mode, unsupported confirmed fit,
-or omitted evidence gaps until the single allowed revision fixes them. Every host uses the same
-prep/core driver and the same retained run directory. A failed step never falls back to another
-execution route. Nothing resets the generation counter or permits another creative attempt.
-
-Passing validation on step 3 means a single generation attempt is enough.
-
-## Timing files
-
-`stage_timing.json` schema_version `ideas-stage-timing.v1` records prep/core wall intervals inside the run directory. Hosts may attach separate model/tool counters. Parallel prep work must not be double-counted into core.
+Every core call is non-final, including the first. `needs_revision` (exit `0`) keeps the run open
+without passing validation; fix it through `revise` as `run-stages.md` says. Only after `status="ok"`
+run the separate export (`run-stages.md` step 7) without calling core again; the deliverable is
+`RESULT.md` at the run root, not under `report/`. Invalid request or upstream inputs stay hard
+failures, distinct from a repairable IdeaSet; validation still rejects a wrong source mode,
+unsupported confirmed fit or omitted evidence gaps until the one revision fixes them. Every host uses
+the same driver and run directory; a failed step never falls back to another execution route.
 
 ## Continuations
 
-Use `references/request-boundaries.md` to distinguish a new batch, an explicit style change,
-a selection and a local edit. For a follow-up such as “10 more in the same style”, preserve the current request verbatim in
-`user_brief` and leave `direct_topic=null` unless this turn also names a literal topic. Resolve the
-reference against the visible conversation: which list, version, topic or style does the user mean?
-If history is paged, inspect its range/count metadata or latest available page before treating
-an unread tail as absent. Read the relevant exchange through the current request's boundary.
-Resolve a number against the nearest relevant list and later user corrections; for an unnumbered
-style reference, use the nearest concrete proposal and its clarifications, not the older list of
-possible directions. Carry forward its mechanism, completion goal and restrictions unless the user
-changes them; use the current request's output count. Ask only about
-ambiguity that remains after this check, not context already supplied.
-Copy the current continuation phrase into `generation_basis.continuation_quote` verbatim and choose
-one source route:
+Use `request-boundaries.md` to tell a new batch, an explicit style change, a selection and a local
+edit apart. For "10 more in the same style", keep the current request verbatim in `user_brief` and
+`direct_topic=null` unless this turn names a literal topic. Resolve the reference against the visible
+conversation (which list, version, topic or style); if history is paged, check its range/count or
+latest page before treating an unread tail as absent, and read the exchange through the current
+request's boundary. A number resolves against the nearest relevant list and later corrections; an
+unnumbered style reference uses the nearest concrete proposal and its clarifications, not an older
+list of directions. Carry forward its mechanism, completion goal and restrictions unless the user
+changes them; use the current request's count. Ask only about ambiguity left after this check. Copy
+the continuation phrase verbatim into `generation_basis.continuation_quote` and choose one route:
 
 - **Earlier native IdeaSet:** pass its unchanged `idea_set.json` to prep with
-  `--previous-ideas '<path>'`. Prep retains `previous_ideas.json` and derives
-  `continuation_context` with its IDs, checksum and creative directions.
-- **Earlier visible chat without an IdeaSet:** write `conversation-source.json` containing only
-  `schema_version: "idea-conversation.v1"`, `messages` (the relevant earlier `user`/`assistant`
-  messages with exact `text`, in order), and `reference` (`message_index`, zero-based within this
-  array, plus `quote`, an exact nonblank span in that message). Include the context needed to retain
-  constraints, exclusions and corrections; a summary is not a substitute for the original text.
-  Copy text mechanically from the available message fields or file ranges. Preserve message
-  boundaries; join streamed fragments only when they belong to the same message, in order and
-  without crossing a user turn. Check the selected quote and zero-based index before prep.
-  Pass `--conversation-context conversation-source.json`. Prep retains the original bytes and
-  derives `conversation_context`; never write that field into `intent.json`.
-  For a chat-only follow-up with no new literal topic or required research, use
-  `prepare_conversation_inputs.py` from `references/prep.md` to construct these inputs from the
-  visible message export instead of manually retyping the source and request layout.
+  `--previous-ideas '<path>'`; prep keeps `previous_ideas.json` and derives `continuation_context`
+  (IDs, checksum, creative directions).
+- **Earlier visible chat without an IdeaSet:** for a chat-only follow-up with no new literal topic
+  or required research, build the inputs with `prepare_conversation_inputs.py` (`prep.md`). Otherwise write `conversation-source.json` with only `schema_version: "idea-conversation.v1"`,
+  `messages` (the relevant earlier `user`/`assistant` messages, exact `text`, in order, with the
+  context that carries constraints, exclusions and corrections; never a summary) and `reference`
+  (`message_index`, zero-based in this array, and `quote`, an exact nonblank span of that message).
+  Copy text mechanically, keep message boundaries (join streamed fragments only within one message,
+  never across a user turn), check quote and index, and pass
+  `--conversation-context conversation-source.json`. Prep keeps the original bytes and derives
+  `conversation_context`; never write that field into `intent.json`.
 
-Do not combine both routes, paste history into `user_brief`, invent a previous IdeaSet, or read host
-session files. Reuse context already visible to the Agent; only request missing source material
-when it is unavailable. Chat is unverified creative context, not account, trend, comment or video
-evidence, and never satisfies a missing research requirement. The program checks the literal
-quote, index and retained bytes; the Agent must judge whether the reference and style are correct.
-The conversation reference is already bound by `conversation_context`. Do not copy it into an
-IdeaSet's `source_context_refs` or invent IDs for it. Those arrays reference only the validated
-research contexts in the request's `idea_context`; without those contexts, keep both the top-level
-and each idea's `source_context_refs` empty. Chat binding and research lineage are different fields.
-Earlier claims are not approval or proof that an idea was published; factual claims remain
-unverified unless current artifacts support them. Never author the derived context fields.
-Before generating, read the bound context from `request.json`, preserving current exclusions and
-count; do not invent a topic or silently drop required research.
+Never combine both routes, paste history into `user_brief`, invent a previous IdeaSet or read host
+session files; request source material only when it is not visible. Chat is unverified creative
+context, never account, trend, comment or video evidence, and never satisfies a research
+requirement; earlier claims are not approval or proof of publication, and factual claims stay
+unverified unless current artifacts support them. The program checks the quote,
+index and bytes; you judge whether the reference and style are right. The conversation is bound by
+`conversation_context`: never copy it into `source_context_refs` or invent IDs for it. Those arrays
+reference only validated research contexts in the request's `idea_context`; without them, keep the
+top-level and every item's `source_context_refs` empty (chat binding and research lineage are
+different fields). Never author derived context fields. Before
+generating, read the bound context from `request.json`, keeping current exclusions and count; never invent a topic or silently drop required research.
 
-For same-style variants, build the batch by **substitution into the selected example**, not by
-brainstorming other ideas in its genre. Derive a shared title, opening and making-direction
-scaffold from the selected example, leaving only the changeable slots open. Choose all requested
-concrete slot values before expanding any item, then use the same scaffold for each. A shared
-sentence pattern and mechanism are the requested similarity, not duplicates to remove. Rank
-`differentiation` only by the slot substitutions and their consequences within that mechanism.
-Keep the selected subject/domain unless this turn names a literal `direct_topic`;
-keep the format, causal mechanism, completion goal, restrictions and title/opening construction
-unless the user changes them. Later corrections override earlier proposals. These defaults never
-override the current instruction.
+**Same-style variants are substitutions into the selected example**, not genre brainstorming. Derive
+one title, opening and making-direction scaffold from it with only the changeable slots open, choose
+all slot values before expanding any item, and use the same scaffold for each; the shared pattern
+and mechanism are the requested similarity, not duplicates. Rank `differentiation` only by the slot
+substitutions and their consequences. Keep the selected subject/domain unless this turn names a
+literal `direct_topic`, and keep format, causal mechanism, completion goal, restrictions and
+title/opening construction unless the user changes them; later corrections override earlier
+proposals, and none of this overrides the current instruction.
 
-In the existing `overview.portfolio_logic`, bind each changeable slot to the selected example:
-its concrete source value, kind, count and causal role. State the unchanged progression and end
-condition separately. Do not widen a source slot into an alternative such as "input or activity"
-or "resource or collection rule"; the allowed slot must come from the selected example, not the
-proposed batch. If one specific resource funds successive unlocks, every replacement must name
-one specific resource in the same role. A place, activity, prohibition or category of unrelated
-resources is not that substitution, even with an unlock board and the same final goal.
+In `overview.portfolio_logic`, bind each slot to the selected example (its concrete source value,
+kind, count and causal role) and state the unchanged progression and end condition. Never widen a
+slot into an alternative ("input or activity", "resource or collection rule"); if one specific
+resource funds successive unlocks, every replacement names one specific resource in that role, and a
+place, activity, prohibition or category of unrelated resources is not that substitution. For each
+item, fill the slots first, then write its title, hook and `making_direction`, naming the actual
+starting input, its earning or transformation loop, the staged cost/condition and the unchanged goal;
+proposed rules go in the idea and are distinguished from facts about a platform or game. Prices and
+tuning may stay to be tested; the input and its loop may not be left as "choose a resource" or "define
+a currency" (a requested fill-in template keeps its blanks and gets the requested filled examples).
 
-For each item, instantiate those slots first, then write its title, hook and `making_direction`
-from that mapping. The making direction must name the actual starting input, its earning or
-transformation loop, the staged cost/condition and the unchanged goal. Put any necessary proposed
-rules in the idea itself; distinguish them from facts about how a platform or game works. Prices
-and production tuning may remain to be tested, but the input and its progression loop cannot be
-left as "choose a resource", "define a currency" or another task for the creator. A requested
-fill-in template is the exception: retain its blanks and supply the requested filled examples
-under the template rules.
-
-During this same generation pass, read each item's title, opening and making direction against
-the bound source slot: which concrete value replaces it, is its kind/count unchanged, and does it
-cause the same progression? Judge the item's actual text, not the batch introduction's claim.
-A missing value, widened category or changed causal link requires replacing that item before
-writing the complete IdeaSet; a production note asking the creator to choose the input does not
-repair it. Distinct valid substitutions supply variety without changing the fixed mechanism.
-Apply the starting-input counterfactual in `request-boundaries.md`: an opening balance with an
-independent earning loop is not a causal substitution. Setup must not bypass that dependency.
-Record the compact per-item comparison specified in `request-boundaries.md` in the existing
-`overview.portfolio_logic`; do not add a schema field or treat an explicit user change as drift.
-This is the Agent's semantic check within the existing generation budget, not a new script
-validator or extra revision loop. Programmatic validation cannot establish that the referent
-or mechanism is right.
-
-Repeated native IdeaSet titles are rejected; semantic novelty and
-style consistency still need the Agent's comparison. A brief-only continuation needs a literal
-`direct_topic` or one of these bound context routes.
+In the same pass, check each item's actual text (not the batch introduction's claim): its title, opening and making direction against the bound
+slot: which concrete value replaces it, is its kind/count unchanged, does it cause the same
+progression? A missing value, widened category or changed causal link means replacing that item
+before writing the set; a production note asking the creator to choose does not repair it. Distinct
+valid substitutions supply variety without changing the fixed mechanism. Apply the
+starting-input counterfactual in `request-boundaries.md` (an opening balance with an independent
+earning loop is not a causal substitution; setup must not bypass that dependency) and record its
+compact per-item comparison in `overview.portfolio_logic`, adding no schema field and not treating an
+explicit user change as drift. This is your semantic check within the existing budget, not a new validator or revision loop;
+validation cannot establish that the referent or mechanism is right. Repeated native titles are
+rejected; semantic novelty and style consistency still need your comparison. A
+brief-only continuation needs a literal `direct_topic` or one of these bound routes.
