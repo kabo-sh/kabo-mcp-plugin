@@ -2,6 +2,10 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.74
+
+- Video analysis reverts the 1.0.73 prompt and reference condensation to restore pre-1.0.73 diagnosis compliance and cost baseline; all other Skills remain unchanged.
+
 ## 1.0.73
 
 - Video analysis reuses preloaded references and keeps timing and visual evidence checks explicit.
