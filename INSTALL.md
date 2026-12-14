@@ -195,6 +195,6 @@ Grok Bot section, and load the Skill folders from the clone.
 
 ## Troubleshooting
 
-- **Slow responses behind a local proxy:** if `HTTPS_PROXY` is set locally, add `NO_PROXY=kabo.sh` so Kabo MCP calls connect directly (measured ~1 s direct vs ~5.5 s through a local proxy).
+- **Slow responses behind a local proxy:** if `HTTPS_PROXY` is set locally, append `kabo.sh` to `NO_PROXY` (for example, `NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"`) so existing bypasses stay intact and Kabo MCP calls connect directly (measured ~1 s direct vs ~5.5 s through a local proxy).
 - **Codex expired connection or missing tools:** from the same host and the same `CODEX_HOME`/config directory, run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete browser authorization, and open a new task (older tasks keep missing the Kabo tools).
 - **Claude Code duplicate connectors:** if both the `claude.ai` cloud connector and local `plugin:kabo:kabo` are connected (both use `https://kabo.sh/mcp-pub`, can shadow each other depending on mode, and may use different accounts), open `/mcp` to check the active source and account and keep only one enabled.

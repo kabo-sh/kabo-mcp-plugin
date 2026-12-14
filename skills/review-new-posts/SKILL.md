@@ -203,7 +203,9 @@ cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' e
 cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' comments --envelope '<comments file from the list>'
 ```
 
-No comments, or a failed comments call, is stated in the review; it never blocks it.
+No comments, or a non-authentication comments failure, is stated in the review and never blocks it;
+if the comments call returns an authentication or sign-in error, stop and follow the Kabo sign-in
+guidance above.
 
 **Facts, then the review.**
 

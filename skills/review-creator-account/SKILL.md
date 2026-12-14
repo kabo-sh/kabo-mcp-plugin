@@ -118,10 +118,11 @@ explicitly disallows it. Never apply this check by starting a second fetch.
   example (a duration-only class is provisional).
 - Public data supports current performance, public ranking and account-relative outliers, not private
   CTR, retention, demographics or conversion; use owner-only metrics only when `available` or `zero`.
-- When the user asks which videos performed best or worst, answer directly up front from observable
-  public metrics (views, engagement rate, and same-format median multiple for mature posts), then
-  place limits such as missing private retention/CTR or unequal exposure windows afterward; never
-  open by denying that any best or worst videos can be named.
+- When the user asks which videos performed best or worst and comparable public metrics are available
+  in the run (such as views, likes/comments, engagement rate when provided, and same-format median
+  multiple for mature posts), answer directly up front from those observable metrics, then place
+  limits such as missing private retention/CTR or unequal exposure windows afterward; only say best
+  or worst videos cannot be identified when no comparable metric is available in the run.
 - One snapshot of cumulative views and dated uploads cannot verify recent follower or view growth or
   its cause. History not in this run's envelopes, or a post not in `synthesis_input.content`, was not
   seen: never fill it from memory or a third-party write-up.

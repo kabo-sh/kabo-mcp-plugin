@@ -275,8 +275,9 @@ one enabled.
 `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`,
 approve in the browser, and then open a new task (existing tasks continue without the Kabo tools).
 
-**Slow responses behind a local HTTPS proxy:** if `HTTPS_PROXY` is set locally, add `NO_PROXY=kabo.sh` so
-Kabo MCP requests connect directly (measured ~1 s direct vs ~5.5 s through a local proxy).
+**Slow responses behind a local HTTPS proxy:** if `HTTPS_PROXY` is set locally, append `kabo.sh` to
+`NO_PROXY` (for example, `NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"`) so existing bypass entries are
+preserved and Kabo MCP requests connect directly (measured ~1 s direct vs ~5.5 s through a local proxy).
 
 **Frame images:** frame reads also request `delivery: "download"`. The script saves images in the run
 directory, and the host opens those local files. Claude Code may store inline images in its own
