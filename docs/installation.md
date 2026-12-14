@@ -76,7 +76,7 @@ The command installs all bundled Skills with their scripts and resources. It doe
 connection or change your Kabo sign-in. **Keep your existing Kabo connection.** If you have not
 connected yet, follow the [MCP setup guide](https://kabo.sh/docs/mcp#connect). For Codex, the command is
 `codex mcp add kabo --url https://kabo.sh/mcp-pub`; to sign in again later, use
-`codex mcp login kabo`.
+`codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`.
 
 Installation defaults to the current project. Add `-g` to install for all projects. For Codex, these
 locations are `.agents/skills/` and `~/.agents/skills/`, respectively; other hosts use their own
@@ -276,8 +276,10 @@ one enabled.
 approve in the browser, and then open a new task (existing tasks continue without the Kabo tools).
 
 **Slow responses behind a local HTTPS proxy:** if `HTTPS_PROXY` is set locally, append `kabo.sh` to
-`NO_PROXY` (for example, `NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"`) so existing bypass entries are
-preserved and Kabo MCP requests connect directly (measured ~1 s direct vs ~5.5 s through a local proxy).
+`NO_PROXY` and export it before starting the client (for example,
+`export NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"`), then restart the client for it to take effect;
+existing bypass entries are preserved and Kabo MCP requests connect directly (as a local reference
+example, ~1 s direct vs ~5.5 s through a local proxy).
 
 **Frame images:** frame reads also request `delivery: "download"`. The script saves images in the run
 directory, and the host opens those local files. Claude Code may store inline images in its own
