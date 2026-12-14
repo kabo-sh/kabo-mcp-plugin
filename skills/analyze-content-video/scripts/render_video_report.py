@@ -444,7 +444,7 @@ def song_line(result: dict, words: dict) -> str:
 
 def quick_line(result: dict, language: str) -> str:
     """One closing line for a quick first read of a long video (`details.quick_read`, which the builder derives from
-    the evidence): the offer of a full analysis, its time and its one more video credit; what was seen and heard is
+    the evidence): the offer of a full analysis, its time estimate; what was seen and heard is
     the basis line under the summary. Last, after the song line, so the report ends on the offer; added after the
     timecode rewrite like the song line, so its minutes are never read as positions. Nothing for any other run."""
     paragraph = report_locale.quick_offer((result.get("details") or {}).get("quick_read"), language)

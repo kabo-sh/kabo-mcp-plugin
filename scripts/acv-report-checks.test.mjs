@@ -749,8 +749,8 @@ print(json.dumps({
 });
 
 // A quick first read of a long video says what it rests on in one line under the measurement line, where the creator
-// judges how far to trust the report, and closes with the offer of a full analysis, its time and its one more video
-// credit. Derived from the evidence, localized, untouched by the timecode rewrite, and accepted by the report gate.
+// judges how far to trust the report, and closes with the offer of a full analysis, its time estimate.
+// Derived from the evidence, localized, untouched by the timecode rewrite, and accepted by the report gate.
 test("quick first read: the basis under the measurement line, the offer last after the song line, localized, and the report gate accepts it", () => {
   const out = probe(`
 from render_video_report import render
@@ -784,10 +784,10 @@ print(json.dumps({
   const zh = out.zh.trimEnd().split("\n\n");
   assert.deepEqual(zh.slice(1, 4), ["S at 12.5s", "*Measured 24 frames.*", "*这是对这条 18 分钟视频的快速初看：全片抽看了 24 张画面，台词只听了前 3 分钟。*"]);
   assert.equal(zh.at(-2), "**视频里的歌**：[Night Changes – One Direction](https://open.spotify.com/track/x)");
-  assert.equal(zh.at(-1), "完整分析大约需要 3 分钟，会再用一次视频额度；回复“深度分析”即可开始。");
+  assert.equal(zh.at(-1), "完整分析大约需要 3 分钟。回复“深度分析”即可开始。");
   const en = out.en.trimEnd().split("\n\n");
   assert.equal(en[3], "*This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard for the first 3 minutes only.*");
-  assert.equal(en.at(-1), "A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it.");
+  assert.equal(en.at(-1), "A full analysis takes about 3 minutes. Reply \"full analysis\" to start it.");
   assert.equal(out.en.match(/quick first read/g).length, 1);
   assert.match(out.fr.trimEnd().split("\n\n")[3], /^\*Ceci est une première lecture rapide de cette vidéo de 18 minutes/);
   assert.match(out.fr.trimEnd().split("\n\n").at(-1), /^Une analyse complète prend environ 3 minutes/);

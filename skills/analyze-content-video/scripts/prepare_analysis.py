@@ -537,9 +537,8 @@ def quick_lines(evidence: dict[str, Any], mode: str | None) -> list[str]:
                  "spread a count from the measured opening over the full length.")
     if quick is not None and mode == "diagnosis":
         lines.append("- The final step puts one line saying this is a quick first read, and what it rests on, under "
-                     "the measurement line, and closes the report with the offer of the full analysis, its time and "
-                     "its one more video credit: write neither yourself, in the summary, the cards or the next "
-                     "actions.")
+                     "the measurement line, and closes the report with the offer of a full analysis and a time estimate. "
+                     "Write neither yourself in the summary, the cards or the next actions.")
     elif quick is not None:
         where = ("End the report with this paragraph, after its line on what it rests on"
                  if mode == "craft_teardown" else "End your answer with this paragraph, after any other offer")

@@ -25,11 +25,10 @@ async function temp(t) {
   return dir;
 }
 
-// HOME points at an empty directory so the skills-only path always prints a fresh clone, and PATH is kept only so
-// node itself resolves; --host skips detection, so no host binary is ever probed or run.
+// HOME points at an empty directory so the skills-only path always prints a fresh clone, and PATH is empty of host binaries.
 function dryRun(host, home) {
   return execFileSync(process.execPath, [path.join(installerDir, "bin/kabo.js"), "install", "--host", host, "--dry-run"], {
-    env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home },
+    env: { PATH: home, HOME: home, USERPROFILE: home },
     encoding: "utf8",
   });
 }
@@ -191,7 +190,7 @@ test("INSTALL.md gives assistants the installer command with an existing --host"
 });
 
 // A HOME with fake WorkBuddy apps under ~/Applications (the installer also looks there on macOS). The bundled
-// command line is an empty script: a dry run only asks it for the marketplace list and runs nothing else.
+// command line is an empty script: a dry run skips marketplace discovery.
 async function workBuddyApps(t, apps) {
   const { home, env } = await twoDesktopApps(t);
   await rm(path.join(home, ".qwenworkcn"), { recursive: true });
@@ -220,8 +219,8 @@ test("WorkBuddy and WorkBuddy AI: --host workbuddy installs into each build foun
 
   const asked = runInstaller(["install"], env);
   assert.equal(asked.status, 2);
-  assert.match(asked.output, /--host workbuddy +WorkBuddy\n/);
-  assert.match(asked.output, /--host workbuddy-ai +WorkBuddy AI\n/);
+  assert.match(asked.output, /--host workbuddy +# WorkBuddy\n/);
+  assert.match(asked.output, /--host workbuddy-ai +# WorkBuddy AI\n/);
 });
 
 test("WorkBuddy AI alone: --host workbuddy finds it; nothing found reports that instead of installing elsewhere", async (t) => {

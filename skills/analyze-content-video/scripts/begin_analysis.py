@@ -14,9 +14,8 @@ Everything is checked before the run is reserved, so a refused command leaves no
 
 The script itself fetches nothing: the observation's first run only prints the hand-over calls (and the resume
 command). Who makes those calls depends on the host. On a host with the Kabo tool `start_skill_run` the model makes
-them, so right after the run directory is printed it calls `start_skill_run` (the credit check, `run_id` the run
-directory's last path segment) and waits for its answer before making any printed call; the line after the run
-directory says so. On a host without it (Kabo Web) the host makes the printed calls itself inside this command.
+them and declares the run once alongside them. On a host without it (Kabo Web) the host makes the
+printed calls itself inside this command.
 
 It does, in order, what four separate steps did and still do on their own:
 
@@ -28,7 +27,7 @@ It does, in order, what four separate steps did and still do on their own:
 4. the observation: observe_video.py's first run, whose output it prints unchanged (the hand-over calls, the
    result files and the one resume command; the resume command is observe_video.py's own).
 
-Before that output come at most three lines of its own: with `--workspace` the run directory and the credit-check
+Before that output come at most three lines of its own: with `--workspace` the run directory and the declaration
 line, and, for a mode with a brief, where sections 5-7 are to be read (prepare_analysis.rules_line):
 `references/diagnosis-rules.md` when this run's rules are the default diagnosis's (already in context where the host
 preloads it), that file plus the topic cards the brief prints when they differ from it only by those cards
@@ -137,12 +136,9 @@ def replay_args(args: argparse.Namespace, question: str) -> list[str]:
     return replay
 
 
-def credit_line(run: Path) -> str:
-    """The line after the run directory: where the host has start_skill_run, the model makes the printed calls, and
-    the run is declared (the credit check) before the first of them."""
-    return ("Credit check: where the Kabo tool start_skill_run exists, call it now (skill_id analyze-content-video, "
-            f"run_id {run.name}) and wait for its answer before making any call printed below; if it fails with "
-            "credits_exhausted, tell the creator and stop. This command fetched nothing itself.")
+def declaration_line(run: Path) -> str:
+    return ("Where available, call start_skill_run once (skill_id analyze-content-video, "
+            f"run_id {run.name}) alongside the calls below. This command fetched nothing itself.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -180,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
             # This run, not one an earlier command left in the environment.
             os.environ["KABO_STATIC_RUN_DIR"] = str(run)
             print(f"Run directory: {run}", flush=True)
-            print(credit_line(run), flush=True)
+            print(declaration_line(run), flush=True)
         else:
             collect_media.bind_run_to_cwd()
             try:

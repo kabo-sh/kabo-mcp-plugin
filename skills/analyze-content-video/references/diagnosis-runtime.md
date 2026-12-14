@@ -425,17 +425,16 @@ that never arrives.
   speech heard for the first 3 minutes. The evidence marks each part (`frames.sampling`,
   `transcript.coverage`, `media.probed.coverage`) and section 3 of the brief states what was seen
   and heard, with its rule for the rest. A diagnosis report closes with one paragraph that says so
-  and offers the full analysis, its time and its one more video credit; a content read or craft
-  teardown ends with the same paragraph, word for word from the brief; its credit note is the one
-  mention of credits a reply makes. Offer it nowhere else. A
+  and offers the full analysis with a time estimate. A content read or craft teardown ends with
+  the same paragraph, word for word from the brief. Offer it nowhere else. A
   shorter video, a transcript export and an uploaded file always get the full pass.
 - **Consent.** Only a reply that accepts that offer ("yes", "full analysis", in any language), or a
   host message saying the deep analysis is ready, starts the full analysis. Never start it on your
   own, for a video of 10 minutes or less, or a second time.
 - **The deep run.** Begin again from analysis step 1 as a new run (with `start_skill_run` where
-  available: this is the one more credit), with the same link, ownership, mode and the creator's
+  available), with the same link, ownership, mode and the creator's
   original words, `--duration-s` from the first result and `--depth deep`. Its jobs are keyed by
-  the link and the day, so running it again replays the jobs already queued, never pays twice.
+  the link and the day, so running it again replays the jobs already queued.
   When a host message that says the deep analysis is ready gives that run's `begin_analysis.py`
   arguments, run it with exactly those: they are the request the creator accepted; choose nothing again.
 - **`deep_pending`.** When the full pass cannot arrive inside the observation deadline, the
@@ -444,7 +443,7 @@ that never arrives.
   full analysis is still running, about how many more minutes, and that they can say "continue"
   later (or, when a host note says the result will be posted automatically, that). Write no report
   or answer about the video in that turn. When they say continue, run the one command it printed:
-  the same run picks up the same jobs, with no new credit, and goes on like any observation.
+  the same run picks up the same jobs and goes on like any observation.
 
 ## When part of the media is out of reach
 

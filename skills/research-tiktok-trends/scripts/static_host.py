@@ -160,9 +160,12 @@ def complete_result(tool, raw, extra_blocks=False):
         text = " ".join(block["text"] for block in blocks
                         if isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str)).strip()
         try:
-            json.loads(text)
+            error = json.loads(text)
         except ValueError:
             raise ValueError("MCP error contains no terminal connector evidence: " + (text[:300] or "no message")) from None
+        if isinstance(error, dict) and error.get("code") == "credits_exhausted":
+            # Keep the complete reset guidance and any link in the server's JSON error.
+            raise ValueError(text)
     structured = value.get("structuredContent", value)
     if "content" in value and "structuredContent" not in value:
         blocks = value["content"]

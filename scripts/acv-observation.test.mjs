@@ -500,7 +500,7 @@ const section = (brief, number) => {
 const cardsLine = (when) => "Sections 5-7 are references/diagnosis-rules.md plus this run's topic cards, which the brief prints at its end "
   + "(in section 5 they follow the base card, in place of the line \"No topic card was asked for\"): do not read analysis/rules.md; "
   + `read references/diagnosis-rules.md whole ${when} only when it is not already in your context.`;
-const CREDIT_LINE = /^Credit check: where the Kabo tool start_skill_run exists, call it now \(skill_id analyze-content-video, run_id \d{8}T\d{6}Z-[0-9a-f]{12}\) and wait for its answer before making any call printed below; if it fails with credits_exhausted, tell the creator and stop\. This command fetched nothing itself\.$/;
+const DECLARATION_LINE = /^Where available, call start_skill_run once \(skill_id analyze-content-video, run_id \d{8}T\d{6}Z-[0-9a-f]{12}\) alongside the calls below\. This command fetched nothing itself\.$/;
 // The whole brief: sections 1-4 (analysis/brief.md, from the evidence) and 5-7 (analysis/rules.md, from the request).
 const readBrief = async (run) => (await readFile(path.join(run, "analysis/brief.md"), "utf8")) + "\n"
   + (await readFile(path.join(run, "analysis/rules.md"), "utf8"));
@@ -845,8 +845,8 @@ test("begin_analysis: one command writes what the separate setup steps write and
   assert.ok(begun.out.split("\n").some((line) => line.startsWith("Hand-over: ")));
   assert.equal(path.basename(hostHandover(begun.out)?.resume.script ?? ""), "observe_video.py");
 
-  // With --workspace it reserves the run itself: the run directory comes first, then the credit-check line (where
-  // start_skill_run exists, it is called before any printed call: the command fetched nothing), then the same
+  // With --workspace it reserves the run itself: the run directory comes first, then the declaration line (where
+  // start_skill_run exists, it can run alongside printed calls: the command fetched nothing), then the same
   // output. A refused command reserves nothing.
   const workspace = await mkdtemp(path.join(os.tmpdir(), "kabo-acv-begin-"));
   if (!process.env.KEEP) t.after(() => rm(workspace, { recursive: true, force: true }));
@@ -857,14 +857,14 @@ test("begin_analysis: one command writes what the separate setup steps write and
   const oneStep = python("begin_analysis.py", ["--workspace", workspace, "--url", TIKTOK, "--subject-state", "unknown", "--mode", "diagnosis",
     "--question", question, "--focus", "opening,sound", "--confirmed-by-user"], workspace);
   assert.equal(oneStep.code, 0, oneStep.out);
-  const [runLine, creditLine, rulesAgain, ...rest] = oneStep.out.split("\n");
+  const [runLine, declarationLine, rulesAgain, ...rest] = oneStep.out.split("\n");
   const reserved = /^Run directory: (\/.+)$/.exec(runLine)?.[1];
   assert.ok(reserved, oneStep.out);
   assert.equal(path.dirname(reserved), path.join(await realpath(workspace), ".kabo-runs"));
   assert.ok(existsSync(path.join(reserved, ".static-run.json")));
   assert.deepEqual(await readdir(path.join(workspace, ".kabo-runs")), [path.basename(reserved)]);
-  assert.match(creditLine, CREDIT_LINE);
-  assert.ok(creditLine.includes(`run_id ${path.basename(reserved)})`), creditLine);
+  assert.match(declarationLine, DECLARATION_LINE);
+  assert.ok(declarationLine.includes(`run_id ${path.basename(reserved)})`), declarationLine);
   assert.equal(rulesAgain, rulesLine);
   assert.equal(same(rest.join("\n"), reserved), same(before.out, separate));
   assert.equal(hostHandover(oneStep.out)?.resume.cwd, reserved);
@@ -915,7 +915,7 @@ async function beginInWorkspace(t, args) {
 }
 test("begin --workspace, default diagnosis: the observation ends with the evidence built and the brief printed, well under the 64 KiB output cap", async (t) => {
   const { run, begun } = await beginInWorkspace(t, ["--url", TIKTOK, "--subject-state", "unknown", "--mode", "diagnosis", "--question", "", "--confirmed-by-user"]);
-  assert.match(begun.out.split("\n")[1], CREDIT_LINE);
+  assert.match(begun.out.split("\n")[1], DECLARATION_LINE);
   assert.equal(begun.out.split("\n")[2], "Sections 5-7 are references/diagnosis-rules.md (this run's analysis/rules.md is the same text): "
     + "no read when it is already in your context, otherwise read it whole while the evidence arrives.");
   // A typical short video: 30 seconds, 60 frames (every half second), 20 spoken lines, every signal measured.
@@ -1016,7 +1016,7 @@ test("begin --workspace, diagnosis with the two largest topic cards: the brief e
 });
 
 // The opening on every host: where start_skill_run exists, the model calls it after begin_analysis.py printed the run
-// directory and before any printed call, which is safe only because the command itself fetches nothing.
+// directory and can make the printed calls in the same turn.
 test("begin_analysis.py --workspace fetches nothing itself: with every socket blocked it reserves the run and prints the hand-over calls", async (t) => {
   const workspace = await mkdtemp(path.join(os.tmpdir(), "kabo-acv-begin-"));
   if (!process.env.KEEP) t.after(() => rm(workspace, { recursive: true, force: true }));
@@ -1028,7 +1028,7 @@ test("begin_analysis.py --workspace fetches nothing itself: with every socket bl
     "--subject-state", "unknown", "--mode", "diagnosis", "--question", "", "--confirmed-by-user"], { cwd: workspace, encoding: "utf8", env });
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.doesNotMatch(done.stdout + done.stderr, /network attempt/);
-  assert.match(done.stdout.split("\n")[1], CREDIT_LINE);
+  assert.match(done.stdout.split("\n")[1], DECLARATION_LINE);
   assert.ok(done.stdout.split("\n").some((line) => line.startsWith("Hand-over: ")), done.stdout);
   assert.deepEqual(callLines(done.stdout).map((call) => call.tool), ["collect_video_media", "identify_video_song"]);
 });
@@ -1142,8 +1142,8 @@ test("a YouTube run that already holds its metadata envelope makes no metadata c
 
 test("a transcript export builds the evidence at the end of the observation and goes straight to the export", async (t) => {
   const { run, begun } = await beginInWorkspace(t, ["--url", TIKTOK, "--subject-state", "unknown", "--mode", "transcript_export", "--confirmed-by-user"]);
-  // No brief, so no rules line: the run directory and the credit check are the only lines before observe_video.py's.
-  assert.match(begun.out.split("\n")[1], CREDIT_LINE);
+  // No brief, so no rules line: the run directory and the declaration are the only lines before observe_video.py's.
+  assert.match(begun.out.split("\n")[1], DECLARATION_LINE);
   assert.match(begun.out.split("\n")[2], /^Observation source: /);
   const { out } = await driveFrom(run, begun.out);
   assert.match(out, /^Envelopes included: snapshot\/envelope-01\.json$/m);
@@ -1354,18 +1354,18 @@ test("a video attached in Kabo (kabo-file:<id>) goes to the media tool as its ur
     "--max-connector-calls", "1", "--output", path.join(run, "analysis/other.json")], run).code, 1);
 });
 
-test("SKILL.md: cards are chosen before the observation, the credit check comes before the fetch, and an unsupported link stops the run", async () => {
+test("SKILL.md: cards are chosen before the observation, run declaration does not block the fetch, and an unsupported link stops the run", async () => {
   const text = await readFile(path.join(skill, "SKILL.md"), "utf8");
   // One setup command, on every host, reserves the run, takes the cards and prints the observation's calls; where
-  // start_skill_run exists, its answer (the credit check) comes before the first printed call.
+  // start_skill_run exists, it can run alongside the first printed call.
   assert.match(text, /python3 <skill directory>\/scripts\/begin_analysis\.py --workspace '<user-workspace>' --url '<link exactly as given>' --subject-state <chosen-state> --mode <diagnosis\|content_read\|craft_teardown\|transcript_export> --question '<their words, verbatim>' \[--focus <id>\[,<id>\]\] \[--ask identify_track\]/);
   assert.match(text, /On every host the first command, `begin_analysis\.py --workspace` \(analysis step 2\), reserves it; a\s+local file reserves it with:/);
   assert.match(text, /call the Kabo tool `start_skill_run` once right after the run directory is printed/);
-  assert.match(text, /`begin_analysis\.py` fetches nothing itself and only prints the observation's calls, so wait for its answer before making any of them, never in the same turn/);
+  assert.match(text, /make the first printed calls in the same turn without waiting for the declaration/);
   assert.doesNotMatch(text, /right after `init`|three with it|wait for its answer before `begin_analysis\.py`/);
   assert.ok(text.indexOf("scripts/begin_analysis.py --workspace") < text.indexOf("prepare_analysis.py --run"));
   assert.match(text, /read the rules file it named whole \(sections 5-7 of the brief/);
-  assert.match(text, /Setup is one command, `begin_analysis\.py --workspace`, on\s+every host \(then `start_skill_run`, where available, before its printed calls\)\./);
+  assert.match(text, /Setup is one command, `begin_analysis\.py --workspace`, on\s+every host \(then `start_skill_run`, where available, alongside its printed calls\)\./);
   assert.match(text, /Run it from any directory: it reserves the run and prints its directory first; never pass\s+`--workspace` again for this request\./);
   assert.match(text, /Exit 2 names an argument problem \(a card\s+id, a flag\): correct it once and run the same command again/);
   // The observation's last command builds and prepares; an envelope or per-run flag that comes later means one rebuild.
@@ -3383,8 +3383,8 @@ test("quick first read, content read and craft teardown: the brief hands over th
     assert.match(index, mode === "craft_teardown"
       ? /- End the report with this paragraph, after its line on what it rests on, unchanged, in the creator's language/
       : /- End your answer with this paragraph, after any other offer, unchanged, in the creator's language/);
-    assert.ok(index.includes("  - zh: 这是对这条 18 分钟视频的快速初看：全片抽看了 24 张画面，台词用的是平台字幕。完整分析大约需要 3 分钟，会再用一次视频额度；回复“深度分析”即可开始。"), mode);
-    assert.ok(index.includes("  - en: This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech from the platform's captions. A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it."), mode);
+    assert.ok(index.includes("  - zh: 这是对这条 18 分钟视频的快速初看：全片抽看了 24 张画面，台词用的是平台字幕。完整分析大约需要 3 分钟。回复“深度分析”即可开始。"), mode);
+    assert.ok(index.includes("  - en: This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech from the platform's captions. A full analysis takes about 3 minutes. Reply \"full analysis\" to start it."), mode);
     assert.equal(index.match(/^  - [a-z]{2}: /gm).length, 12);
     assert.doesNotMatch(index, /The final step closes the report/);
   }
@@ -3411,7 +3411,7 @@ test("quick first read, diagnosis end to end: the finished report ends with the 
   assert.equal(paragraphs[3], "*This is a quick first read of this 18-minute video: 24 frames sampled across it, the speech heard "
     + "for the first 3 minutes only.*");
   assert.match(paragraphs[2], /^\*TikTok video; 24 extracted frames/);
-  assert.equal(paragraphs.at(-1), "A full analysis takes about 3 minutes and uses one more video credit; reply \"full analysis\" to start it.");
+  assert.equal(paragraphs.at(-1), "A full analysis takes about 3 minutes. Reply \"full analysis\" to start it.");
   const result = await readJson(path.join(run, "analysis/creator-task-result.json"));
   assert.deepEqual(result.details.quick_read, { duration_s: 1080.2, minutes: 18, frames: 24, speech: "partial", heard_minutes: 3, eta_minutes: 3 });
   assert.match(result.creator_view.data_note, /^TikTok video; 24 extracted frames; 1 cited frame refs; /);

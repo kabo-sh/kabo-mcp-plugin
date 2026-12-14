@@ -4,7 +4,7 @@ description: "Write a specific next Reel or video proposal from a stated topic, 
 license: MIT
 compatibility: "Requires Python 3 and read and write access to a local workspace. Optional saved-script access requires the Kabo MCP at https://kabo.sh/mcp-pub. Source-video facts and channel samples come from the creator or existing evidence. Optional image operations need host image download, resize and preview. Kabo permissions, saved scripts only: workspace:read to read, workspace:write to save or replace on request."
 metadata:
-  version: "0.2.56"
+  version: "0.2.57"
   platform_agnostic: "true"
 allowed-tools: list_scripts get_script save_script update_script start_skill_run
 ---
@@ -14,7 +14,11 @@ allowed-tools: list_scripts get_script save_script update_script start_skill_run
 Run this in a foreground sub-agent when the host has one and wait for its result; never run it in
 the background and promise a later report. Otherwise follow the same steps in the main thread.
 
-**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+On `credits_exhausted` from any Kabo call, stop fetching. Keep prior progress and never retry or save the error as evidence. Explain the limit and any reset time. Share a link only if Kabo supplied it.
+
+**Kabo connection.** If Kabo is connected but a required tool is missing, stop that step and name the tool. Ask the user to check enabled plugins and open a new task. Plugins can share a tool limit, so signing in again will not help. Skip optional tools as instructed.
+
+If Kabo is disconnected or returns an authentication error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
 - **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
 - **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
 - **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.
@@ -130,7 +134,7 @@ scripts with `--help`, read their source or edit scripts, schemas or validators.
 `grep`, not `rg`. A nonzero exit stops the package path: correct the actual request or package as
 the step says, or report which deliverable is unavailable.
 
-**Declare the run.** Right after the run directory is reserved, call the Kabo tool `start_skill_run` once with `skill_id` `create-script-and-packaging` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. If it fails with `credits_exhausted`, tell the user their credits are used up, give them the link in the error, and stop. If the tool is not available, continue without it.
+**Declare the run.** Right after the run directory is reserved, call the Kabo tool `start_skill_run` once with `skill_id` `create-script-and-packaging` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. If the tool is not available, continue without it.
 
 ## Delivery
 

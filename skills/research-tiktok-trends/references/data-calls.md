@@ -61,7 +61,10 @@ Envelopes.
 
 ## A failed tool call
 
-A failed call is evidence, not the end of the run. A failed result that names its connector and
+For `credits_exhausted`, stop fetching, keep prior progress and report the limit, any reset time
+and any link Kabo provided. Never stage or retry that error.
+
+Other failed calls can be evidence. A failed result that names its connector and
 operation is staged like any other, and the stage keeps it as that route's or subject's evidence.
 When `stage` refuses a result with "MCP error contains no terminal connector evidence: …" or
 "Complete evidence object is required", that call failed; save nothing for it. Then:

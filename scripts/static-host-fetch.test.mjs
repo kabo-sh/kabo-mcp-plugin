@@ -473,6 +473,24 @@ test("fetch and stage do not point back at each other: when all artifacts are un
   assert.deepEqual(Buffer.from(staged.files[Object.keys(staged.files).find((name) => name.endsWith("-0.png"))], "base64"), png);
 });
 
+test("stage and fetch preserve credit exhaustion guidance without writing evidence", async (t) => {
+  const error = { code: "credits_exhausted", message: "Regular credits exhausted. Resets at 00:00 UTC.", retryable: false };
+  const linked = { ...error, message: error.message + " https://kabo.sh/agent/billing" };
+  for (const skill of ["review-creator-account", "research-tiktok-trends", "analyze-content-video"]) {
+    const report = await harness(t, skill, [error, linked].map((body, index) => ({
+      name: String(index), command: index ? "stage" : "fetch", tool: "get_research_data_job",
+      result: { isError: true, content: [{ type: "text", text: JSON.stringify(body) }] },
+    })));
+    for (const [index, result] of Object.entries(report)) {
+      assert.equal(result.exit, 1, skill);
+      assert.ok(result.stderr.includes(JSON.stringify([error, linked][index])), result.stderr);
+      assert.doesNotMatch(result.stderr, /no terminal connector evidence/);
+      assert.deepEqual(result.files, {});
+      assert.deepEqual(result.requests, []);
+    }
+  }
+});
+
 test("the shared part of every static_host.py copy is identical verbatim; calls handed to the model carry delivery, and the pinned tools/list declares it", async (t) => {
   const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
   const shared = new Set();
