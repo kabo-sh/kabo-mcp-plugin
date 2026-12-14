@@ -227,6 +227,11 @@ Step-by-step guides: [kabo.sh/install](https://kabo.sh/install?utm_source=github
 [MCP setup](https://kabo.sh/docs/mcp?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_install_mcp) ·
 [full installation reference](docs/installation.md#installation-and-authentication)
 
+**Connection troubleshooting:**
+- **Behind a local `HTTPS_PROXY`:** append `kabo.sh` to `NO_PROXY` and export it before starting the client (e.g., `export NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"`), then restart the client to apply it; existing bypass entries stay intact and Kabo avoids local proxy overhead (as a local reference example, ~1 s direct vs ~5.5 s via proxy).
+- **Codex expired connection or missing tools:** from the same host and `CODEX_HOME`/config directory, run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete browser sign-in, then open a new task (old tasks do not load newly authorized tools).
+- **Claude Code duplicate connectors:** if both the `claude.ai` cloud connector and local `plugin:kabo:kabo` are enabled (both use `/mcp-pub`, can shadow each other depending on mode, and may use different accounts), open `/mcp` to check the active source and account and keep only one.
+
 <a id="skills-only"></a>
 
 ### Already connected Kabo? Add the Skills only

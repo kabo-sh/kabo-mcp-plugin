@@ -76,7 +76,7 @@ The command installs all bundled Skills with their scripts and resources. It doe
 connection or change your Kabo sign-in. **Keep your existing Kabo connection.** If you have not
 connected yet, follow the [MCP setup guide](https://kabo.sh/docs/mcp#connect). For Codex, the command is
 `codex mcp add kabo --url https://kabo.sh/mcp-pub`; to sign in again later, use
-`codex mcp login kabo`.
+`codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`.
 
 Installation defaults to the current project. Add `-g` to install for all projects. For Codex, these
 locations are `.agents/skills/` and `~/.agents/skills/`, respectively; other hosts use their own
@@ -265,6 +265,22 @@ truncated evidence or read the host's credentials or session logs. Follow the st
 zero tools, even when `claude mcp list` says Connected. Remove only that entry, or wait for it to expire,
 then retry. This host behavior was observed in Claude Code 2.1.308 on October 22, 2026.
 
+**Claude Code has both the `claude.ai` cloud connector and local `plugin:kabo:kabo`:** both point to
+`https://kabo.sh/mcp-pub`, can shadow each other depending on session mode, and may be signed in to
+different Kabo accounts. Run `/mcp` in Claude Code to check the active source and account, and keep only
+one enabled.
+
+**Codex connection expired or missing tools:** reconnect once from the same host and the same
+`CODEX_HOME`/config directory by running
+`codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`,
+approve in the browser, and then open a new task (existing tasks continue without the Kabo tools).
+
+**Slow responses behind a local HTTPS proxy:** if `HTTPS_PROXY` is set locally, append `kabo.sh` to
+`NO_PROXY` and export it before starting the client (for example,
+`export NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"`), then restart the client for it to take effect;
+existing bypass entries are preserved and Kabo MCP requests connect directly (as a local reference
+example, ~1 s direct vs ~5.5 s through a local proxy).
+
 **Frame images:** frame reads also request `delivery: "download"`. The script saves images in the run
 directory, and the host opens those local files. Claude Code may store inline images in its own
 session directory, outside the exportable result. If an entire result has no ready download, export
@@ -285,8 +301,9 @@ Normal update commands:
 
 - Claude Code: `/plugin marketplace update kabo-mcp-plugin`, or
   `claude plugin update kabo@kabo-mcp-plugin` in the terminal.
-- Codex: `codex plugin marketplace upgrade kabo-plugin-openai` for a GitHub source, or `git pull` for a
-  local clone; then run `codex plugin add kabo@kabo-plugin-openai` again.
+- Codex: `codex plugin marketplace upgrade kabo-plugin-openai` for a GitHub/Git source only (for a local
+  clone, run `git pull` instead—`marketplace upgrade` errors on local clones); then run
+  `codex plugin add kabo@kabo-plugin-openai` again.
 
 The connection and OAuth resource stay at `/mcp-pub` when moving from the old 3.0.1 or 3.1.x versions.
 Renumbering alone does not change authorization. Older installations using `/mcp-directory` must
