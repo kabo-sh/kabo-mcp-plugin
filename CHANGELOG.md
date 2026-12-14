@@ -2,6 +2,10 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.76
+
+- Bump `SKILL.md` `metadata.version` on the four Skills modified in 1.0.75 that declare an explicit version (`create-script-and-packaging` 0.2.56, `optimize-creator-brand` 0.3.26, `price-creator-brand-deals` 0.4.16, `remake-viral-video` 1.0.35) so Web overlay publishing advances cleanly above the live versions.
+
 ## 1.0.75
 
 - All 20 Skills that call Kabo MCP tools now include a unified sign-in fallback rule: when Kabo tools are unavailable or require authentication, stop instead of silently switching data sources or fabricating data, and give exact `/mcp-pub` sign-in steps for Codex, Claude Code, and other clients (#254).
