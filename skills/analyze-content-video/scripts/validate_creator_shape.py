@@ -133,6 +133,21 @@ DETAILED_FIELD_LIMITS = {
     "next_action": 240, "score.basis": 240,
 }
 DETAILED_REPORT_LIMIT = 7200
+# What a standard view is written to, printed beside the limits above (build_creator_result.view_contract and the table
+# in references/diagnosis-report.md). The limits stay the gate; these are the length a first draft aims for, about two
+# thirds of each limit, so a draft that lands between the two still passes and costs no correction. They follow from
+# the shape: three one-sentence lines a card, one sentence of action, a two-sentence summary.
+FIELD_TARGETS = {
+    "headline": 80, "summary": 400,
+    "card.why_for_you": 320, "card.action": 200,
+    "hook.purpose": 100, "hook.visual_direction": 160,
+    "next_action": 120, "score.basis": 120,
+}
+REPORT_TARGET = 2400
+# How many hooks card 3 and how many next steps a standard view aims for; the gate still allows CHANGE_HOOK_MAX hooks
+# and three next steps.
+HOOKS_TARGET = 1
+NEXT_ACTIONS_TARGET = 2
 
 
 def limits_for(length: str | None) -> tuple[dict[str, int], int]:

@@ -109,18 +109,28 @@ over its cap and exits 3 (`needs_correction`) until the view passes; once it is 
 the report in the same call. After the view's one correction, a length or repeated-sentence violation
 no longer stops the report (it is delivered and recorded), so fix lengths in that correction anyway.
 
-| Field | Columns | Detailed |
-|---|---:|---:|
-| `headline` | 100 | 100 |
-| `summary` (two or three sentences) | 600 | 900 |
-| `cards[].why_for_you` | 480 | 960 |
-| `cards[].action` | 320 | 480 |
-| `hooks[].visual_direction` | 240 | 360 |
-| `data_note` | 240 | 240 |
-| `hooks[].purpose` | 160 | 240 |
-| each `next_actions[]` item | 160 | 240 |
-| each `scores` `basis` (items and overall) | 160 | 240 |
-| everything the view says but `data_note` | 3,600 | 7,200 |
+| Field | Aim | Columns | Detailed |
+|---|---:|---:|---:|
+| `headline` | 80 | 100 | 100 |
+| `summary` (two sentences, three at most) | 400 | 600 | 900 |
+| `cards[].why_for_you` | 320 | 480 | 960 |
+| `cards[].action` | 200 | 320 | 480 |
+| `hooks[].visual_direction` | 160 | 240 | 360 |
+| `data_note` | derived | 240 | 240 |
+| `hooks[].purpose` | 100 | 160 | 240 |
+| each `next_actions[]` item | 120 | 160 | 240 |
+| each `scores` `basis` (items and overall) | 120 | 160 | 240 |
+| everything the view says but `data_note` | 2,400 | 3,600 | 7,200 |
+
+**Write a standard view to the Aim column.** The columns after it are the gate; the aim is about
+two thirds of each, so a first draft that lands between the two still passes and costs no
+correction. The aim comes from the shape, not from cutting findings: each line of a card is one
+short sentence, the action is one sentence, the summary is two. What it drops is the second way of
+saying a point and the finding that changes nothing in the edit. Card 3 carries one hook; add the
+second only when the creator may lack the material the first needs, or when the strongest opening
+already exists in this cut and the first hook brings it to the front. `next_actions` holds one or
+two steps beyond card 3 (what to film, test or supply next), never a card's change said again. A
+detailed view has no aim: it is written to its own column.
 
 These are not a style preference. The tested six-section and four-card layouts
 read quickly because each part is one or two sentences; the reason to cap a field rather than cut a card is

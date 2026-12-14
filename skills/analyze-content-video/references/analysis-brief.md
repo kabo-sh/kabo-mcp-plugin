@@ -64,6 +64,13 @@ section 3 lists them; an observation resting on a whole-video note uses `basis`
 composer supplies evidence lineage, completeness and the unchanged `analysis/deterministic.json`
 block.
 
+The judgment is the record the creator view stands on, not the report: only the view is rendered.
+Write it to the budget the schema prints (each `maxItems`, `maxLength` and the descriptions beside
+them): the observations the view will cite, one sentence each, and nothing the composer already
+adds or the view will say again. Nothing rejects a longer judgment, and nothing in the report gains
+from one. Write the view to the aims the contract prints (`display_column_targets`, the Aim column
+of the creator view reference), within its limits.
+
 **Ground it before writing.** Before you write either file, compare each objective observation and
 each report-bearing judgment with what it will cite: the frames and images already displayed, the
 cues and the notes. A cue start does not establish first visual appearance, and a legal frame ID
