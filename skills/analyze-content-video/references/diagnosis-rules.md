@@ -365,6 +365,12 @@ below: only these fields, with its shapes and enums. Keep `revisions` empty for 
 on a whole-video note uses `basis` `viewer_observation` and cites the note's id. The composer
 supplies evidence lineage, completeness and the unchanged `analysis/deterministic.json` block.
 
+The judgment is the record the creator view stands on, not the report: only the view is rendered.
+Write it to the budget the schema prints (each `maxItems`, `maxLength` and the descriptions beside
+them): the observations the view will cite, one sentence each, and nothing the composer already
+adds or the view will say again. Nothing rejects a longer judgment, and nothing in the report gains
+from one.
+
 Then check its references (a read-only step):
 
 ```sh
@@ -405,7 +411,7 @@ Judgment schema:
   "properties": {
     "observations": {
       "type": "array",
-      "description": "Model-produced statements, usable as fact. Every entry must name what it looked at.",
+      "description": "Model-produced statements, usable as fact. Every entry must name what it looked at. At most eight: the findings the creator view will cite, strongest first, one per moment and mechanism. Merge two statements about the same moment into one; leave out a dimension that changes nothing in the report.",
       "items": {
         "type": "object",
         "required": [
@@ -457,7 +463,9 @@ Judgment schema:
             ]
           },
           "statement": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200,
+            "description": "One sentence, about 25 words at most: the moment and what the cited evidence shows there. No advice and no restatement of another observation."
           },
           "basis": {
             "enum": [
@@ -475,11 +483,12 @@ Judgment schema:
           },
           "evidence_refs": {
             "type": "array",
-            "description": "Use this run's evidence identifiers: frame_id for frames, public_metrics.<exact native_name> or owner_metrics.<exact native_name> for metrics, transcript.cue[i] for cues actually present, and the id of a viewer_observations item for a whole-video note. Preserve native_name verbatim, including dots; do not index metric arrays. Creator-view cards cite observations.<observation_id>.",
+            "description": "Use this run's evidence identifiers: frame_id for frames, public_metrics.<exact native_name> or owner_metrics.<exact native_name> for metrics, transcript.cue[i] for cues actually present, and the id of a viewer_observations item for a whole-video note. Preserve native_name verbatim, including dots; do not index metric arrays. Creator-view cards cite observations.<observation_id>. The one to four refs that show it best, copied exactly; a span of frames is cited by its first and last frame, not every frame between them.",
             "minItems": 1,
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 4
           },
           "confidence": {
             "enum": [
@@ -489,7 +498,8 @@ Judgment schema:
             ]
           }
         }
-      }
+      },
+      "maxItems": 8
     },
     "hypotheses": {
       "type": "array",
@@ -504,7 +514,8 @@ Judgment schema:
         "additionalProperties": false,
         "properties": {
           "statement": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "supported_by": {
             "type": "array",
@@ -531,14 +542,16 @@ Judgment schema:
             ]
           },
           "would_be_confirmed_by": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120
           }
         }
-      }
+      },
+      "maxItems": 2
     },
     "revisions": {
       "type": "array",
-      "description": "Concrete changes the creator can act on. Required when subject_state is own_unpublished, because a draft review whose output is only description has not done its job (the product spec asks for specific rewrites here, and for improvements on published work). Optional for own_published, where a revision means 'do this differently next time'. Must be empty for unknown ownership. Conditional next-version mechanisms may be offered without asserting ownership or permission to modify this source. Must be empty for third_party: that video is not the creator's to change, and what carries over from it belongs in observations plus must_not_assume.",
+      "description": "Concrete changes the creator can act on. Required when subject_state is own_unpublished, because a draft review whose output is only description has not done its job (the product spec asks for specific rewrites here, and for improvements on published work). Optional for own_published, where a revision means 'do this differently next time'. Must be empty for unknown ownership. Conditional next-version mechanisms may be offered without asserting ownership or permission to modify this source. Must be empty for third_party: that video is not the creator's to change, and what carries over from it belongs in observations plus must_not_assume. At most three, the changes card 3 will carry, highest priority first. Each field one short sentence: card 3 of the creator view says it to the creator, so do not write it twice here.",
       "items": {
         "type": "object",
         "required": [
@@ -578,14 +591,17 @@ Judgment schema:
           },
           "current_state": {
             "type": "string",
-            "description": "What the video does now, stated as an observation rather than a judgement."
+            "description": "What the video does now, stated as an observation rather than a judgement.",
+            "maxLength": 120
           },
           "proposed_change": {
             "type": "string",
-            "description": "Specific enough to act on without further interpretation."
+            "description": "Specific enough to act on without further interpretation.",
+            "maxLength": 200
           },
           "rationale": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120
           },
           "evidence_refs": {
             "type": "array",
@@ -593,7 +609,8 @@ Judgment schema:
             "items": {
               "type": "string"
             },
-            "description": "Frames or metrics that show the current state. A revision with no evidence is an opinion."
+            "description": "Frames or metrics that show the current state. A revision with no evidence is an opinion.",
+            "maxItems": 3
           },
           "priority": {
             "enum": [
@@ -611,24 +628,30 @@ Judgment schema:
             "description": "How expensive the change is. Meaningful only for an unpublished draft, where whether something can still be fixed in the edit decides if it is worth raising at all."
           }
         }
-      }
+      },
+      "maxItems": 3
     },
     "what_worked": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 100
       },
-      "description": "Plain-language wins, each restating something already established in deterministic or observations."
+      "description": "Plain-language wins, each restating something already established in deterministic or observations. At most three short phrases, each naming a strength an observation already states; card 1 of the view explains them.",
+      "maxItems": 3
     },
     "what_did_not_work": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "maxLength": 100
+      },
+      "maxItems": 3,
+      "description": "At most three short phrases, each naming a weakness an observation already states; card 2 of the view explains them."
     },
     "unavailable_dimensions": {
       "type": "array",
-      "description": "Dimensions that could not be assessed, so that absence is visible rather than looking like a clean result.",
+      "description": "Dimensions that could not be assessed, so that absence is visible rather than looking like a clean result. Only a dimension the composer does not add itself. It already adds the transcript when none was read, hook_stage and sustain_stage retention when owner metrics are unavailable, and the cover's appearance when only its address was retrieved: leave this out unless something else could not be assessed.",
       "items": {
         "type": "object",
         "required": [
@@ -641,7 +664,8 @@ Judgment schema:
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120
           },
           "would_require": {
             "type": [
@@ -650,21 +674,27 @@ Judgment schema:
             ]
           }
         }
-      }
+      },
+      "maxItems": 2
     },
     "must_not_assume": {
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 120
       },
-      "description": "Inferences a consumer is not entitled to make from this analysis. Required, because the tempting wrong readings are specific to the evidence that was and was not collected."
+      "description": "Inferences a consumer is not entitled to make from this analysis. Required, because the tempting wrong readings are specific to the evidence that was and was not collected. One or two wrong readings specific to this video. The composer already adds the ones the evidence gaps entail (a public play count is not reach, no retention curve, nothing said was read, the cover was not viewed): do not repeat those.",
+      "maxItems": 2
     },
     "limitations": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "maxLength": 120
+      },
+      "maxItems": 2,
+      "description": "Only a limit of this analysis that the evidence's own limitation lines, which the composer copies in, do not already state; usually none."
     },
     "evidence_completeness": {
       "type": "object",
@@ -806,18 +836,28 @@ over its cap and exits 3 (`needs_correction`) until the view passes; once it is 
 the report in the same call. After the view's one correction, a length or repeated-sentence violation
 no longer stops the report (it is delivered and recorded), so fix lengths in that correction anyway.
 
-| Field | Columns | Detailed |
-|---|---:|---:|
-| `headline` | 100 | 100 |
-| `summary` (two or three sentences) | 600 | 900 |
-| `cards[].why_for_you` | 480 | 960 |
-| `cards[].action` | 320 | 480 |
-| `hooks[].visual_direction` | 240 | 360 |
-| `data_note` | 240 | 240 |
-| `hooks[].purpose` | 160 | 240 |
-| each `next_actions[]` item | 160 | 240 |
-| each `scores` `basis` (items and overall) | 160 | 240 |
-| everything the view says but `data_note` | 3,600 | 7,200 |
+| Field | Aim | Columns | Detailed |
+|---|---:|---:|---:|
+| `headline` | 80 | 100 | 100 |
+| `summary` (two sentences, three at most) | 400 | 600 | 900 |
+| `cards[].why_for_you` | 320 | 480 | 960 |
+| `cards[].action` | 200 | 320 | 480 |
+| `hooks[].visual_direction` | 160 | 240 | 360 |
+| `data_note` | derived | 240 | 240 |
+| `hooks[].purpose` | 100 | 160 | 240 |
+| each `next_actions[]` item | 120 | 160 | 240 |
+| each `scores` `basis` (items and overall) | 120 | 160 | 240 |
+| everything the view says but `data_note` | 2,400 | 3,600 | 7,200 |
+
+**Write a standard view to the Aim column.** The columns after it are the gate; the aim is about
+two thirds of each, so a first draft that lands between the two still passes and costs no
+correction. The aim comes from the shape, not from cutting findings: each line of a card is one
+short sentence, the action is one sentence, the summary is two. What it drops is the second way of
+saying a point and the finding that changes nothing in the edit. Card 3 carries one hook; add the
+second only when the creator may lack the material the first needs, or when the strongest opening
+already exists in this cut and the first hook brings it to the front. `next_actions` holds one or
+two steps beyond card 3 (what to film, test or supply next), never a card's change said again. A
+detailed view has no aim: it is written to its own column.
 
 These are not a style preference. The tested six-section and four-card layouts
 read quickly because each part is one or two sentences; the reason to cap a field rather than cut a card is

@@ -60,7 +60,8 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
     from validate_creator_shape import (
         CARD_REQUIRED, CARD_COUNT, CARD_ROLES, LINES_PER_CARD, FIELD_LIMITS, REPORT_LIMIT,
         DETAILED_FIELD_LIMITS, DETAILED_REPORT_LIMIT, CHANGE_CARD, CHANGE_HOOK_MIN, CHANGE_HOOK_MAX,
-        OBSERVATION_REF, DECISIONS, OWN_STATES, decisions_for,
+        OBSERVATION_REF, DECISIONS, OWN_STATES, decisions_for, FIELD_TARGETS, REPORT_TARGET, HOOKS_TARGET,
+        NEXT_ACTIONS_TARGET,
     )
     observations = analysis.get("observations")
     if not isinstance(observations, list) or not observations:
@@ -117,10 +118,12 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                 "strings": [key for key in CARD_REQUIRED if key != "evidence_refs"],
                 "why_for_you": {"type": "string", "nonempty_lines": LINES_PER_CARD,
                                 "max_display_columns": FIELD_LIMITS["card.why_for_you"],
+                                "target_display_columns": FIELD_TARGETS["card.why_for_you"],
                                 "limits_note": "Inline limits here are the standard ones; a detailed view uses "
                                                "detailed_display_column_limits.",
                                 "pairing": "The same line index pairs strength, supported weakness, and next change."},
                 "action": {"type": "string", "max_display_columns": FIELD_LIMITS["card.action"],
+                           "target_display_columns": FIELD_TARGETS["card.action"],
                            "label": "The report prints its own label before each action, and a heading over each "
                                     "card is yours: start no action or line with a label, and never use one as a "
                                     "heading."},
@@ -130,8 +133,14 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                 "hooks": {"type": "array of objects", "required_on_card_index": CHANGE_CARD,
                           "min_items_on_change_card": CHANGE_HOOK_MIN,
                           "max_items_on_change_card": CHANGE_HOOK_MAX,
-                          "fields": {"purpose": f"string, at most {FIELD_LIMITS['hook.purpose']} display columns",
-                                     "visual_direction": f"string, at most {FIELD_LIMITS['hook.visual_direction']} display columns",
+                          "target_items_on_change_card": HOOKS_TARGET,
+                          "second_hook": "Only when the creator may lack the material the first one needs, or when the "
+                                         "strongest opening already exists in this cut and the first hook brings it to "
+                                         "the front.",
+                          "fields": {"purpose": f"string, at most {FIELD_LIMITS['hook.purpose']} display columns "
+                                                f"(aim for {FIELD_TARGETS['hook.purpose']})",
+                                     "visual_direction": f"string, at most {FIELD_LIMITS['hook.visual_direction']} "
+                                                         f"display columns (aim for {FIELD_TARGETS['hook.visual_direction']})",
                                      "spoken_line": "optional string", "on_screen_text": "optional string: the exact words to put on screen",
                                      "time_range": "optional moment in this video, in seconds as the evidence records them: a span \"4.03–6.13s\" (start, en dash, end, then s) or one moment \"5.03s\". The report prints it as m:ss. Name what is there in on_screen_text or visual_direction; never give one for a still image or for a new opening that is not in this cut."}},
             },
@@ -147,10 +156,18 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                                  "overall": "optional {score, basis}: one line saying what it weighs"},
                        "never": "a prediction or promise of views, reach or virality"},
             "next_actions": {"type": "array of non-empty strings", "min_items": NEXT_ACTIONS_MIN,
-                             "max_items": NEXT_ACTIONS_MAX, "max_display_columns_each": FIELD_LIMITS["next_action"]},
+                             "max_items": NEXT_ACTIONS_MAX, "target_items": NEXT_ACTIONS_TARGET,
+                             "max_display_columns_each": FIELD_LIMITS["next_action"],
+                             "content": "Steps beyond card 3 (what to film, test or supply next), never a card's change "
+                                        "said again."},
         },
         "display_column_limits": columns(FIELD_LIMITS, REPORT_LIMIT),
         "detailed_display_column_limits": columns(DETAILED_FIELD_LIMITS, DETAILED_REPORT_LIMIT),
+        "display_column_targets": columns(FIELD_TARGETS, REPORT_TARGET),
+        "targets": "A standard view is written to display_column_targets, about two thirds of each limit: one short "
+                   "sentence a line, the action in one sentence, the summary in two, the most important findings only "
+                   "and each once. The limits are the gate; a draft between a target and its limit still passes. A "
+                   "detailed view has no targets: it is written to its own limits.",
         "whole_report": "The whole report counts every string the view carries but data_note and listen_note; the "
                         "standard limit is about 1,800 Chinese characters. State each point and each limit once in "
                         "the whole report: the check rejects a sentence said twice.",

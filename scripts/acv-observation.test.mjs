@@ -1987,6 +1987,67 @@ test("finish_diagnosis: after the one correction, length violations are recorded
   assert.doesNotMatch(wrong.out, /why_for_you runs/);
 });
 
+// The judgment and the view are written to a budget the author sees before writing: maxItems / maxLength in the judgment
+// schema the brief prints, and display_column_targets in the view contract. Neither is a gate, so a draft over the
+// budget but within the existing limits costs no correction call.
+test("the judgment schema and the view contract print a writing budget that no check enforces", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  const schema = JSON.parse(python("compose_video_analysis.py", ["--print-judgment-schema"], run).out);
+  const props = schema.properties;
+  assert.equal(props.observations.maxItems, 8);
+  assert.equal(props.observations.items.properties.statement.maxLength, 200);
+  assert.equal(props.observations.items.properties.evidence_refs.maxItems, 4);
+  assert.equal(props.revisions.maxItems, 3);
+  assert.deepEqual([props.what_worked.maxItems, props.what_did_not_work.maxItems, props.must_not_assume.maxItems,
+    props.unavailable_dimensions.maxItems, props.limitations.maxItems, props.hypotheses.maxItems], [3, 3, 2, 2, 2, 2]);
+  assert.equal(props.must_not_assume.minItems, 1);
+  assert.match(props.unavailable_dimensions.description, /composer does not add itself/);
+  // The final analysis schema carries none of it: the budget never fails a composed analysis.
+  const final = await readJson(path.join(skill, "references/video-analysis.schema.json"));
+  assert.equal(final.properties.observations.maxItems, undefined);
+  // The shipped rules (section 7) print the same budget, so the model sees it before writing.
+  const rules = await readFile(path.join(skill, "references/diagnosis-rules.md"), "utf8");
+  assert.match(rules, /"maxItems": 8/);
+  assert.match(rules, /Write it to the budget the schema prints/);
+  assert.match(rules, /\| `cards\[\]\.why_for_you` \| 320 \| 480 \| 960 \|/);
+
+  // Nine observations with a long statement: over the budget, still ready and still composed.
+  const long = "The burnt pan is on screen from the first frame while the voice explains what went wrong. ".repeat(4);
+  const observations = Array.from({ length: 9 }, (_, i) => ({ ...JUDGMENT.observations[0], observation_id: `obs-${i + 1}`,
+    statement: i === 0 ? long : `${JUDGMENT.observations[0].statement} (${i + 1})` }));
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify({ ...JUDGMENT, observations }));
+  const checked = JSON.parse(python("compose_video_analysis.py", ["--check-judgment-refs", "--judgment", "analysis/video_judgment.json",
+    "--evidence", "analysis/content_evidence.json", "--reference-index", "analysis/content_evidence.references.json"], run).out);
+  assert.equal(checked.status, "ready");
+  const contract = checked.view_contract;
+  assert.deepEqual(contract.display_column_targets, { headline: 80, summary: 400, "cards[].why_for_you": 320, "cards[].action": 200,
+    "cards[].hooks[].purpose": 100, "cards[].hooks[].visual_direction": 160, "next_actions[]": 120, "scores basis": 120,
+    "whole report": 2400 });
+  assert.equal(contract.creator_view.cards.why_for_you.target_display_columns, 320);
+  assert.equal(contract.creator_view.cards.hooks.target_items_on_change_card, 1);
+  assert.equal(contract.creator_view.next_actions.target_items, 2);
+  assert.match(contract.targets, /The limits are the gate/);
+  // A view over every target but within every limit is ready at once and finishes.
+  const view = creatorView();
+  view.creator_view.summary = "The burnt pan opens the video before a word is said, so a cook who has ruined one has a reason "
+    + "to stay for the cause, and the spoken line that follows names the problem in plain words while the pan is still on "
+    + "screen. What holds it back is that the reason arrives late and the middle repeats the promise without a new step, "
+    + "so the strongest change is to show the fix right after the result instead of retelling the problem twice.";
+  assert.ok(view.creator_view.summary.length > 400 && view.creator_view.summary.length < 600);
+  view.creator_view.cards[2].hooks.push({ purpose: "Open on the cause", visual_direction: "The flame turned up high under the empty pan" });
+  view.creator_view.next_actions = ["Film your own result shot.", "Test the result-first opening on your next post.",
+    "Send the retention curve for this post."];
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(view));
+  const finished = python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run);
+  assert.equal(finished.code, 0, finished.out);
+  assert.ok(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")));
+  const analysis = await readJson(path.join(run, "analysis/video_analysis.json"));
+  assert.equal(analysis.observations.length, 9);
+});
+
 test("the report keeps a non-zero tenth of a second: a measured 0.4s is not printed as 0:00", () => {
   const probe = `
 import json, sys

@@ -60,6 +60,12 @@ below: only these fields, with its shapes and enums. Keep `revisions` empty for 
 on a whole-video note uses `basis` `viewer_observation` and cites the note's id. The composer
 supplies evidence lineage, completeness and the unchanged `analysis/deterministic.json` block.
 
+The judgment is the record the creator view stands on, not the report: only the view is rendered.
+Write it to the budget the schema prints (each `maxItems`, `maxLength` and the descriptions beside
+them): the observations the view will cite, one sentence each, and nothing the composer already
+adds or the view will say again. Nothing rejects a longer judgment, and nothing in the report gains
+from one.
+
 Then check its references (a read-only step):
 
 ```sh
