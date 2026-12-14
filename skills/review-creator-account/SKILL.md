@@ -11,7 +11,7 @@ allowed-tools: get_research_capabilities get_research_data_job get_research_data
 Run this in a foreground sub-agent when the host has one and wait for its result; never run it in
 the background and promise a later report. Otherwise follow the same steps in the main thread.
 
-On `credits_exhausted` from any Kabo call, stop fetching. Keep prior progress and never retry or save the error as evidence. Explain the limit and any reset time. Share a link only if Kabo supplied it.
+On `credits_exhausted` from any Kabo call, stop fetching and skip the failure procedure in `references/data-calls.md`. Keep prior progress and never retry or save the error as evidence. Explain the limit and any reset time. Share a link only if Kabo supplied it.
 
 **Kabo connection.** If Kabo is connected but a required tool is missing, stop that step and name the tool. Ask the user to check enabled plugins and open a new task. Plugins can share a tool limit, so signing in again will not help. Skip optional tools as instructed.
 

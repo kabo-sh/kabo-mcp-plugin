@@ -24,7 +24,7 @@ takes many steps, and wait for its final result before replying; never run it in
 tell the user the report will come later. Without a foreground sub-agent, follow the same steps in
 the main thread.
 
-On `credits_exhausted` from any Kabo call, stop fetching. Keep prior progress and never retry or save the error as evidence. Explain the limit and any reset time. Share a link only if Kabo supplied it.
+On `credits_exhausted` from any Kabo call, stop fetching and skip the failure procedure in `references/data-calls.md`. Keep prior progress and never retry or save the error as evidence. Explain the limit and any reset time. Share a link only if Kabo supplied it.
 
 **Kabo connection.** If Kabo is connected but a required tool is missing, stop that step and name the tool. Ask the user to check enabled plugins and open a new task. Plugins can share a tool limit, so signing in again will not help. Skip optional tools as instructed.
 
