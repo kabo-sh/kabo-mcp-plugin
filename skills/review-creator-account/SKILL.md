@@ -11,6 +11,11 @@ allowed-tools: get_research_capabilities get_research_data_job get_research_data
 Run this in a foreground sub-agent when the host has one and wait for its result; never run it in
 the background and promise a later report. Otherwise follow the same steps in the main thread.
 
+**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+- **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
+- **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
+- **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.
+
 Deterministic analyzers produce the facts; a complete review makes exactly one semantic synthesis.
 Do not call a separate profile model. Schemas, analyzers, composer and validators ship in
 `references/` and `scripts/`.
@@ -113,6 +118,10 @@ explicitly disallows it. Never apply this check by starting a second fetch.
   example (a duration-only class is provisional).
 - Public data supports current performance, public ranking and account-relative outliers, not private
   CTR, retention, demographics or conversion; use owner-only metrics only when `available` or `zero`.
+- When the user asks which videos performed best or worst, answer directly up front from observable
+  public metrics (views, engagement rate, and same-format median multiple for mature posts), then
+  place limits such as missing private retention/CTR or unequal exposure windows afterward; never
+  open by denying that any best or worst videos can be named.
 - One snapshot of cumulative views and dated uploads cannot verify recent follower or view growth or
   its cause. History not in this run's envelopes, or a post not in `synthesis_input.content`, was not
   seen: never fill it from memory or a third-party write-up.

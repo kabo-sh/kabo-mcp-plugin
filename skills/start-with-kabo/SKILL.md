@@ -13,6 +13,11 @@ link it, the pillars, the schedule), so run it in the main thread. Only the read
 waiting on Kabo's picks (6) may run in a foreground sub-agent, and the main thread must wait for its
 final result before replying; never run it in the background and promise the result later.
 
+**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+- **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
+- **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
+- **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.
+
 In one run, in this order: open in two short messages and one question, link one account, read its
 posts while saying what you see, propose content pillars and agree them with the creator, save them
 to Kabo once, give today's picks, offer three daily jobs, and close in four lines. Never leave the

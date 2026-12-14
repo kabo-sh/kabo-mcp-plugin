@@ -30,8 +30,8 @@ claude plugin install kabo@kabo-mcp-plugin
 ```
 
 Then ask the user to run `/reload-plugins` (or start a new session), run `/mcp`, choose the Kabo server and
-sign in. The plugin contains both the connection and the Skills. In the first new session, the plugin asks
-Claude to offer the Kabo setup once; the user can also type `/kabo:start-with-kabo` at any time.
+sign in (there is no `claude mcp` login subcommand). The plugin contains both the connection and the Skills. In the first new session, the plugin asks
+Claude to offer the Kabo setup once; the user can also type `/kabo:start-with-kabo` at any time. If both the `claude.ai` cloud connector and the local `plugin:kabo:kabo` plugin are enabled (both connect to `https://kabo.sh/mcp-pub`, can shadow each other depending on session mode, and may use different Kabo accounts), run `/mcp` to check the active source and account and keep only one enabled.
 
 ## Codex and ChatGPT
 
@@ -45,8 +45,7 @@ codex plugin add kabo@kabo-plugin-openai
 
 The user signs in to Kabo when prompted, then opens a new task so the tools and Skills load. Starting
 with 1.0.46, Codex's Setup entry point runs `start-with-kabo`. After a terminal install, the user can
-also ask Codex to "Use Kabo to get me started." If Kabo was connected before, its old sign-in has no
-write access; sign in again with all permissions:
+also ask Codex to "Use Kabo to get me started." If an existing Codex connection expired, lost tools, or was connected before write access, reconnect once from the same host and the same `CODEX_HOME`/config directory with all permissions, finish browser authorization, and then open a new task (older tasks continue without the Kabo tools):
 
 ```sh
 codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write
@@ -193,3 +192,9 @@ Grok Bot section, and load the Skill folders from the clone.
    not retry with a different address.
 2. Tell the user in one sentence that Kabo is installed and which Skills are available.
 3. Start the first session: follow the `start-with-kabo` Skill.
+
+## Troubleshooting
+
+- **Slow responses behind a local proxy:** if `HTTPS_PROXY` is set locally, add `NO_PROXY=kabo.sh` so Kabo MCP calls connect directly (measured ~1 s direct vs ~5.5 s through a local proxy).
+- **Codex expired connection or missing tools:** from the same host and the same `CODEX_HOME`/config directory, run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete browser authorization, and open a new task (older tasks keep missing the Kabo tools).
+- **Claude Code duplicate connectors:** if both the `claude.ai` cloud connector and local `plugin:kabo:kabo` are connected (both use `https://kabo.sh/mcp-pub`, can shadow each other depending on mode, and may use different accounts), open `/mcp` to check the active source and account and keep only one enabled.

@@ -22,6 +22,11 @@ compact input exists, load the full `AccountAnalysis`, implementation source, or
   these three), without correcting it before answering. A wish to change topics is an input: name keepable
   assets and a conditional transition; never "nobody will unfollow", never the biggest outlier as a rule to
   switch. Quote the public bio; don't rewrite it as positioning.
+- When the user asks which videos performed best or worst, lead `diagnosis` with the direct answer from the
+  observable public metrics (views, engagement rate, and same-format median multiple for mature posts),
+  listing the highest and lowest observable examples up front, then place the public-snapshot limits (such
+  as missing private retention/CTR or unequal exposure windows) after the answer. Do not open with a
+  refusal saying you cannot yet tell which videos performed best or worst.
 - The ruler follows the question: for conversion or audience fit a high view multiple is not "what works";
   for "post as-is or change first" with small counts, describe interaction beside views without inferring
   performance; for a named handle's follower drop or funnel break, give observations and proposed tests
@@ -44,8 +49,10 @@ every pattern, heading and recommendation:
   wording gaps from actual captions; mechanisms are hypotheses. `what_works` = observed assets,
   `what_hurts` = questions to test, under neutral headings.
 - Counts or ranks are labelled current snapshot facts with unequal/unknown exposure; they never show a
-  reach trend, rule reach out, locate sales loss or prove fluctuating attention. Name the unknown central
-  outcome in headline/diagnosis, then give useful observations.
+  reach trend, rule reach out, locate sales loss or prove fluctuating attention. For unresolved private
+  outcomes (such as sales or reach causes), name what is unknown in headline/diagnosis, then give useful
+  observations; for best/worst video rankings, answer first from observable public metrics and put the
+  snapshot limits afterward.
 - Use `public_observation` or `hypothesis`; relabelling while keeping the conclusion is no fix. Before
   delivery, read each heading and recommendation without its caveats and remove unsupported performance judgments.
 
