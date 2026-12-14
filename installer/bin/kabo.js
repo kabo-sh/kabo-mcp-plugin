@@ -12,6 +12,8 @@ const VERSION = require("../package.json").version;
 const REPO = "kabo-sh/kabo-mcp-plugin";
 const REPO_URL = `https://github.com/${REPO}`;
 const MCP_URL = "https://kabo.sh/mcp-pub";
+const DOCTOR_PROBE_URL = process.env.KABO_DOCTOR_PROBE_URL || "https://kabo.sh/.well-known/oauth-protected-resource/mcp-pub";
+const NO_PROXY_TIP = 'export NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"';
 const INSTALL_DOC = `${REPO_URL}/blob/stable/INSTALL.md`;
 const HOME = os.homedir();
 const CLONE_DIR = path.join(HOME, "kabo-mcp-plugin");
@@ -662,12 +664,145 @@ function help() {
   out(`  npx kabo-sh install --host <name>   ${HOSTS.join(" | ")}`);
   out("  npx kabo-sh install --host all      install into every assistant found on this computer");
   out("  npx kabo-sh install --dry-run       print the commands without running them");
-  out("  npx kabo-sh doctor                  show what this computer has");
+  out("  npx kabo-sh doctor                  show what this computer has and check Kabo status");
   out("");
   out(`More: https://kabo.sh/install   ${REPO_URL}`);
 }
 
-function doctor() {
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function safeUrl(raw) {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+function proxyState() {
+  const hasProxy = Boolean((process.env.HTTPS_PROXY || process.env.https_proxy || "").trim());
+  const noProxy = process.env.NO_PROXY || process.env.no_proxy || "";
+  const bypassed = noProxy
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/:\d+$/, ""))
+    .some((entry) => entry === "*" || entry === "kabo.sh" || entry === ".kabo.sh");
+  return { hasProxy, bypassed, needsTip: hasProxy && !bypassed };
+}
+
+function readKaboPluginDir(dir) {
+  const manifest = readJson(path.join(dir, ".claude-plugin", "plugin.json")) || readJson(path.join(dir, "plugin.json"));
+  const mcp = readJson(path.join(dir, ".mcp.json")) || readJson(path.join(dir, "mcp.json"));
+  const version = typeof manifest?.version === "string" ? manifest.version : null;
+  const url = safeUrl(mcp?.mcpServers?.kabo?.url);
+  return version || url ? { version, url } : null;
+}
+
+function newestDir(parent) {
+  try {
+    return fs
+      .readdirSync(parent, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => {
+        const full = path.join(parent, entry.name);
+        return { name: entry.name, full, mtime: fs.statSync(full).mtimeMs };
+      })
+      .sort((a, b) => b.mtime - a.mtime || b.name.localeCompare(a.name))[0];
+  } catch {
+    return null;
+  }
+}
+
+function inspectClaudeKabo() {
+  const base = process.env.CLAUDE_CONFIG_DIR || path.join(HOME, ".claude");
+  const pluginsDir = path.join(base, "plugins");
+  const installed = readJson(path.join(pluginsDir, "installed_plugins.json"));
+  const entries = installed && typeof installed === "object" ? installed.plugins || installed : null;
+  if (entries && typeof entries === "object") {
+    for (const [key, value] of Object.entries(entries)) {
+      if (!/^kabo@/i.test(key)) continue;
+      const item = Array.isArray(value) ? value[0] : value;
+      const info = item?.installPath ? readKaboPluginDir(item.installPath) : null;
+      const version = info?.version || (typeof item?.version === "string" ? item.version : null);
+      return { source: key, version, url: info?.url || null };
+    }
+  }
+  const cached = newestDir(path.join(pluginsDir, "cache", "kabo-mcp-plugin", "kabo"));
+  if (cached) {
+    const info = readKaboPluginDir(cached.full);
+    return { source: "kabo@kabo-mcp-plugin", version: info?.version || cached.name, url: info?.url || null };
+  }
+  try {
+    for (const bucket of fs.readdirSync(path.join(pluginsDir, "synced"), { withFileTypes: true })) {
+      if (!bucket.isDirectory()) continue;
+      const info = readKaboPluginDir(path.join(pluginsDir, "synced", bucket.name, "kabo"));
+      if (info) return { source: "kabo@synced", version: info.version, url: info.url };
+    }
+  } catch {
+    /* not present */
+  }
+  return null;
+}
+
+function inspectCodexKabo() {
+  const base = process.env.CODEX_HOME || path.join(HOME, ".codex");
+  const cached = newestDir(path.join(base, "plugins", "cache", "kabo-plugin-openai", "kabo"));
+  if (cached) {
+    const info = readKaboPluginDir(cached.full);
+    return { source: "kabo@kabo-plugin-openai", version: info?.version || cached.name, url: info?.url || null };
+  }
+  try {
+    const lines = fs.readFileSync(path.join(base, "config.toml"), "utf8").split(/\r?\n/);
+    let inSection = false;
+    for (const line of lines) {
+      if (/^\s*\[/.test(line)) {
+        inSection = /^\s*\[mcp_servers\.kabo\]\s*(?:#.*)?$/.test(line);
+        continue;
+      }
+      if (!inSection) continue;
+      const match = line.match(/^\s*url\s*=\s*["']([^"']+)["']/);
+      if (match) {
+        const url = safeUrl(match[1]);
+        if (url) return { source: "mcp_servers.kabo", version: null, url };
+      }
+    }
+  } catch {
+    /* not present */
+  }
+  return null;
+}
+
+function formatKaboInfo(info) {
+  if (!info) return "not installed";
+  const parts = [info.source];
+  if (info.version) parts.push(`v${info.version}`);
+  if (info.url) parts.push(`(${info.url})`);
+  return parts.join(" ");
+}
+
+async function probeKaboEndpoint() {
+  if (process.env.KABO_DOCTOR_NO_NETWORK === "1") return "skipped";
+  const start = Date.now();
+  try {
+    const res = await fetch(DOCTOR_PROBE_URL, { method: "GET", signal: AbortSignal.timeout(4000) });
+    const ms = Date.now() - start;
+    res.body?.cancel?.().catch(() => {});
+    return res.ok ? `ok (HTTP ${res.status}, ${ms} ms)` : `HTTP ${res.status} (${ms} ms)`;
+  } catch (error) {
+    const ms = Date.now() - start;
+    const reason = error?.name === "TimeoutError" ? "timed out" : (error?.cause?.code || error?.code || error?.message || "network error");
+    return `unreachable (${reason}, ${ms} ms)`;
+  }
+}
+
+async function doctor() {
   out(`kabo ${VERSION} on node ${process.version} (${process.platform} ${process.arch})`);
   for (const bin of ["claude", "codex", "codebuddy", "git", "python3"]) {
     out(`  ${bin}: ${has(bin) ? "found" : "not found"}`);
@@ -686,6 +821,17 @@ function doctor() {
       ? `  install without --host: asks you to choose one of ${found.join(", ")} (or --host all)`
       : `  install would use: ${found[0]}`,
   );
+  out("Kabo status:");
+  out(`  Claude Code: ${formatKaboInfo(inspectClaudeKabo())}`);
+  out(`  Codex: ${formatKaboInfo(inspectCodexKabo())}`);
+  const proxy = proxyState();
+  if (!proxy.hasProxy) out("  proxy: none");
+  else if (proxy.bypassed) out("  proxy: HTTPS_PROXY is set (kabo.sh is in NO_PROXY)");
+  else {
+    out("  proxy: HTTPS_PROXY is set and NO_PROXY does not include kabo.sh");
+    out(`    tip: ${NO_PROXY_TIP} (then restart your client)`);
+  }
+  out(`  kabo.sh reachability: ${await probeKaboEndpoint()}`);
 }
 
 // More than one assistant was found and none was named. Installing into all of them from inside one assistant
@@ -739,16 +885,24 @@ function install() {
     for (const line of result.left) out(line.startsWith("  ") ? `  ${line}` : `  ${(step += 1)}. ${line}`);
     out("");
   }
-  out("Kabo is ready only after the sign-in and one check: the assistant calls the Kabo tool");
-  out("get_research_capabilities with {} and it succeeds. Until then, do not tell the user Kabo is ready.");
+  if (proxyState().needsTip) {
+    out(`Tip: HTTPS_PROXY is set without kabo.sh in NO_PROXY. Run  ${NO_PROXY_TIP}  and restart your client to avoid proxy overhead.`);
+    out("");
+  }
+  out("Kabo is ready only after the sign-in and one check: your assistant verifies the connection");
+  out("with get_research_capabilities ({}) and it succeeds (assistants: do not report Kabo as ready before that check passes).");
   out("Kabo never asks for a password or API key here. Sign-in happens in your browser.");
   process.exitCode = failed ? 1 : 0;
 }
 
 if (flag("--version") || flag("-v")) out(VERSION);
 else if (flag("--help") || flag("-h") || command === "help") help();
-else if (command === "doctor") doctor();
-else if (command === "install") install();
+else if (command === "doctor") {
+  doctor().catch((error) => {
+    out(`doctor failed: ${error?.message || error}`);
+    process.exitCode = 1;
+  });
+} else if (command === "install") install();
 else {
   out(`Unknown command: ${command}`);
   help();
