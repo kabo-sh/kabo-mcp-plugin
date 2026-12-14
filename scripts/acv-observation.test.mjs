@@ -597,7 +597,7 @@ test("prepare_analysis.py names references/diagnosis-rules.md for a default diag
   assert.equal(focused.code, 0, focused.out);
   assert.equal(JSON.parse(focused.out.split("\n")[0]).rules, "references/diagnosis-rules.md + topic cards");
   assert.equal(focused.out.trimEnd().split("\n").at(-1), "(End of analysis/brief.md; read the file only if the text above is cut off.) "
-    + cardsLine("now") + " Then write analysis/video_judgment.json as section 7 says.");
+    + cardsLine("now") + " Then write analysis/video_judgment.json and analysis/creator_view.json in one response as section 7 says.");
   const brief = await readFile(path.join(run, "analysis/brief.md"), "utf8");
   assert.ok(focused.out.includes(brief), "the printed brief is the file, cards included");
   assert.match(brief, /are `references\/diagnosis-rules\.md`, with this run's topic cards \(at the end of this brief\) in its section 5\./);
@@ -1003,7 +1003,7 @@ test("begin --workspace, diagnosis with the two largest topic cards: the brief e
   assert.ok(bytes < 56 * 1024, `${bytes} bytes`);
   assert.ok(out.includes(brief), "the brief, cards included, is printed whole");
   assert.match(out, /"rules": "references\/diagnosis-rules\.md \+ topic cards"/);
-  assert.ok(out.includes(cardsLine("now") + " Then write analysis/video_judgment.json as section 7 says."), out);
+  assert.ok(out.includes(cardsLine("now") + " Then write analysis/video_judgment.json and analysis/creator_view.json in one response as section 7 says."), out);
   assert.doesNotMatch(out, /analysis\/rules\.md: read it whole|(?<!not )read analysis\/rules\.md/);
   assert.equal(out.trimEnd().split("\n").at(-1), "Make the frame reads above before writing anything.");
   // Past the output budget the brief stays in its file, which holds the cards too.
@@ -1985,6 +1985,184 @@ test("finish_diagnosis: after the one correction, length violations are recorded
   assert.equal(wrong.code, 3, wrong.out);
   assert.match(wrong.out, /details\.decision is 'recut'/);
   assert.doesNotMatch(wrong.out, /why_for_you runs/);
+});
+
+// One pass: the judgment and the creator view are written in the same response, against the view contract section 7
+// prints before any judgment exists, and one check covers both files: the judgment's references and every view gate.
+const onePass = (run) => python("finish_diagnosis.py", ["--run-dir", run, "--check", "--with-judgment", "--finish-if-ready"], run);
+const verdictOf = (out) => JSON.parse(out.slice(0, out.lastIndexOf("}") + 1));
+test("one pass: section 7 carries the view contract before the judgment, and one check of both files finishes the report", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  const prepared = await prepare(run, ["--mode", "diagnosis"], "");
+  assert.equal(prepared.code, 0);
+  assert.match(prepared.out, /Then write analysis\/video_judgment\.json and analysis\/creator_view\.json in one response as section 7 says\./);
+  // The contract before the judgment: the cards cite the judgment written in the same response; the decision follows
+  // whose video it is.
+  const early = JSON.parse(python("build_creator_result.py", ["--print-view-contract"], run).out);
+  assert.match(early.creator_view.cards.evidence_refs.at_least_one_from, /observations\.<observation_id> of an observation in analysis\/video_judgment\.json/);
+  assert.deepEqual(early.document.decision.allowed_by_ownership, { "own_published, own_unpublished": ["keep", "recut", "replace"],
+    "third_party, unknown": ["borrow", "skip", "neutral"] });
+  assert.match(early.check, /--check --with-judgment --finish-if-ready/);
+  // The same limits as the contract a ready reference check prints.
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(JUDGMENT));
+  const late = JSON.parse(python("build_creator_result.py", ["--print-view-contract", "--observations-from", "analysis/video_judgment.json"], run).out);
+  assert.deepEqual(early.display_column_limits, late.display_column_limits);
+  assert.deepEqual(early.creator_view.cards.hooks, late.creator_view.cards.hooks);
+  // The shipped rules carry it whole at the end of section 7, with the one-pass command and the two-step path.
+  const rules = await readFile(path.join(skill, "references/diagnosis-rules.md"), "utf8");
+  const section7 = rules.slice(rules.indexOf("## 7. Output contract"));
+  assert.ok(section7.includes(JSON.stringify(early, null, 2)), "section 7 prints the pre-judgment view contract");
+  assert.match(section7, /Write two files in one response/);
+  assert.match(section7, /\*\*Ground it before writing\.\*\*/);
+  assert.match(section7, /finish_diagnosis\.py --run-dir '<run directory>' --check --with-judgment --finish-if-ready/);
+  assert.match(section7, /\*\*Two-step path\.\*\*[\s\S]*--check-judgment-refs/);
+
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView()));
+  const finished = onePass(run);
+  assert.equal(finished.code, 0, finished.out);
+  assert.doesNotMatch(finished.out, /"status": "ready"/);
+  const report = await readFile(path.join(run, "report/VIDEO_DIAGNOSIS.md"), "utf8");
+  assert.ok(finished.out.includes(report + `creator_report: ${path.join(run, "report/VIDEO_DIAGNOSIS.md")}\n`), finished.out);
+  assert.equal(existsSync(path.join(run, "analysis/view-check.json")), false);
+});
+
+test("one pass: a wrong judgment citation and a view violation come back together, and one round corrects both", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  const wrong = { ...JUDGMENT, observations: [{ ...JUDGMENT.observations[0], evidence_refs: ["frame-0001", "frame-9999"] }] };
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(wrong));
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView({ long: true })));
+  const first = onePass(run);
+  assert.equal(first.code, 3, first.out);
+  const verdict = verdictOf(first.out);
+  assert.equal(verdict.status, "needs_correction");
+  assert.deepEqual(verdict.judgment_issues, [{ field: "observations[0].evidence_refs[1]", invalid_ref: "frame-9999",
+    message: "not a legal reference in this evidence and judgment" }]);
+  // The view gates ran on a copy without the wrong citation, so the same round sees the view's violation too.
+  assert.ok(verdict.violations.some((line) => /why_for_you runs \d+ columns against a 480 limit/.test(line)), first.out);
+  assert.deepEqual(verdict.gates_not_run, ["validate_video_analysis.py"]);
+  assert.match(first.out, /Correct once, in one response, every item above together/);
+  assert.equal(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")), false);
+  assert.equal(existsSync(path.join(run, "analysis/video_analysis.json")), false);
+  assert.deepEqual(await readJson(path.join(run, "analysis/view-check.json")), { judgment_needs_correction: 1, needs_correction: 1 });
+  // Nothing in the run was rewritten: the judgment still carries its wrong citation for the author to correct.
+  assert.deepEqual((await readJson(path.join(run, "analysis/video_judgment.json"))).observations[0].evidence_refs, ["frame-0001", "frame-9999"]);
+
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(JUDGMENT));
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView()));
+  const second = onePass(run);
+  assert.equal(second.code, 0, second.out);
+  assert.ok(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")));
+});
+
+test("one pass: the judgment keeps one correction, and observation ids no view can cite hold back the view gates", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  const twice = { ...JUDGMENT, observations: [JUDGMENT.observations[0], { ...JUDGMENT.observations[0], statement: "The pan again." }] };
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(twice));
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView({ long: true })));
+  const first = onePass(run);
+  assert.equal(first.code, 3, first.out);
+  const verdict = verdictOf(first.out);
+  assert.match(verdict.judgment_issues[0].message, /duplicate observation_id 'obs-1'/);
+  // Nothing to check the view against: every gate waits, and the view keeps its correction.
+  assert.deepEqual(verdict.violations, []);
+  assert.deepEqual(verdict.gates_not_run, ["compose_video_analysis.py", "validate_video_analysis.py", "build_creator_result.py",
+    "render_video_report.py", "validate_creator_shape.py", "validate_creator_report.py"]);
+  assert.match(first.out, /The gates in gates_not_run could not run yet/);
+  assert.deepEqual(await readJson(path.join(run, "analysis/view-check.json")), { judgment_needs_correction: 1 });
+
+  // The judgment is still wrong after its correction: a failed step, not a third round.
+  const wrong = { ...JUDGMENT, observations: [{ ...JUDGMENT.observations[0], evidence_refs: ["frame-9999"] }] };
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(wrong));
+  const second = onePass(run);
+  assert.equal(second.code, 1, second.out);
+  const failed = verdictOf(second.out);
+  assert.equal(failed.status, "failed");
+  assert.match(failed.errors[0], /the judgment's one correction is spent/);
+  assert.equal(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")), false);
+
+  // The two-step commands stay valid on the same run: the reference check, then the view check.
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify(JUDGMENT));
+  const refs = JSON.parse(python("compose_video_analysis.py", ["--check-judgment-refs", "--judgment", "analysis/video_judgment.json",
+    "--evidence", "analysis/content_evidence.json", "--reference-index", "analysis/content_evidence.references.json"], run).out);
+  assert.equal(refs.status, "ready");
+  assert.deepEqual(refs.view_contract.creator_view.cards.evidence_refs.at_least_one_from, ["observations.obs-1"]);
+  // The view has not had its correction yet, so its length violation is still a correction, not a warning.
+  const viewOnly = python("finish_diagnosis.py", ["--run-dir", run, "--check"], run);
+  assert.equal(viewOnly.code, 3, viewOnly.out);
+  assert.doesNotMatch(viewOnly.out, /judgment_issues/);
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(creatorView()));
+  assert.equal(python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run).code, 0);
+  assert.ok(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")));
+  assert.match(python("finish_diagnosis.py", ["--run-dir", run, "--with-judgment"], run).out, /--with-judgment goes with --check/);
+});
+
+// The judgment and the view are written to a budget the author sees before writing: maxItems / maxLength in the judgment
+// schema the brief prints, and display_column_targets in the view contract. Neither is a gate, so a draft over the
+// budget but within the existing limits costs no correction call.
+test("the judgment schema and the view contract print a writing budget that no check enforces", async (t) => {
+  const { run, out } = await observe(t, null);
+  await writeRequest(run);
+  assert.equal(build(run, flagsOf(out)).code, 0);
+  assert.equal((await prepare(run, ["--mode", "diagnosis"], "")).code, 0);
+  const schema = JSON.parse(python("compose_video_analysis.py", ["--print-judgment-schema"], run).out);
+  const props = schema.properties;
+  assert.equal(props.observations.maxItems, 8);
+  assert.equal(props.observations.items.properties.statement.maxLength, 200);
+  assert.equal(props.observations.items.properties.evidence_refs.maxItems, 4);
+  assert.equal(props.revisions.maxItems, 3);
+  assert.deepEqual([props.what_worked.maxItems, props.what_did_not_work.maxItems, props.must_not_assume.maxItems,
+    props.unavailable_dimensions.maxItems, props.limitations.maxItems, props.hypotheses.maxItems], [3, 3, 2, 2, 2, 2]);
+  assert.equal(props.must_not_assume.minItems, 1);
+  assert.match(props.unavailable_dimensions.description, /composer does not add itself/);
+  // The final analysis schema carries none of it: the budget never fails a composed analysis.
+  const final = await readJson(path.join(skill, "references/video-analysis.schema.json"));
+  assert.equal(final.properties.observations.maxItems, undefined);
+  // The shipped rules (section 7) print the same budget, so the model sees it before writing.
+  const rules = await readFile(path.join(skill, "references/diagnosis-rules.md"), "utf8");
+  assert.match(rules, /"maxItems": 8/);
+  assert.match(rules, /Write it to the budget the schema prints/);
+  assert.match(rules, /\| `cards\[\]\.why_for_you` \| 320 \| 480 \| 960 \|/);
+
+  // Nine observations with a long statement: over the budget, still ready and still composed.
+  const long = "The burnt pan is on screen from the first frame while the voice explains what went wrong. ".repeat(4);
+  const observations = Array.from({ length: 9 }, (_, i) => ({ ...JUDGMENT.observations[0], observation_id: `obs-${i + 1}`,
+    statement: i === 0 ? long : `${JUDGMENT.observations[0].statement} (${i + 1})` }));
+  await writeFile(path.join(run, "analysis/video_judgment.json"), JSON.stringify({ ...JUDGMENT, observations }));
+  const checked = JSON.parse(python("compose_video_analysis.py", ["--check-judgment-refs", "--judgment", "analysis/video_judgment.json",
+    "--evidence", "analysis/content_evidence.json", "--reference-index", "analysis/content_evidence.references.json"], run).out);
+  assert.equal(checked.status, "ready");
+  const contract = checked.view_contract;
+  assert.deepEqual(contract.display_column_targets, { headline: 80, summary: 400, "cards[].why_for_you": 320, "cards[].action": 200,
+    "cards[].hooks[].purpose": 100, "cards[].hooks[].visual_direction": 160, "next_actions[]": 120, "scores basis": 120,
+    "whole report": 2400 });
+  assert.equal(contract.creator_view.cards.why_for_you.target_display_columns, 320);
+  assert.equal(contract.creator_view.cards.hooks.target_items_on_change_card, 1);
+  assert.equal(contract.creator_view.next_actions.target_items, 2);
+  assert.match(contract.targets, /The limits are the gate/);
+  // A view over every target but within every limit is ready at once and finishes.
+  const view = creatorView();
+  view.creator_view.summary = "The burnt pan opens the video before a word is said, so a cook who has ruined one has a reason "
+    + "to stay for the cause, and the spoken line that follows names the problem in plain words while the pan is still on "
+    + "screen. What holds it back is that the reason arrives late and the middle repeats the promise without a new step, "
+    + "so the strongest change is to show the fix right after the result instead of retelling the problem twice.";
+  assert.ok(view.creator_view.summary.length > 400 && view.creator_view.summary.length < 600);
+  view.creator_view.cards[2].hooks.push({ purpose: "Open on the cause", visual_direction: "The flame turned up high under the empty pan" });
+  view.creator_view.next_actions = ["Film your own result shot.", "Test the result-first opening on your next post.",
+    "Send the retention curve for this post."];
+  await writeFile(path.join(run, "analysis/creator_view.json"), JSON.stringify(view));
+  const finished = python("finish_diagnosis.py", ["--run-dir", run, "--check", "--finish-if-ready"], run);
+  assert.equal(finished.code, 0, finished.out);
+  assert.ok(existsSync(path.join(run, "report/VIDEO_DIAGNOSIS.md")));
+  const analysis = await readJson(path.join(run, "analysis/video_analysis.json"));
+  assert.equal(analysis.observations.length, 9);
 });
 
 test("the report keeps a non-zero tenth of a second: a measured 0.4s is not printed as 0:00", () => {

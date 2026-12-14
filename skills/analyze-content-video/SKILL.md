@@ -299,8 +299,9 @@ every host (then `start_skill_run`, where available, before its printed calls).
    the evidence and are the rules file it names; read it whole when it says so. Exit 2 means the
    mode's own method lacks its evidence, or nothing arrived to analyse: do what it prints.
 6. **Write what section 7 asks**, with sections 1-4 as printed and sections 5-7 read whole:
-   for a diagnosis the judgment JSON, its reference check (which brings the view contract), the
-   creator view, and its check, which finishes the report in the same call once it is ready; for a
+   for a diagnosis the judgment JSON and the creator view in one response (section 7 carries the
+   view contract), then one check of both, which finishes the report in the same call once it is
+   ready (a host that writes one file per response uses section 7's two-step path); for a
    content read `analysis/answer.md`, then the answer in the chat; for a craft teardown
    `report/craft-teardown.md`. The brief's rules bind you as if they were written here.
    A content read writes no report and is never called a diagnosis; offer a diagnosis or craft

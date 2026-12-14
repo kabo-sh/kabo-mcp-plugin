@@ -43,6 +43,73 @@ JUDGED = (
 )
 PARTIAL_FIELDS = (*JUDGED, "unavailable_dimensions", "must_not_assume", "limitations", *COMPOSED)
 CONTENT_REF_KEYS = ("platform", "content_id", "permalink")
+# The judgment's budget, printed in the author schema (and so in the brief) before the judgment is written. The report
+# is rendered from the creator view alone; the judgment is what the view stands on, and production judgments spent most
+# of their length restating it: revisions that card 3 rewrote, what_worked lines that card 1 rewrote, and
+# unavailable_dimensions / must_not_assume / limitations entries the composer adds itself. Each array keeps room for
+# every finding a three-card report can carry (three paired lines a card) and each string one sentence. These are
+# limits the author sees, not gates: nothing rejects a judgment over them (the final analysis schema has none), so a
+# draft that runs over costs no correction call.
+JUDGMENT_BUDGET: dict[str, dict[str, Any]] = {
+    "observations": {"maxItems": 8, "description": (
+        "At most eight: the findings the creator view will cite, strongest first, one per moment and mechanism. "
+        "Merge two statements about the same moment into one; leave out a dimension that changes nothing in the "
+        "report.")},
+    "observations.statement": {"maxLength": 200, "description": (
+        "One sentence, about 25 words at most: the moment and what the cited evidence shows there. No advice and "
+        "no restatement of another observation.")},
+    "observations.evidence_refs": {"maxItems": 4, "description": (
+        "The one to four refs that show it best, copied exactly; a span of frames is cited by its first and last "
+        "frame, not every frame between them.")},
+    "hypotheses": {"maxItems": 2},
+    "hypotheses.statement": {"maxLength": 200},
+    "hypotheses.would_be_confirmed_by": {"maxLength": 120},
+    "revisions": {"maxItems": 3, "description": (
+        "At most three, the changes card 3 will carry, highest priority first. Each field one short sentence: card "
+        "3 of the creator view says it to the creator, so do not write it twice here.")},
+    "revisions.current_state": {"maxLength": 120},
+    "revisions.proposed_change": {"maxLength": 200},
+    "revisions.rationale": {"maxLength": 120},
+    "revisions.evidence_refs": {"maxItems": 3},
+    "what_worked": {"maxItems": 3, "description": (
+        "At most three short phrases, each naming a strength an observation already states; card 1 of the view "
+        "explains them.")},
+    "what_worked.items": {"maxLength": 100},
+    "what_did_not_work": {"maxItems": 3, "description": (
+        "At most three short phrases, each naming a weakness an observation already states; card 2 of the view "
+        "explains them.")},
+    "what_did_not_work.items": {"maxLength": 100},
+    "unavailable_dimensions": {"maxItems": 2, "description": (
+        "Only a dimension the composer does not add itself. It already adds the transcript when none was read, "
+        "hook_stage and sustain_stage retention when owner metrics are unavailable, and the cover's appearance "
+        "when only its address was retrieved: leave this out unless something else could not be assessed.")},
+    "unavailable_dimensions.reason": {"maxLength": 120},
+    "must_not_assume": {"maxItems": 2, "description": (
+        "One or two wrong readings specific to this video. The composer already adds the ones the evidence gaps "
+        "entail (a public play count is not reach, no retention curve, nothing said was read, the cover was not "
+        "viewed): do not repeat those.")},
+    "must_not_assume.items": {"maxLength": 120},
+    "limitations": {"maxItems": 2, "description": (
+        "Only a limit of this analysis that the evidence's own limitation lines, which the composer copies in, do "
+        "not already state; usually none.")},
+    "limitations.items": {"maxLength": 120},
+}
+
+
+def apply_budget(properties: dict[str, Any]) -> None:
+    """Write JUDGMENT_BUDGET into the projected author schema, in place. A path is `<field>`, `<field>.items` (the
+    array's item schema) or `<field>.<property>` (a property of an array's object items)."""
+    for path, budget in JUDGMENT_BUDGET.items():
+        field, _, child = path.partition(".")
+        shape = properties[field]
+        if child == "items":
+            shape = shape["items"]
+        elif child:
+            shape = shape["items"]["properties"][child]
+        for key, value in budget.items():
+            if key == "description" and shape.get("description"):
+                value = f"{shape['description']} {value}"
+            shape[key] = value
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -72,6 +139,7 @@ def judgment_schema(evidence_refs: list[str] | None = None, reference_index: Pat
             "type": "object", "additionalProperties": False,
             "properties": {field: copy.deepcopy(schema["properties"][block]["properties"][field])},
         }
+    apply_budget(properties)
     projected = {"$schema": schema["$schema"], "title": "Video judgment",
                  "type": "object", "required": ["observations"],
                  "additionalProperties": False, "properties": properties}
