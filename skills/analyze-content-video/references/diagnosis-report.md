@@ -103,7 +103,8 @@ everything else as one. A cap counted in characters is a different cap in every 
 figures were set on Chinese reports, and read as characters they gave a Latin-script report about
 a third of the room for the same content.
 
-Run `finish_diagnosis.py --check --finish-if-ready` after writing the view: it reports every field
+Run the check section 7 of the brief gives after writing the view (`finish_diagnosis.py --check
+--with-judgment --finish-if-ready` when the judgment was written in the same response): it reports every field
 over its cap and exits 3 (`needs_correction`) until the view passes; once it is `ready` it finishes
 the report in the same call. After the view's one correction, a length or repeated-sentence violation
 no longer stops the report (it is delivered and recorded), so fix lengths in that correction anyway.

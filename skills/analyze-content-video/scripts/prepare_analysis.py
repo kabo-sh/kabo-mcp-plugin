@@ -84,7 +84,7 @@ ASK_TEXT = {"identify_track": "Find the track: which song or sound the video use
                               "recognition's match when there is one, otherwise only from the metadata, on-screen "
                               "text and speech. No sound card and no whole-video viewing."}
 NEXT = {
-    "diagnosis": "write analysis/video_judgment.json as section 7 says",
+    "diagnosis": "write analysis/video_judgment.json and analysis/creator_view.json in one response as section 7 says",
     "content_read": "answer the creator in the chat as section 7 says",
     "craft_teardown": "write report/craft-teardown.md as section 7 says",
 }
@@ -803,6 +803,14 @@ def output_section(mode: str, ask: str | None = None) -> list[str]:
         # What the creator view's fields should say, read here with the rest so the view needs no read of its own.
         lines += ["Creator view reference (`references/diagnosis-report.md`), for `analysis/creator_view.json`:", "",
                   nested(DIAGNOSIS_REPORT.read_text(encoding="utf-8")), ""]
+        # The view's author contract before the judgment exists, so both files can be written in one response.
+        done = subprocess.run([sys.executable, "-B", str(SCRIPTS / "build_creator_result.py"), "--print-view-contract"],
+                              capture_output=True, text=True)
+        if done.returncode != 0:
+            raise RuntimeError("build_creator_result.py --print-view-contract failed")
+        lines += ["Creator view contract (the same one the reference check prints, before the judgment exists: the "
+                  "cards cite the observations of the judgment written in the same response):", "",
+                  "```json", done.stdout.rstrip(), "```", ""]
     elif mode == "craft_teardown":
         text = (SKILL / "references" / "craft-teardown.md").read_text(encoding="utf-8")
         start = text.index("## What may not be claimed")

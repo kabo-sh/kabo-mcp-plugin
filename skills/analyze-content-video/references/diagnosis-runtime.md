@@ -117,49 +117,76 @@ judgment, using its shapes and enums. Keep `revisions` empty for `third_party` a
 cite exact refs from the reference index. The composer supplies evidence lineage, completeness and
 the unchanged `deterministic.json` block.
 
-After saving `analysis/video_judgment.json`, run `--check-judgment-refs` (a read-only step).
+**One pass, the default.** Write `analysis/video_judgment.json` and `analysis/creator_view.json`
+(section 4) in the same response, then run the one check of both,
+`finish_diagnosis.py --check --with-judgment --finish-if-ready` (section 7 of the brief has the
+command). Section 7 also prints the creator view contract the view needs before any judgment
+exists, so nothing has to be printed between the two files; give every observation an
+`observation_id` and cite it from the cards as `observations.<observation_id>`. The grounding
+review comes first, before either file is written: compare each objective observation and
+report-bearing judgment with the images already displayed and the cues and notes it cites. A cue
+start does not establish first visual appearance; a legal frame ID does not prove the described
+object. Narrow or remove a statement they do not support before writing it.
+
+The check runs the judgment's reference check (the same function as `--check-judgment-refs` below)
+and then every gate of the final step, and lists `judgment_issues` and the view's `violations`
+together. A judgment whose citations are wrong still lets the view gates run, on a scratch copy
+without those citations, so one correction round sees both files' problems. For
+`needs_correction`, read the named evidence values, correct only those citations in the judgment
+and every listed view violation, once, together, and rerun the same command once. A judgment still
+not ready after its correction is `failed`: stop and report the gap. Never guess aliases, fetch to
+fill a citation or reopen a closed run. Index, hash, I/O and execution errors are fatal, not input
+corrections.
+
+**Two steps, still valid.** A host that writes one file per response may write the judgment
+alone and run `--check-judgment-refs` (a read-only step):
+
+```sh
+cd '<run directory>' && python3 <skill directory>/scripts/compose_video_analysis.py --check-judgment-refs --judgment analysis/video_judgment.json --evidence analysis/content_evidence.json --reference-index analysis/content_evidence.references.json
+```
+
 Advance only on `status: ready`. For `needs_correction`, read the named evidence values, correct
 only those citations once and rerun the check once. If still not ready, stop and report the gap.
-Never guess aliases, fetch to fill a citation or reopen a closed run. Index, hash, I/O and
-execution errors are fatal, not input corrections.
-
 On `ready`, read `grounding_review` through `packet_end`; the same output carries `view_contract`
-for the creator view (section 4). It places the referenced frames, images
-and literal speech beside the authored judgment; it does not certify pixel interpretation. Compare
-each objective observation and report-bearing judgment with the images already displayed. A cue
-start does not establish first visual appearance; a legal frame ID does not prove the described
-object. If a statement is unsupported, use the **same one correction opportunity** to narrow or
-remove it and rerun the check once — never a separate loop; use the `view_contract` of that last
-check. If that opportunity is spent, stop or keep the gap explicit rather than invent a claim.
-After this review, keep the saved judgment unchanged.
+for the creator view (section 4), with this run's observation references listed. It places the
+referenced frames, images and literal speech beside the authored judgment; it does not certify
+pixel interpretation. Compare as above; if a statement is unsupported, use the **same one
+correction opportunity** to narrow or remove it and rerun the check once — never a separate loop;
+use the `view_contract` of that last check. If that opportunity is spent, stop or keep the gap
+explicit rather than invent a claim. After this review, keep the saved judgment unchanged and
+write the view, checked by the same command without `--with-judgment`.
 
 ## 4. The creator view
 
-The ready reference check's `view_contract` holds the author fields, the current canonical
-observation references and the display-column limits (`build_creator_result.py
---print-view-contract --observations-from analysis/video_judgment.json` prints the same contract
-on its own; it is not a step of a run). Read it completely; what the fields should say is
+The creator view contract in section 7 of the brief, or the one a ready reference check prints as
+`view_contract`, holds the author fields, the observation references and the display-column limits
+(`build_creator_result.py --print-view-contract`, with `--observations-from
+analysis/video_judgment.json` for a saved judgment's references, prints the same contract on its
+own; it is not a step of a run). Read it completely; what the fields should say is
 `references/diagnosis-report.md`, which section 7 of the brief already
 carries whole, so it needs no read of its own. Omit the read-only `data_note` and `listen_note`. Every figure in the view, including
 next-edit timings, must trace to the composed analysis or evidence; rounding and magnitude notation
 are allowed and clock times are not numeric claims. For a new duration that is editorial advice,
 give a qualitative instruction anchored to a verified moment. Never add observations or alter the
-saved judgment to manufacture grounding. Write `analysis/creator_view.json`, then run
-`finish_diagnosis.py --check --finish-if-ready`: it runs every gate of the final step on scratch
-copies and lists each violation with its field and limit. A gate that fails does not hide the
-gates after it: every later gate whose input exists still runs, and `gates_not_run` names any that
-could not, so the one correction sees everything at once. It exits 3 on `needs_correction` (not a
-failure) and writes nothing; never chain it to another command with `&&`. Correct the view once
-for all of the violations and run the same command once more. This is the view's one correction,
-separate from the judgment's; the judgment stays as saved. On `ready` the same call runs the final
-step (section 5) and prints what it prints. A failure no view edit can fix (a derived line that
-cannot be derived from the evidence, a disagreeing measurement basis) is `failed` with exit 1:
-report it as a failed step and do not spend the correction on it. `--check` alone checks without
-finishing and says `ready`; the final step alone is the same command without `--check`.
+judgment to manufacture grounding.
+
+`finish_diagnosis.py --check --finish-if-ready` (with `--with-judgment` in one pass) runs every gate
+of the final step on scratch copies and lists each violation with its field and limit. A gate that
+fails does not hide the gates after it: every later gate whose input exists still runs, and
+`gates_not_run` names any that could not, so the one correction sees everything at once. It exits
+3 on `needs_correction` (not a failure) and writes nothing; never chain it to another command with
+`&&`. Correct the view once for all of the violations and run the same command once more. This is
+the view's one correction, separate from the judgment's, though in one pass both are made in the
+same round; a view whose gates could not run yet keeps its correction for the next check. On
+`ready` the same call runs the final step (section 5) and prints what it prints. A failure no view
+edit can fix (a derived line that cannot be derived from the evidence, a disagreeing measurement
+basis) is `failed` with exit 1: report it as a failed step and do not spend the correction on it.
+`--check` alone checks without finishing and says `ready`; the final step alone is the same command
+without `--check`.
 
 ## 5. Finishing
 
-`finish_diagnosis.py` (run by the ready `--check --finish-if-ready`) runs these six commands in
+`finish_diagnosis.py` (run by the ready `--check --finish-if-ready`, with or without `--with-judgment`) runs these six commands in
 order and stops at the first failure. It renders
 the report beside its final name and moves it into `report/` only after every gate passed, so a
 failed finish leaves no report file. Do not run them yourself, and do not call the result builder

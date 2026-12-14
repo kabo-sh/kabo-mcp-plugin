@@ -359,37 +359,53 @@ These rules hold in every mode, whatever the method cards above say.
 
 ## 7. Output contract
 
-Write `analysis/video_judgment.json` once, at its absolute run path, following the judgment schema
-below: only these fields, with its shapes and enums. Keep `revisions` empty for `third_party` and
-`unknown`. Cite exact refs as section 3 lists them; an observation resting
-on a whole-video note uses `basis` `viewer_observation` and cites the note's id. The composer
-supplies evidence lineage, completeness and the unchanged `analysis/deterministic.json` block.
+Write two files in one response, each at its absolute run path: `analysis/video_judgment.json`,
+following the judgment schema below (only these fields, with its shapes and enums), and
+`analysis/creator_view.json`, following the creator view reference and the creator view contract at
+the end of this section. Keep `revisions` empty for `third_party` and `unknown`. Cite exact refs as
+section 3 lists them; an observation resting on a whole-video note uses `basis`
+`viewer_observation` and cites the note's id. Give every observation an `observation_id` (`obs-1`,
+`obs-2`, ...): each card of the view cites at least one as `observations.<observation_id>`. The
+composer supplies evidence lineage, completeness and the unchanged `analysis/deterministic.json`
+block.
 
-Then check its references (a read-only step):
+**Ground it before writing.** Before you write either file, compare each objective observation and
+each report-bearing judgment with what it will cite: the frames and images already displayed, the
+cues and the notes. A cue start does not establish first visual appearance, and a legal frame ID
+does not prove the described object. Narrow or leave out a statement they do not support, and let
+the view say only what those observations hold. This is the grounding review the two-step path
+below does after its reference check; here it comes first, because no check prints the sources
+again.
+
+Then check both files and finish in one call. Run it after both files are saved, in the same
+response when the host runs its calls in order. It runs the judgment's reference check and every
+gate of the final step on scratch copies and lists each judgment issue and each view violation with
+its field and limit; only when everything passes does it run the final step in the same call:
+
+```sh
+cd '<run directory>' && python3 <skill directory>/scripts/finish_diagnosis.py --run-dir '<run directory>' --check --with-judgment --finish-if-ready
+```
+
+It exits 3 on `needs_correction`, which is the correction signal, not a failure, and writes
+nothing; never chain it to another command with `&&`. Correct every entry of `judgment_issues` in
+`analysis/video_judgment.json` and every entry of `violations` in `analysis/creator_view.json`
+once, together, in one response, and run the same command once more: that is each file's one
+correction. Never guess aliases, fetch to fill a citation or rewrite the judgment to get past a
+view gate. If a file is still not ready after its correction, stop and report the gap; a view whose
+gates could not run yet (`gates_not_run`) keeps its correction for the next check. `failed` (exit
+1) is a step no correction can fix, and ends the run. When it is ready it prints the final report;
+the deliverable is `report/VIDEO_DIAGNOSIS.md`, delivered as *Delivery* in `SKILL.md` says.
+
+**Two-step path.** A host that writes one file per response may instead write the judgment alone,
+check its references with this read-only command (on `ready` it prints `grounding_review`, for the
+comparison above, and the same `view_contract` with this run's observation references listed),
+then write the view and run the command above without `--with-judgment`. Each check there has its
+own one correction, as `references/diagnosis-runtime.md` *The judgment* and *The creator view*
+describe:
 
 ```sh
 cd '<run directory>' && python3 <skill directory>/scripts/compose_video_analysis.py --check-judgment-refs --judgment analysis/video_judgment.json --evidence analysis/content_evidence.json --reference-index analysis/content_evidence.references.json
 ```
-
-Advance only on `status: ready`, with one correction opportunity in total, as
-`references/diagnosis-runtime.md` *The judgment* describes. On `ready` the check also prints
-`view_contract`: the creator view's author fields, its canonical observation references and the
-display-column limits. Read it completely with the creator view reference at the end of this
-section (already read with these rules), and write `analysis/creator_view.json` once.
-
-Then check the view and finish in one call. The check runs every gate of the final step on scratch
-copies and lists each violation with its field and limit; only when every gate passes does it run
-the final step in the same call:
-
-```sh
-cd '<run directory>' && python3 <skill directory>/scripts/finish_diagnosis.py --run-dir '<run directory>' --check --finish-if-ready
-```
-
-It exits 3 on `needs_correction`, which is the correction signal, not a failure, and writes
-nothing. Correct `analysis/creator_view.json` once for every violation listed together (the view's
-one correction; the judgment stays as saved) and run the same command once more. If it is still
-not ready, stop and report the gap. When it is ready it prints the final report; the deliverable is
-`report/VIDEO_DIAGNOSIS.md`, delivered as *Delivery* in `SKILL.md` says.
 
 Judgment schema:
 
@@ -801,7 +817,8 @@ everything else as one. A cap counted in characters is a different cap in every 
 figures were set on Chinese reports, and read as characters they gave a Latin-script report about
 a third of the room for the same content.
 
-Run `finish_diagnosis.py --check --finish-if-ready` after writing the view: it reports every field
+Run the check section 7 of the brief gives after writing the view (`finish_diagnosis.py --check
+--with-judgment --finish-if-ready` when the judgment was written in the same response): it reports every field
 over its cap and exits 3 (`needs_correction`) until the view passes; once it is `ready` it finishes
 the report in the same call. After the view's one correction, a length or repeated-sentence violation
 no longer stops the report (it is delivered and recorded), so fix lengths in that correction anyway.
@@ -909,3 +926,157 @@ and `ContentEvidence` objects, which travel alongside and are where anyone check
 look. Keeping them out of the creator's text is *Delivery* in `SKILL.md`; this is a second thing. Copying
 them into `details` duplicates the audit layer into the object the App renders, and the two copies
 then drift.
+
+Creator view contract (the same one the reference check prints, before the judgment exists: the cards cite the observations of the judgment written in the same response):
+
+```json
+{
+  "title": "Creator view author contract (not a complete JSON Schema)",
+  "document": {
+    "decision": {
+      "type": "string",
+      "required": true,
+      "allowed": {
+        "keep": "It works: keep this cut (or this format next time); the changes in card 3 are small.",
+        "recut": "Re-edit the footage already shot, as card 3 says; no new shooting.",
+        "replace": "The change needs new footage or a new version: reshoot or replace what card 3 names.",
+        "borrow": "The creator said they want to learn from or copy it: use the mechanism card 3 describes in their own next video.",
+        "skip": "The creator said they want to learn from or copy it, but nothing here transfers to their own videos; card 3 says what to do instead.",
+        "neutral": "No stated wish to learn from or copy it: a neutral reading of why it works, where it falls short and what to take from it; no orders for the creator's own video."
+      },
+      "allowed_by_ownership": {
+        "own_published, own_unpublished": [
+          "keep",
+          "recut",
+          "replace"
+        ],
+        "third_party, unknown": [
+          "borrow",
+          "skip",
+          "neutral"
+        ]
+      },
+      "meaning": "The one decision the report stands on, for this ownership state (allowed_by_ownership); cards 2 and 3 carry the detail. Whose video it is (section 3 of the brief) picks the values: keep, recut or replace for the creator's own video; otherwise choose borrow or skip only when the creator's own words say they want to learn from it, copy it or make one like it, and neutral otherwise (a bare link, \"analyze this\", \"why did this go viral\" state no such wish). The choice sets the report's framing and its labels."
+    },
+    "length": {
+      "type": "string",
+      "required": false,
+      "allowed": {
+        "standard": "The default: the whole report within the standard limits below.",
+        "detailed": "Only when the creator's own words ask for a detailed, complete or in-depth version: the same shape with detailed_display_column_limits in place of every standard limit, the inline ones included. Never after a quick first read of a long video."
+      }
+    },
+    "creator_view": "object described below"
+  },
+  "creator_view": {
+    "required": [
+      "language",
+      "headline",
+      "summary",
+      "cards",
+      "next_actions"
+    ],
+    "derived_read_only": {
+      "data_note": "The builder derives one sampling line from evidence and card citations, in the creator's language for zh, en, ar, de, es, fr, hi, id, ja, ko, pt, vi and in English otherwise. Omit this field; it never records how many pixels were viewed.",
+      "listen_note": "For a local file whose sound was measured but heard by no whole-video viewing, the builder adds one line asking the creator to listen for what the measurement found: the music's fit and track when other sound plays, sung or spoken when words play over music, the voice when speech was heard, the effects when there are cuts or onsets. Omit this field and do not repeat it in a card."
+    },
+    "strings": [
+      "language",
+      "headline",
+      "summary"
+    ],
+    "language": "The creator's language as a BCP 47 tag such as zh-CN or en: the language of the creator's own messages in this conversation, never the video's language. A bare link carries none of their words: use their earlier messages, and en when there are none. The primary subtag picks the report's own labels and data_note: zh, en, ar, de, es, fr, hi, id, ja, ko, pt, vi render in that language; any other renders them in English.",
+    "cards": {
+      "count": 3,
+      "roles_in_order": [
+        "strengths",
+        "improve",
+        "recommend"
+      ],
+      "required": [
+        "title",
+        "why_for_you",
+        "action",
+        "evidence_refs"
+      ],
+      "strings": [
+        "title",
+        "why_for_you",
+        "action"
+      ],
+      "why_for_you": {
+        "type": "string",
+        "nonempty_lines": 3,
+        "max_display_columns": 480,
+        "limits_note": "Inline limits here are the standard ones; a detailed view uses detailed_display_column_limits.",
+        "pairing": "The same line index pairs strength, supported weakness, and next change."
+      },
+      "action": {
+        "type": "string",
+        "max_display_columns": 320,
+        "label": "The report prints its own label before each action, and a heading over each card is yours: start no action or line with a label, and never use one as a heading."
+      },
+      "evidence_refs": {
+        "type": "array of strings",
+        "at_least_one_from": "observations.<observation_id> of an observation in analysis/video_judgment.json, written in the same response",
+        "format": "observations. followed by the observation_id exactly as the judgment writes it (observations.obs-1), never a bare id; give every observation an observation_id. A frame_id may be added beside it to point at footage worth reusing."
+      },
+      "hooks": {
+        "type": "array of objects",
+        "required_on_card_index": 2,
+        "min_items_on_change_card": 1,
+        "max_items_on_change_card": 2,
+        "fields": {
+          "purpose": "string, at most 160 display columns",
+          "visual_direction": "string, at most 240 display columns",
+          "spoken_line": "optional string",
+          "on_screen_text": "optional string: the exact words to put on screen",
+          "time_range": "optional moment in this video, in seconds as the evidence records them: a span \"4.03–6.13s\" (start, en dash, end, then s) or one moment \"5.03s\". The report prints it as m:ss. Name what is there in on_screen_text or visual_direction; never give one for a still image or for a new opening that is not in this cut."
+        }
+      }
+    },
+    "scores": {
+      "required": false,
+      "when": "Only when the creator asked for a score, rating or grade; otherwise leave it out.",
+      "shape": {
+        "scale": "10, or 5 or 100 when the creator named that scale",
+        "items": "1-8 objects {dimension, score, basis, evidence_refs}: each dimension they asked about (or hook, pacing, clarity, visuals, sound, ending), a score from 0 to scale, a one-sentence basis naming the moment, and at least one canonical observations.<id> reference to an observation of the video itself (frames, speech, sound, on-screen or caption text), never only to the post's numbers; no score for what the evidence cannot see",
+        "overall": "optional {score, basis}: one line saying what it weighs"
+      },
+      "never": "a prediction or promise of views, reach or virality"
+    },
+    "next_actions": {
+      "type": "array of non-empty strings",
+      "min_items": 1,
+      "max_items": 3,
+      "max_display_columns_each": 160
+    }
+  },
+  "display_column_limits": {
+    "headline": 100,
+    "summary": 600,
+    "cards[].why_for_you": 480,
+    "cards[].action": 320,
+    "cards[].hooks[].purpose": 160,
+    "cards[].hooks[].visual_direction": 240,
+    "next_actions[]": 160,
+    "scores basis": 160,
+    "whole report": 3600
+  },
+  "detailed_display_column_limits": {
+    "headline": 100,
+    "summary": 900,
+    "cards[].why_for_you": 960,
+    "cards[].action": 480,
+    "cards[].hooks[].purpose": 240,
+    "cards[].hooks[].visual_direction": 360,
+    "next_actions[]": 240,
+    "scores basis": 240,
+    "whole report": 7200
+  },
+  "whole_report": "The whole report counts every string the view carries but data_note and listen_note; the standard limit is about 1,800 Chinese characters. State each point and each limit once in the whole report: the check rejects a sentence said twice.",
+  "width_rule": "Count each full-width or wide Unicode character as two display columns, all others as one; count the complete field including line breaks. Stay well under each limit: one column over fails the report.",
+  "check": "After writing analysis/video_judgment.json and analysis/creator_view.json, run finish_diagnosis.py --check --with-judgment --finish-if-ready: it checks the judgment's references and every view gate together, lists each issue with its field and exits 3 on needs_correction; correct both files once, together, and run it once more. On ready it finishes the report in the same call.",
+  "scope": "Judgment or completed analysis supplies observation IDs only. Read references/diagnosis-report.md whole for evidence-grounded content, localization and hooks."
+}
+```

@@ -5,7 +5,7 @@ This is the final business phase, after the host has read the evidence and the a
 video_judgment.json and creator_view.json. It does not fetch, judge, change evidence, finalize a
 host run or retry a failed step. The host's normal final wrapper owns that one transition.
 
-    python3 finish_diagnosis.py --run-dir <run> [--check [--finish-if-ready]]
+    python3 finish_diagnosis.py --run-dir <run> [--check [--with-judgment] [--finish-if-ready]]
 
 `--check` runs the same steps on scratch copies and writes no report: it prints every
 violation the creator view has against the delivery gates (field, limit and value), so the one
@@ -21,6 +21,14 @@ the same call and prints exactly what the final step prints (the report, then it
 other verdict it prints the check's verdict and writes nothing, as `--check` alone does.
 The final step renders the report beside its final name and moves it into place only after every
 gate passed, so a failed finish leaves no `report/VIDEO_DIAGNOSIS.md` behind.
+
+`--check --with-judgment` is the one-pass check, for a judgment and a view written in the same response: it first runs
+the judgment's reference check (`compose_video_analysis.py --check-judgment-refs`, the same function) and then every
+view gate, and lists the judgment's issues and the view's violations together, so one correction round fixes both
+files. A judgment whose citations are wrong still lets the view gates run, on a scratch copy with those citations left
+out, so the round sees the view's violations too. Each file keeps its one correction: a judgment whose references are
+still wrong after its correction is a failed step (exit 1), and a view keeps its correction for the next check when
+its gates could not run.
 """
 from __future__ import annotations
 
@@ -60,31 +68,39 @@ def view_can_fix(found: list[str]) -> bool:
 
 
 CHECKS = "view-check.json"
+# The counter of the judgment's corrections in the same file, written only by the one-pass check (--with-judgment).
+JUDGMENT_KEY = "judgment_needs_correction"
 
 
-def corrections(run: Path) -> int:
-    """How many times a check of this run's view answered needs_correction."""
+def _counts(run: Path) -> dict:
     try:
-        value = json.loads((run / "analysis" / CHECKS).read_text(encoding="utf-8")).get("needs_correction")
-    except (OSError, ValueError, AttributeError):
-        return 0
+        value = json.loads((run / "analysis" / CHECKS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def corrections(run: Path, key: str = "needs_correction") -> int:
+    """How many times a check of this run's view (or, with JUDGMENT_KEY, its judgment) answered needs_correction."""
+    value = _counts(run).get(key)
     return value if isinstance(value, int) and value > 0 else 0
 
 
-def count_correction(run: Path) -> None:
+def count_correction(run: Path, key: str = "needs_correction") -> None:
+    counts = _counts(run)
+    counts[key] = corrections(run, key) + 1
     try:
-        (run / "analysis" / CHECKS).write_text(json.dumps({"needs_correction": corrections(run) + 1}) + "\n",
-                                                encoding="utf-8")
+        (run / "analysis" / CHECKS).write_text(json.dumps(counts) + "\n", encoding="utf-8")
     except OSError:
         pass
 
 
 def commands(run: Path, analysis_out: Path, result_out: Path, report_out: Path,
-             soft: bool = False) -> list[list[str]]:
+             soft: bool = False, judgment: Path | None = None) -> list[list[str]]:
     scripts = Path(__file__).resolve().parent
     analysis = run / "analysis"
     steps = [
-        ["compose_video_analysis.py", "--judgment", analysis / "video_judgment.json",
+        ["compose_video_analysis.py", "--judgment", judgment or analysis / "video_judgment.json",
          "--evidence", analysis / "content_evidence.json", "--deterministic", analysis / "deterministic.json",
          "--request", analysis / "video-analysis-request.json", "--output", analysis_out],
         ["validate_video_analysis.py", analysis_out, analysis / "content_evidence.json",
@@ -111,7 +127,10 @@ def violations(output: str) -> list[str]:
 NEEDS = {"render_video_report.py": "build_creator_result.py", "validate_creator_shape.py": "build_creator_result.py",
          "validate_creator_report.py": "render_video_report.py"}
 # What each view gate checks, in the words of the view contract, so a violation reads as the field to change.
-GATE_TEXT = {"build_creator_result.py": "the view's required fields and next_actions",
+GATE_TEXT = {"compose_video_analysis.py": "composing the analysis the view is checked against (runs once the "
+                                          "judgment's observation ids can be cited)",
+             "validate_video_analysis.py": "the composed analysis against the evidence and whose video it is (runs once "
+                                           "the judgment's references are corrected)","build_creator_result.py": "the view's required fields and next_actions",
              "render_video_report.py": "rendering the report from the view",
              "validate_creator_shape.py": "card order, field limits, citations and wording against the analysis",
              "validate_creator_report.py": "internal names in the rendered report"}
@@ -121,22 +140,88 @@ CORRECTION_TEXT = (
     "a full-width character is two). Rewrite a field that is too long whole, shorter, rather than trimming its end; cite only "
     "the `observations.<id>` references the contract lists. The judgment stays as saved. Then run this check once "
     "more; advance to the final step only on status ready.")
+# The one-pass check's correction: both files in the same round.
+COMBINED_CORRECTION_TEXT = (
+    "Correct once, in one response, every item above together: analysis/video_judgment.json for each entry of "
+    "judgment_issues (copy the ref exactly as section 3 of the brief lists it, or cite one that shows the statement; "
+    "keep every observation_id the view cites), and analysis/creator_view.json for each entry of violations (each names "
+    "the field and, for a length, its limit; rewrite a field that is too long whole, shorter; cite only "
+    "`observations.<id>` of observations in the judgment). Then run this same command once more; advance only on "
+    "status ready. This is each file's one correction.")
+JUDGMENT_SPENT_TEXT = ("the judgment's one correction is spent and its references are still not ready: stop and report "
+                       "the gap; do not rewrite the judgment again")
 
 
-def check(run: Path, *, quiet_ready: bool = False) -> int:
+def judgment_check(run: Path) -> tuple[list[dict], dict | None]:
+    """The judgment's reference check, as compose_video_analysis.py --check-judgment-refs runs it, for the one-pass
+    check. Returns the issues and a copy of the judgment with each wrong citation left out (for the view gates to run
+    on while the judgment awaits its correction), or None for that copy when the observation ids themselves cannot be
+    cited, which no view can be checked against. Errors the check treats as fatal (evidence, index, shapes) raise."""
+    import compose_video_analysis as compose
+    import build_creator_result
+    analysis = run / "analysis"
+    path = analysis / "video_judgment.json"
+    evidence, _ = compose.bound_evidence(analysis / "content_evidence.json",
+                                         analysis / "content_evidence.references.json")
+    judgment = compose.load(path)
+    if compose.assign_missing_observation_ids(judgment):
+        # Saved, as the reference check saves them, so the final composition cites the same ids.
+        path.write_text(json.dumps(judgment, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    issues = compose.judgment_reference_issues(judgment, evidence)
+    try:
+        build_creator_result.view_contract(judgment)
+    except SystemExit as error:
+        return issues + [{"field": "observations", "message": str(error)}], None
+    if not issues:
+        return [], judgment
+    scratch = json.loads(json.dumps(judgment))
+    wrong: dict[tuple[str, int], set[int]] = {}
+    for issue in issues:
+        field, _, rest = issue["field"].partition("[")
+        index, _, position = rest.partition("].evidence_refs[")
+        wrong.setdefault((field, int(index)), set()).add(int(position.rstrip("]")))
+    for (field, index), positions in wrong.items():
+        refs = scratch[field][index]["evidence_refs"]
+        scratch[field][index]["evidence_refs"] = [ref for at, ref in enumerate(refs) if at not in positions]
+    return issues, scratch
+
+
+def check(run: Path, *, quiet_ready: bool = False, with_judgment: bool = False) -> int:
     """Every gate of the final step, on scratch copies; the run itself is left untouched. `quiet_ready` prints
     nothing on `ready`, so a finish in the same call prints only what the final step prints.
 
     A view gate that fails does not end the check: every later gate whose input exists still runs, so the
-    violations are listed together for the view's one correction instead of one gate at a time."""
+    violations are listed together for the view's one correction instead of one gate at a time. `with_judgment`
+    runs the judgment's reference check first and lists its issues beside the view's violations (judgment_check)."""
     failed_steps: dict[str, list[str]] = {}
     not_run: list[str] = []
     soft = corrections(run) > 0
+    judgment_issues: list[dict] = []
+    stand_in: dict | None = None
+    if with_judgment:
+        try:
+            judgment_issues, stand_in = judgment_check(run)
+        except (SystemExit, OSError, ValueError, KeyError) as error:
+            print(json.dumps({"status": "failed", "step": "judgment reference check", "errors": [str(error)]},
+                             ensure_ascii=False, indent=1))
+            return FAILED
+        if judgment_issues and corrections(run, JUDGMENT_KEY) > 0:
+            print(json.dumps({"status": "failed", "step": "judgment reference check", "errors": [JUDGMENT_SPENT_TEXT],
+                              "judgment_issues": judgment_issues}, ensure_ascii=False, indent=1))
+            return FAILED
     with tempfile.TemporaryDirectory(prefix="acv-check-") as scratch:
         scratch_dir = Path(scratch)
+        stand_in_path = None
+        if judgment_issues and stand_in is not None:
+            stand_in_path = scratch_dir / "video_judgment.json"
+            stand_in_path.write_text(json.dumps(stand_in, ensure_ascii=False), encoding="utf-8")
         for command in commands(run, scratch_dir / "video_analysis.json", scratch_dir / "creator-task-result.json",
-                                scratch_dir / REPORT, soft):
+                                scratch_dir / REPORT, soft, stand_in_path):
             step = Path(command[2]).name
+            if judgment_issues and (stand_in is None or step == "validate_video_analysis.py"):
+                # Nothing to check the view against, or the analysis check, which reads the citations being corrected.
+                not_run.append(step)
+                continue
             if NEEDS.get(step) in failed_steps or NEEDS.get(step) in not_run:
                 not_run.append(step)
                 continue
@@ -148,18 +233,25 @@ def check(run: Path, *, quiet_ready: bool = False) -> int:
                 print(json.dumps({"status": "failed", "step": step, "errors": found}, ensure_ascii=False, indent=1))
                 return FAILED
             failed_steps[step] = found
-    if failed_steps:
-        verdict: dict = {"status": "needs_correction", "step": next(iter(failed_steps)),
-                         "violations": [line for found in failed_steps.values() for line in found]}
+    if failed_steps or judgment_issues:
+        verdict: dict = {"status": "needs_correction"}
+        if judgment_issues:
+            verdict["judgment_issues"] = judgment_issues
+            count_correction(run, JUDGMENT_KEY)
+        verdict["step"] = next(iter(failed_steps)) if failed_steps else "judgment reference check"
+        verdict["violations"] = [line for found in failed_steps.values() for line in found]
         if len(failed_steps) > 1:
             verdict["gates"] = {step: GATE_TEXT[step] for step in failed_steps}
         if not_run:
             verdict["gates_not_run"] = not_run
-        count_correction(run)
+        if failed_steps:
+            count_correction(run)
         print(json.dumps(verdict, ensure_ascii=False, indent=1))
-        print(CORRECTION_TEXT + (" The gates in gates_not_run could not run until the view builds; they check "
-                                 + "; ".join(GATE_TEXT[step] for step in not_run) + ": recheck those against the "
-                                 "view contract before you save." if not_run else ""))
+        view_gates = [step for step in not_run if step in VIEW_STEPS]
+        print((COMBINED_CORRECTION_TEXT if with_judgment else CORRECTION_TEXT)
+              + (" The gates in gates_not_run could not run yet; they check "
+                 + "; ".join(GATE_TEXT[step] for step in not_run) + ": recheck the view against the view contract "
+                 "before you save." if view_gates else ""))
         return NEEDS_CORRECTION
     if not quiet_ready:
         print(json.dumps({"status": "ready"}))
@@ -218,18 +310,24 @@ def main() -> int:
                         help="run every gate on scratch copies and print each violation; write nothing. "
                              "Exit 0 is ready, 3 is needs_correction (correct the view, not a failure), "
                              "1 is a failed step")
+    parser.add_argument("--with-judgment", action="store_true",
+                        help="with --check: the one-pass check, for a judgment and a view written in the same "
+                             "response: run the judgment's reference check first and list its issues beside the "
+                             "view's violations, for one correction of both")
     parser.add_argument("--finish-if-ready", action="store_true",
                         help="with --check: when the check is ready, run the final step in the same call and print "
                              "exactly what it prints")
     args = parser.parse_args()
     if args.finish_if_ready and not args.check:
         parser.error("--finish-if-ready goes with --check")
+    if args.with_judgment and not args.check:
+        parser.error("--with-judgment goes with --check")
     run = args.run_dir.resolve()
     if not (run / "analysis").is_dir():
         parser.error("--run-dir must name the existing reserved run containing analysis/")
     if not args.check:
         return finish(run)
-    verdict = check(run, quiet_ready=args.finish_if_ready)
+    verdict = check(run, quiet_ready=args.finish_if_ready, with_judgment=args.with_judgment)
     return finish(run) if args.finish_if_ready and verdict == READY else verdict
 
 

@@ -55,18 +55,22 @@ def record(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[str, Any]:
-    """Describe the author input using the same constraints as the delivery gate."""
+def view_contract(analysis: dict[str, Any] | None, subject: str | None = None) -> dict[str, Any]:
+    """Describe the author input using the same constraints as the delivery gate.
+
+    With no analysis it is the contract before the judgment exists, for a view written in the same response as the
+    judgment (the one-pass path): the cards then cite the observations that judgment holds, and the decision is chosen
+    from the run's ownership state, which section 3 of the brief names."""
     from validate_creator_shape import (
         CARD_REQUIRED, CARD_COUNT, CARD_ROLES, LINES_PER_CARD, FIELD_LIMITS, REPORT_LIMIT,
         DETAILED_FIELD_LIMITS, DETAILED_REPORT_LIMIT, CHANGE_CARD, CHANGE_HOOK_MIN, CHANGE_HOOK_MAX,
         OBSERVATION_REF, DECISIONS, OWN_STATES, decisions_for,
     )
-    observations = analysis.get("observations")
-    if not isinstance(observations, list) or not observations:
+    observations = None if analysis is None else analysis.get("observations")
+    if analysis is not None and (not isinstance(observations, list) or not observations):
         raise SystemExit("view author contract requires analysis.observations to be a non-empty array")
     identifiers = []
-    for index, observation in enumerate(observations):
+    for index, observation in enumerate(observations or []):
         identifier = record(observation).get("observation_id")
         if not isinstance(identifier, str) or not identifier.strip():
             raise SystemExit(f"analysis.observations[{index}].observation_id must be a non-empty string")
@@ -76,9 +80,12 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
         if identifier in identifiers:
             raise SystemExit(f"analysis has duplicate observation_id {identifier!r}; references are ambiguous")
         identifiers.append(identifier)
-    subject = analysis.get("subject_state") or subject
+    subject = (analysis or {}).get("subject_state") or subject
     allowed = decisions_for(subject) if subject else {key: value for group in DECISIONS.values()
                                                       for key, value in group.items()}
+    by_state = None if subject else {
+        "own_published, own_unpublished": list(decisions_for("own_published")),
+        "third_party, unknown": list(decisions_for("unknown"))}
     def columns(limits: dict[str, int], whole: int) -> dict[str, int]:
         return {"headline": limits["headline"], "summary": limits["summary"],
                 "cards[].why_for_you": limits["card.why_for_you"], "cards[].action": limits["card.action"],
@@ -87,7 +94,12 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                 "next_actions[]": limits["next_action"], "scores basis": limits["score.basis"],
                 "whole report": whole}
     own = subject in OWN_STATES
-    framing = ("The creator's own video: diagnose it and say what to change." if own else
+    framing = ("Whose video it is (section 3 of the brief) picks the values: keep, recut or replace for the creator's "
+               "own video; otherwise choose borrow or skip only when the creator's own words say they want to learn "
+               "from it, copy it or make one like it, and neutral otherwise (a bare link, \"analyze this\", \"why did "
+               "this go viral\" state no such wish). The choice sets the report's framing and its labels."
+               if not subject else
+               "The creator's own video: diagnose it and say what to change." if own else
                "Not the creator's own video. Choose borrow or skip only when the creator's own words say they want to "
                "learn from it, copy it or make one like it; otherwise choose neutral (a bare link, \"analyze this\", "
                "\"why did this go viral\" state no such wish). The choice sets the report's framing and its labels.")
@@ -96,8 +108,9 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
         "document": {
             "decision": {"type": "string", "required": True,
                          "allowed": allowed,
+                         **({"allowed_by_ownership": by_state} if by_state else {}),
                          "meaning": "The one decision the report stands on, for this ownership state "
-                                    f"({subject or 'see allowed'}); cards 2 and 3 carry the detail. {framing}"},
+                                    f"({subject or 'allowed_by_ownership'}); cards 2 and 3 carry the detail. {framing}"},
             "length": {"type": "string", "required": False, "allowed": {
                 "standard": "The default: the whole report within the standard limits below.",
                 "detailed": "Only when the creator's own words ask for a detailed, complete or in-depth version: the "
@@ -124,9 +137,17 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                            "label": "The report prints its own label before each action, and a heading over each "
                                     "card is yours: start no action or line with a label, and never use one as a "
                                     "heading."},
-                "evidence_refs": {"type": "array of strings", "at_least_one_from":
-                                  [f"observations.{identifier}" for identifier in identifiers],
-                                  "format": "Use these canonical references verbatim, not bare observation IDs."},
+                "evidence_refs": ({"type": "array of strings", "at_least_one_from":
+                                   [f"observations.{identifier}" for identifier in identifiers],
+                                   "format": "Use these canonical references verbatim, not bare observation IDs."}
+                                  if analysis is not None else
+                                  {"type": "array of strings", "at_least_one_from":
+                                   "observations.<observation_id> of an observation in analysis/video_judgment.json, "
+                                   "written in the same response",
+                                   "format": "observations. followed by the observation_id exactly as the judgment "
+                                             "writes it (observations.obs-1), never a bare id; give every observation "
+                                             "an observation_id. A frame_id may be added beside it to point at "
+                                             "footage worth reusing."}),
                 "hooks": {"type": "array of objects", "required_on_card_index": CHANGE_CARD,
                           "min_items_on_change_card": CHANGE_HOOK_MIN,
                           "max_items_on_change_card": CHANGE_HOOK_MAX,
@@ -155,7 +176,9 @@ def view_contract(analysis: dict[str, Any], subject: str | None = None) -> dict[
                         "standard limit is about 1,800 Chinese characters. State each point and each limit once in "
                         "the whole report: the check rejects a sentence said twice.",
         "width_rule": "Count each full-width or wide Unicode character as two display columns, all others as one; count the complete field including line breaks. Stay well under each limit: one column over fails the report.",
-        "check": "After writing analysis/creator_view.json, run finish_diagnosis.py --check: it prints every violation with its field and limit and exits 3 on needs_correction, 0 on ready. Correct the view once, check once more, then run the final step.",
+        "check": ("After writing analysis/creator_view.json, run finish_diagnosis.py --check: it prints every violation with its field and limit and exits 3 on needs_correction, 0 on ready. Correct the view once, check once more, then run the final step."
+                  if analysis is not None else
+                  "After writing analysis/video_judgment.json and analysis/creator_view.json, run finish_diagnosis.py --check --with-judgment --finish-if-ready: it checks the judgment's references and every view gate together, lists each issue with its field and exits 3 on needs_correction; correct both files once, together, and run it once more. On ready it finishes the report in the same call."),
         "scope": "Judgment or completed analysis supplies observation IDs only. Read references/diagnosis-report.md whole for evidence-grounded content, localization and hooks.",
     }
 
@@ -395,13 +418,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build CreatorTaskResult from the creator view and this run's analysis")
     parser.add_argument("--print-view-contract", action="store_true")
     parser.add_argument("--observations-from", type=Path,
-                        help="Judgment or completed analysis used only for observation IDs")
+                        help="Judgment or completed analysis used only for observation IDs; without it the contract "
+                             "is the one before the judgment exists (a view written in the same response)")
     for name in ("creator-view", "analysis", "evidence", "request", "output"):
         parser.add_argument(f"--{name}", type=Path)
     args = parser.parse_args()
     if args.print_view_contract:
         if args.observations_from is None:
-            parser.error("--observations-from is required for --print-view-contract")
+            if any(getattr(args, name) is not None for name in ("creator_view", "analysis", "evidence", "request", "output")):
+                parser.error("--print-view-contract accepts only --observations-from")
+            print(json.dumps(view_contract(None), indent=2, ensure_ascii=False))
+            return 0
         if any(getattr(args, name) is not None for name in ("creator_view", "analysis", "evidence", "request", "output")):
             parser.error("--print-view-contract accepts only --observations-from")
         print(json.dumps(contract_for(args.observations_from), indent=2, ensure_ascii=False))
