@@ -4,7 +4,7 @@ description: "Write a specific next Reel or video proposal from a stated topic, 
 license: MIT
 compatibility: "Requires Python 3 and read and write access to a local workspace. Optional saved-script access requires the Kabo MCP at https://kabo.sh/mcp-pub. Source-video facts and channel samples come from the creator or existing evidence. Optional image operations need host image download, resize and preview. Kabo permissions, saved scripts only: workspace:read to read, workspace:write to save or replace on request."
 metadata:
-  version: "0.2.55"
+  version: "0.2.56"
   platform_agnostic: "true"
 allowed-tools: list_scripts get_script save_script update_script start_skill_run
 ---
@@ -13,6 +13,11 @@ allowed-tools: list_scripts get_script save_script update_script start_skill_run
 
 Run this in a foreground sub-agent when the host has one and wait for its result; never run it in
 the background and promise a later report. Otherwise follow the same steps in the main thread.
+
+**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+- **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
+- **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
+- **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.
 
 Write the requested script or packaging and keep its selected promise, evidence basis, originality
 boundaries and Creator constraints. A request for one concrete next video (title, opening, screen

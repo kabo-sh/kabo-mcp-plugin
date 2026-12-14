@@ -2,6 +2,18 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.76
+
+- Bump `SKILL.md` `metadata.version` on the four Skills modified in 1.0.75 that declare an explicit version (`create-script-and-packaging` 0.2.56, `optimize-creator-brand` 0.3.26, `price-creator-brand-deals` 0.4.16, `remake-viral-video` 1.0.35) so Web overlay publishing advances cleanly above the live versions.
+
+## 1.0.75
+
+- All 20 Skills that call Kabo MCP tools now include a unified sign-in fallback rule: when Kabo tools are unavailable or require authentication, stop instead of silently switching data sources or fabricating data, and give exact `/mcp-pub` sign-in steps for Codex, Claude Code, and other clients (#254).
+- `review-creator-account` answers best/worst video questions directly up front from available public metrics before noting public-snapshot limits (#254).
+- `research-tiktok-trends` and `analyze-content-video` add pacing and opening-only scope guidance to reduce redundant pagination and heavy full-video fan-out when only the opening hook is requested (#254).
+- `INSTALL.md`, `README.md`, and `docs/installation.md` add troubleshooting for local `HTTPS_PROXY` (`export NO_PROXY="${NO_PROXY:+$NO_PROXY,}kabo.sh"`), one-step Codex recovery with full scopes and opening a new task, and deduplicating Claude Code cloud vs local plugin connectors (#254).
+- `kabo-sh@0.0.6` installer: `doctor` now checks installed Claude Code and Codex Kabo status, proxy bypass configuration, and `kabo.sh` reachability; `install` appends a `NO_PROXY` tip when `HTTPS_PROXY` is set without `kabo.sh` and clarifies the readiness note.
+
 ## 1.0.74
 
 - Video analysis reverts the 1.0.73 prompt and reference condensation to restore pre-1.0.73 diagnosis compliance and cost baseline; all other Skills remain unchanged.

@@ -29,6 +29,11 @@ Anything that would need the creator's confirmation is skipped and listed at the
 supports one, run this Skill in a foreground sub-agent and wait for its final result before
 replying; never run it in the background and promise the result later.
 
+**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+- **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
+- **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
+- **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.
+
 ## Ground rules
 
 - **Talk to the creator in everyday words.** Everything you say to the creator, including lines
@@ -198,7 +203,9 @@ cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' e
 cd '<run directory>' && python3 '<skill directory>/scripts/creator_library.py' comments --envelope '<comments file from the list>'
 ```
 
-No comments, or a failed comments call, is stated in the review; it never blocks it.
+No comments, or a non-authentication comments failure, is stated in the review and never blocks it;
+if the comments call returns an authentication or sign-in error, stop and follow the Kabo sign-in
+guidance above.
 
 **Facts, then the review.**
 
