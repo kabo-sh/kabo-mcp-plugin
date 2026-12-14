@@ -2,6 +2,10 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.77
+
+- `analyze-content-video` writes less and in fewer model calls: the judgment has a budget (at most eight observations, one sentence each, capped references and revisions) and is written in one pass with the creator view, checked together by `finish_diagnosis.py --check --with-judgment --finish-if-ready` (#252). Measured on the Web host over 11 videos: median 97 s against 115 s for text requests and 77 s for bare links, with claim accuracy not lower. The three preloaded references now total about 104 KB; the Web host's preload cap was raised to 128 KiB before this release.
+
 ## 1.0.76
 
 - Bump `SKILL.md` `metadata.version` on the four Skills modified in 1.0.75 that declare an explicit version (`create-script-and-packaging` 0.2.56, `optimize-creator-brand` 0.3.26, `price-creator-brand-deals` 0.4.16, `remake-viral-video` 1.0.35) so Web overlay publishing advances cleanly above the live versions.
