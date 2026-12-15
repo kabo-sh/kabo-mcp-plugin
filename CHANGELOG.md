@@ -2,6 +2,11 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.79
+
+- Compact all 22 Skill descriptions from 9,838 to 4,087 characters to keep the shared skill list below Claude Code's 30,000-character budget warning, while leaving Skill bodies, tools, and installer files unchanged (#260).
+- Bump `SKILL.md` `metadata.version` patch versions on the six explicitly versioned Skills (`create-script-and-packaging` 0.2.58, `optimize-creator-brand` 0.3.28, `plan-content-calendar` 0.1.30, `price-creator-brand-deals` 0.4.18, `remake-viral-video` 1.0.37, `review-thumbnail` 0.1.8) and keep the calendar schema constant and thumbnail bundle test in sync (#260).
+
 ## 1.0.78
 
 - `kabo-sh@0.0.7` installer: protect desktop Skills in Doubao, DeepSeek and Qwen against overwriting same-name unmarked or edited folders, stage replacements with automatic rollback if the final rename fails, validate host options before detection, bound CLI probes/installs with timeouts, and isolate host/malformed-config failures (#257).
