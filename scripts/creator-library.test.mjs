@@ -213,6 +213,21 @@ test("the three Skills' instructions no longer reference removed commands, files
   assert.doesNotMatch(texts["pick-daily-viral-videos"], /times what @author usually gets|author_typical_views|pillar it matches/);
 });
 
+test("a YouTube snapshot that records the channel's display name (with spaces) as the handle still ingests under the @username the creator gave", async t => {
+  const temp = await workspace(t);
+  const library = run("path", "--workspace", temp, "--platform", "youtube", "--handle", "@Example_Channel").library;
+  const t0 = "2026-10-20T08:00:00Z";
+  const file = path.join(temp, "yt.json");
+  const rows = history(t0).map(row => ({ ...row, format: "youtube_long_video", url: `https://www.youtube.com/watch?v=${row.content_id}` }));
+  await writeFile(file, JSON.stringify({ schema_version: "public-content-snapshot.v1", snapshot_id: "yt", observed_at: t0, platform: "youtube",
+    creators: [{ creator_id: "c-1", handle: "Example Channel Display Name", source_url: "https://www.youtube.com/channel/c-1" }], items: rows }));
+  const first = run("ingest", "--library", library, "--snapshot", file, "--handle", "@Example_Channel");
+  assert.equal(first.created, true);
+  const saved = JSON.parse(await readFile(path.join(library, "library.json"), "utf8"));
+  assert.equal(saved.handle, "example_channel");
+  assert.equal(saved.creator_id, "c-1");
+});
+
 test("building the library records the bind time; a post published afterwards is reviewed once after 24 hours, and the equal-age baseline comes from other posts", async t => {
   const temp = await workspace(t);
   const located = run("path", "--workspace", temp, "--platform", "instagram", "--handle", "@Maker");

@@ -149,6 +149,14 @@ def normalize_handle(raw):
     return handle
 
 
+def same_handle(snapshot_handle, handle):
+    """Whether a snapshot row's handle names this account, without ever failing.
+
+    A YouTube snapshot row can carry the channel's display name ("Some Channel", with spaces) in place of an @username;
+    that is not a malformed input from the creator, so it simply does not match instead of aborting the ingest."""
+    return str(snapshot_handle or "").strip().lstrip("@").lower() == handle
+
+
 def library_path(workspace, platform, handle):
     if platform not in PLATFORMS:
         fail("Platform must be one of: " + ", ".join(PLATFORMS))
@@ -372,7 +380,7 @@ def cmd_ingest(args):
         if not args.handle:
             fail("The first ingest needs --handle, the account this library belongs to")
         handle = normalize_handle(args.handle)
-        owner = next((row for row in creators if normalize_handle(row.get("handle") or "x") == handle), None)
+        owner = next((row for row in creators if same_handle(row.get("handle"), handle)), None)
         if owner is None and len(creators) == 1:
             owner = creators[0]  # A YouTube channel name can differ from its custom link; when only one account was read, it is the creator's own
         if owner is None:
@@ -399,7 +407,7 @@ def cmd_ingest(args):
     if library.get("creator_id") is None:
         # A library built by bootstrap does not know the account id yet: claim it by account name; when only one
         # account was read, it is the creator's own.
-        claimed = next((row for row in creators if normalize_handle(row.get("handle") or "x") == library["handle"]), None)
+        claimed = next((row for row in creators if same_handle(row.get("handle"), library["handle"])), None)
         if claimed is None and len(creators) == 1:
             claimed = creators[0]
         if claimed is None:
