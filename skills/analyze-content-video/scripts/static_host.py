@@ -37,8 +37,7 @@ DOWNLOAD_TIMEOUT = 60
 # reads; over the cap the server thins only the body, never the opening or the close. The overview sheets of a
 # video past 50 s (at most 16, acv_timing.OVERVIEW_MAX_SHEETS) are not frames and do not count against the cap; they
 # are read first, adding at most two reads.
-FRAME_CAPS = dict.fromkeys(("public_video_extract_keyframes", "public_video_extract_keyframes_hosted_media",
-                            "public_video_extract_keyframes_hosted_stream"), 120)
+FRAME_CAPS = {"public_video_extract_keyframes": 120}
 # Closed set of types an artifact download may declare -> file extension to write. Text is written as .txt, the same as stage's inline text: .json would be read in by
 # persist_envelope as an envelope candidate. Anything outside the set (including application/octet-stream) is not written.
 ARTIFACT_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
@@ -53,6 +52,8 @@ CONNECTOR_TOOLS = {
     "public-video-media/collect_public_metadata": "public_video_collect_public_metadata",
     "public-video-media/fetch_transcript": "public_video_fetch_transcript",
     "public-video-media/extract_keyframes": "public_video_extract_keyframes",
+    # Accepted only as the name a collect_video_media record gives the billing identity that answered; job-call
+    # refuses them as call targets (call public_video_extract_keyframes).
     "public-video-media/extract_keyframes_hosted_media": "public_video_extract_keyframes_hosted_media",
     "public-video-media/extract_keyframes_hosted_stream": "public_video_extract_keyframes_hosted_stream",
     "public-video-media/measure_media_signals": "public_video_measure_media_signals",
@@ -883,6 +884,10 @@ def job_call(tool, raw_parameters, attempt):
     """The arguments of one deferred media call, with its idempotency_key beside `parameters`."""
     if not (tool.startswith("public_video_") and tool in CONNECTOR_TOOLS.values()):
         raise ValueError("Not a deferred media tool of this Skill: " + tool)
+    if tool in ("public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream"):
+        # Billing identities, not capabilities: the server picks one from the URL. A composite record may still name
+        # them (the identity that answered), so they stay accepted as evidence, but a call names only the capability.
+        raise ValueError(tool + " is a billing identity; call public_video_extract_keyframes, the server routes by URL")
     if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
         raise ValueError("--attempt must be a positive integer")
     parameters = json.loads(raw_parameters)
