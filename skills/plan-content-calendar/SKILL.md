@@ -1,10 +1,10 @@
 ---
 name: plan-content-calendar
-description: "Build a reviewable four-week or date-range content calendar (up to 91 days), or propose which already-selected item fits one exact publish slot, from selected ideas, script packages, production state and publish-timing results. Also CSV/ICS export and reminder or publish-preparation handoffs. Use for planning when to post what, or questions like which one to post at 4pm today. Not for research, choosing new ideas, rewriting content, inventing a best time, uploading or publishing."
+description: "Schedule selected content over up to 91 days, choose a post for a specific slot, export CSV/ICS or prepare reminders. Requires existing ideas and timing evidence. Does not publish."
 license: MIT
 compatibility: "Requires Python 3 and read and write access to a local workspace. Uses no Kabo data tools: every input is an artifact the creator or another Skill already produced in this workspace."
 metadata:
-  version: "0.1.29"
+  version: "0.1.30"
 ---
 
 # Plan Content Calendar

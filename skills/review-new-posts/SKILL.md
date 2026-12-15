@@ -1,6 +1,6 @@
 ---
 name: review-new-posts
-description: "Daily account check for a creator: review every new post that has passed 24 hours, compared with their own earlier posts at the same age, plus an account recap (follower change, last 7 days against typical views, each content pillar from their Kabo profile when there are any, one recommendation). Builds its own library on the first run. Safe to run unattended from a daily schedule. Use for 'review my new posts', 'how is my new video doing', 'how is my account this week'. Public metrics only."
+description: "Review posts after 24 hours against the creator's earlier posts at the same age. Recap followers, seven-day views and pillars using public data. Builds a library on first run. Supports daily schedules."
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, a persistent workspace for the creator's library, which this Skill builds on its first run (without one it rebuilds it on every run), and script network access to kabo.sh and the signed storage.googleapis.com links Kabo results return. Kabo permissions: data; optional workspace:read to read the creator's pillars from Kabo; workspace:write only in a run the creator starts by hand, to save pillars that are still waiting to sync."
 allowed-tools: get_kabo_info get_research_data_download collect_account_history instagram_list_comments youtube_list_comments tiktok_discovery_list_comments list_connected_accounts get_creator_profile update_content_preferences

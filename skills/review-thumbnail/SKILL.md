@@ -1,10 +1,10 @@
 ---
 name: review-thumbnail
-description: "Review and compare one to three uploaded video thumbnails, and their title when one is given, using ten editorial pass/fail checks, concrete reasons and fixes. Identify the first changes and recommend a candidate when justified. Use when a creator asks to critique or choose thumbnails."
+description: "Compare one to three uploaded thumbnails and optional titles with ten checks. Give reasons, fixes and a preferred candidate when justified."
 license: MIT
 compatibility: "Requires a vision-capable host, local file read/write access, Python 3 and Pillow for static image decoding and small-image preparation. Inline file delivery requires a host capability that displays an existing Markdown file unchanged. No Kabo data permission or backend checker is required."
 metadata:
-  version: "0.1.7"
+  version: "0.1.8"
   platform_agnostic: "true"
 ---
 

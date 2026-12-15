@@ -1,6 +1,6 @@
 ---
 name: analyze-creator-competitors
-description: "Discover and compare Instagram or YouTube competitors from a creator, product, niche or Instagram seed post: comparable accounts, positioning gaps, recurring content mechanisms and same-account outliers. Use for competitor discovery, account comparisons and evidence about competitors' hooks or structures. Not for writing a specific next Reel, script or copy, or generating selectable topic ideas; a reference account or post link alone is not a competitor-research request."
+description: "Find and compare Instagram or YouTube competitors by niche, creator, product or seed post. Identify positioning gaps, common hooks and outliers. Route draft and idea requests separately."
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, read and write access to a local workspace, and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission: data."
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download read_research_data_artifacts collect_instagram_trend_candidates collect_youtube_trend_candidates lookup_instagram_post collect_account_history instagram_search_accounts instagram_search_profiles instagram_list_comments youtube_search_channels youtube_get_channel youtube_list_comments start_skill_run
