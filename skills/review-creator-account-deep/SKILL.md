@@ -24,7 +24,11 @@ many steps and minutes of media jobs, and wait for its final result before reply
 the background and tell the user the report will come later. Without a foreground sub-agent, follow
 the same steps in the main thread.
 
-**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+On `credits_exhausted` from any Kabo call, stop fetching. Keep prior progress and never retry or save the error as evidence. Explain the limit and any reset time. Share a link only if Kabo supplied it.
+
+**Kabo connection.** If Kabo is connected but a required tool is missing, stop that step and name the tool. Ask the user to check enabled plugins and open a new task. Plugins can share a tool limit, so signing in again will not help. Skip optional tools as instructed.
+
+If Kabo is disconnected or returns an authentication error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
 - **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
 - **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
 - **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.
@@ -58,7 +62,7 @@ again"); never reserve a second run, refetch completed data, write an envelope y
 judgment to get past a validator. If the host cannot run these scripts, save complete tool results
 or display images, say which step is not possible here before claiming anything.
 
-**Declare the run.** Right after the run directory is reserved (from `init`, or the `run_directory` that `fetch_catalog.py --workspace` prints), call the Kabo tool `start_skill_run` once with `skill_id` `review-creator-account-deep` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. If it fails with `credits_exhausted`, tell the user their credits are used up, give them the link in the error, and stop. If the tool is not available, continue without it.
+**Declare the run.** Right after the run directory is reserved (from `init`, or the `run_directory` that `fetch_catalog.py --workspace` prints), call the Kabo tool `start_skill_run` once with `skill_id` `review-creator-account-deep` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. If the tool is not available, continue without it.
 
 ## Data calls
 

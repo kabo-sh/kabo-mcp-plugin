@@ -16,7 +16,7 @@
    },
    "quick": {
     "basis": "这是对这条 {minutes} 分钟视频的快速初看：全片抽看了 {frames} 张画面，{speech}。",
-    "offer": "完整分析大约需要 {eta} 分钟，会再用一次视频额度；回复“深度分析”即可开始。",
+    "offer": "完整分析大约需要 {eta} 分钟。回复“深度分析”即可开始。",
     "speech": {
      "captions": "台词用的是平台字幕",
      "full": "台词全片都听了",
@@ -40,7 +40,7 @@
    },
    "quick": {
     "basis": "This is a quick first read of this {minutes}-minute video: {frames} frames sampled across it, {speech}.",
-    "offer": "A full analysis takes about {eta} minutes and uses one more video credit; reply \"full analysis\" to start it.",
+    "offer": "A full analysis takes about {eta} minutes. Reply \"full analysis\" to start it.",
     "speech": {
      "captions": "the speech from the platform's captions",
      "full": "the speech heard in full",
@@ -121,7 +121,7 @@
    },
    "quick": {
     "basis": "Esta es una primera lectura rápida de este video de {minutes} minutos: {frames} fotogramas tomados a lo largo del video, {speech}.",
-    "offer": "Un análisis completo tarda unos {eta} minutos y usa un crédito de video más; responde \"análisis completo\" para empezarlo.",
+    "offer": "Un análisis completo tarda unos {eta} minutos. Responde \"análisis completo\" para empezarlo.",
     "speech": {
      "captions": "la voz sale de los subtítulos de la plataforma",
      "full": "la voz se escuchó completa",
@@ -202,7 +202,7 @@
    },
    "quick": {
     "basis": "Esta é uma primeira leitura rápida deste vídeo de {minutes} minutos: {frames} quadros amostrados ao longo dele, {speech}.",
-    "offer": "Uma análise completa leva cerca de {eta} minutos e usa mais um crédito de vídeo; responda \"análise completa\" para começar.",
+    "offer": "Uma análise completa leva cerca de {eta} minutos. Responda \"análise completa\" para começar.",
     "speech": {
      "captions": "a fala veio das legendas da plataforma",
      "full": "a fala foi ouvida por inteiro",
@@ -283,7 +283,7 @@
    },
    "quick": {
     "basis": "Das ist ein schneller erster Blick auf dieses {minutes}-minütige Video: {frames} Bilder über das ganze Video verteilt, {speech}.",
-    "offer": "Eine vollständige Analyse dauert etwa {eta} Minuten und verbraucht ein weiteres Video-Guthaben; antworte mit „vollständige Analyse“, um sie zu starten.",
+    "offer": "Eine vollständige Analyse dauert etwa {eta} Minuten. Antworte mit „vollständige Analyse“, um sie zu starten.",
     "speech": {
      "captions": "der gesprochene Text aus den Untertiteln der Plattform",
      "full": "der Ton vollständig angehört",
@@ -364,7 +364,7 @@
    },
    "quick": {
     "basis": "Ceci est une première lecture rapide de cette vidéo de {minutes} minutes : {frames} images prises sur toute sa durée, {speech}.",
-    "offer": "Une analyse complète prend environ {eta} minutes et utilise un crédit vidéo de plus ; réponds « analyse complète » pour la lancer.",
+    "offer": "Une analyse complète prend environ {eta} minutes. Réponds « analyse complète » pour la lancer.",
     "speech": {
      "captions": "les paroles tirées des sous-titres de la plateforme",
      "full": "les paroles écoutées en entier",
@@ -445,7 +445,7 @@
    },
    "quick": {
     "basis": "これは {minutes} 分の動画をざっと見た最初の結果です：全体から {frames} 枚の画面を抜き出し、{speech}。",
-    "offer": "完全な分析には約 {eta} 分かかり、動画クレジットをもう1回分使います。「詳しく分析」と返信すると始まります。",
+    "offer": "完全な分析には約 {eta} 分かかります。「詳しく分析」と返信すると始まります。",
     "speech": {
      "captions": "セリフはプラットフォームの字幕を使いました",
      "full": "セリフは最後まで聞き取りました",
@@ -526,7 +526,7 @@
    },
    "quick": {
     "basis": "이 {minutes}분짜리 영상을 빠르게 먼저 훑어본 결과입니다: 영상 전체에서 화면 {frames}장을 뽑아 봤고, {speech}.",
-    "offer": "전체 분석은 약 {eta}분 걸리고 영상 크레딧을 한 번 더 사용합니다. \"전체 분석\"이라고 답하면 시작합니다.",
+    "offer": "전체 분석은 약 {eta}분 걸립니다. \"전체 분석\"이라고 답하면 시작합니다.",
     "speech": {
      "captions": "대사는 플랫폼 자막을 사용했습니다",
      "full": "대사는 끝까지 들었습니다",
@@ -607,7 +607,7 @@
    },
    "quick": {
     "basis": "Ini adalah tinjauan cepat pertama untuk video {minutes} menit ini: {frames} frame diambil di sepanjang video, {speech}.",
-    "offer": "Analisis lengkap memakan sekitar {eta} menit dan memakai satu kredit video lagi; balas \"analisis lengkap\" untuk memulainya.",
+    "offer": "Analisis lengkap memakan sekitar {eta} menit. Balas \"analisis lengkap\" untuk memulainya.",
     "speech": {
      "captions": "ucapan diambil dari teks bawaan platform",
      "full": "ucapan didengar sampai habis",
@@ -688,7 +688,7 @@
    },
    "quick": {
     "basis": "Đây là bản xem nhanh đầu tiên của video dài {minutes} phút này: lấy {frames} khung hình trải khắp video, {speech}.",
-    "offer": "Phân tích đầy đủ mất khoảng {eta} phút và dùng thêm một lượt video; trả lời \"phân tích đầy đủ\" để bắt đầu.",
+    "offer": "Phân tích đầy đủ mất khoảng {eta} phút. Trả lời \"phân tích đầy đủ\" để bắt đầu.",
     "speech": {
      "captions": "lời thoại lấy từ phụ đề của nền tảng",
      "full": "lời thoại được nghe hết",
@@ -769,7 +769,7 @@
    },
    "quick": {
     "basis": "هذه قراءة أولى سريعة لهذا الفيديو الذي مدته {minutes} دقيقة: {frames} لقطة مأخوذة على امتداده، {speech}.",
-    "offer": "يستغرق التحليل الكامل نحو {eta} دقيقة ويستخدم رصيد فيديو إضافيًا واحدًا؛ ردّ بـ\"تحليل كامل\" لبدئه.",
+    "offer": "يستغرق التحليل الكامل نحو {eta} دقيقة. ردّ بـ\"تحليل كامل\" لبدئه.",
     "speech": {
      "captions": "والكلام من ترجمة المنصة النصية",
      "full": "والكلام مسموع بالكامل",
@@ -850,7 +850,7 @@
    },
    "quick": {
     "basis": "यह इस {minutes} मिनट के वीडियो की एक त्वरित पहली झलक है: पूरे वीडियो से {frames} फ़्रेम लिए गए, {speech}।",
-    "offer": "पूरा विश्लेषण लगभग {eta} मिनट लेता है और एक और वीडियो क्रेडिट इस्तेमाल करता है; शुरू करने के लिए \"पूरा विश्लेषण\" लिखकर जवाब दें।",
+    "offer": "पूरा विश्लेषण लगभग {eta} मिनट लेता है। शुरू करने के लिए \"पूरा विश्लेषण\" लिखकर जवाब दें।",
     "speech": {
      "captions": "बोली गई बातें प्लेटफ़ॉर्म के कैप्शन से ली गईं",
      "full": "बोली गई बातें पूरी सुनी गईं",

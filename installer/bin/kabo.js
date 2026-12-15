@@ -34,13 +34,20 @@ const HOST_NAMES = {
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
-const option = (name) => {
-  const i = argv.indexOf(name);
-  return i >= 0 ? argv[i + 1] : undefined;
-};
-const command = argv.find((a, i) => !a.startsWith("-") && argv[i - 1] !== "--host") || "install";
 const dryRun = flag("--dry-run");
-const forcedHost = option("--host");
+let command;
+let forcedHost;
+let invalidArgs = false;
+for (let i = 0; i < argv.length; i++) {
+  const arg = argv[i];
+  if (arg === "--host" || arg.startsWith("--host=")) {
+    const value = arg === "--host" ? argv[++i] : arg.slice("--host=".length);
+    if (forcedHost || (value !== "all" && !HOSTS.includes(value))) invalidArgs = true;
+    forcedHost = value;
+  } else if (!arg.startsWith("-") && !command) command = arg;
+  else if (!["--dry-run", "--help", "-h", "--version", "-v"].includes(arg)) invalidArgs = true;
+}
+command ??= "install";
 
 const out = (line = "") => process.stdout.write(`${line}\n`);
 const exists = (p) => {
@@ -51,9 +58,13 @@ const exists = (p) => {
   }
 };
 
+const PROBE = { timeout: 3000, killSignal: "SIGKILL" };
+const detected = new Map();
 function has(bin) {
-  const probe = spawnSync(bin, ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
-  return !probe.error && probe.status === 0;
+  if (detected.has(bin)) return detected.get(bin);
+  const probe = spawnSync(bin, ["--version"], { ...PROBE, stdio: "ignore", shell: process.platform === "win32" });
+  detected.set(bin, !probe.error && probe.status === 0);
+  return detected.get(bin);
 }
 
 function run(bin, args, env) {
@@ -62,11 +73,13 @@ function run(bin, args, env) {
   if (dryRun) return true;
   const result = spawnSync(bin, args, {
     stdio: "inherit",
+    timeout: 120000,
+    killSignal: "SIGKILL",
     shell: process.platform === "win32" && bin !== process.execPath,
     env: env ? { ...process.env, ...env } : process.env,
   });
   if (result.error || result.status !== 0) {
-    out(`  That command did not finish (exit ${result.status ?? result.error.code}).`);
+    out(`  That command did not finish (exit ${result.error?.code ?? result.signal ?? result.status ?? "unknown"}).`);
     return false;
   }
   return true;
@@ -87,10 +100,9 @@ const WORKBUDDY_BUILDS = {
 
 function workBuddyCli(host) {
   const build = WORKBUDDY_BUILDS[host];
-  const candidates = [
-    path.join("/Applications", build.app, ...MAC_CLI),
-    path.join(HOME, "Applications", build.app, ...MAC_CLI),
-  ];
+  const local = path.join(HOME, "Applications", build.app, ...MAC_CLI);
+  if (process.env.KABO_DETECT_FOLDERS_ONLY === "1") return exists(local) ? local : undefined;
+  const candidates = [path.join("/Applications", build.app, ...MAC_CLI), local];
   if (process.env.LOCALAPPDATA && build.windowsDir) {
     candidates.push(
       path.join(process.env.LOCALAPPDATA, "Programs", build.windowsDir, "resources", "app.asar.unpacked", "cli", "bin", "codebuddy"),
@@ -128,11 +140,16 @@ const DEEPSEEK = {
 const AGENTS_SKILLS_DIR = path.join(HOME, ".agents", "skills"); // read by Doubao Work, DeepSeek Harness and Codex
 
 function appPresent(app) {
+  if (!detected.has(app)) detected.set(app, detectApp(app));
+  return detected.get(app);
+}
+
+function detectApp(app) {
   if (exists(app.dataDir)) return true;
   if (process.env.KABO_DETECT_FOLDERS_ONLY === "1") return false;
   if (app.apps.some(exists)) return true;
   if (app.bundleId && process.platform === "darwin") {
-    const probe = spawnSync("mdfind", [`kMDItemCFBundleIdentifier == '${app.bundleId}'`], { encoding: "utf8" });
+    const probe = spawnSync("mdfind", [`kMDItemCFBundleIdentifier == '${app.bundleId}'`], { ...PROBE, encoding: "utf8" });
     if (!probe.error && probe.status === 0 && probe.stdout.trim()) return true;
   }
   return false;
@@ -158,6 +175,7 @@ function detect() {
 // added, or an earlier run), `marketplace add` fails with a source conflict. Reuse the existing one.
 function marketplaceKnown(bin, pre = [], env) {
   const probe = spawnSync(bin, [...pre, "plugin", "marketplace", "list"], {
+    ...PROBE,
     encoding: "utf8",
     shell: process.platform === "win32" && bin !== process.execPath,
     env: env ? { ...process.env, ...env } : process.env,
@@ -167,7 +185,7 @@ function marketplaceKnown(bin, pre = [], env) {
 }
 
 function addMarketplace(bin, pre = [], env) {
-  if (marketplaceKnown(bin, pre, env)) {
+  if (!dryRun && marketplaceKnown(bin, pre, env)) {
     out("  Marketplace kabo-mcp-plugin is already registered; using it.");
     return true;
   }
@@ -215,10 +233,11 @@ function installClaudeCode() {
 
 function installCodex() {
   out("Codex");
-  const ok =
-    run("codex", ["plugin", "marketplace", "add", REPO]) &&
-    run("codex", ["plugin", "add", "kabo@kabo-plugin-openai"]);
-  if (!ok) return { host: "Codex", ok: false };
+  if (!run("codex", ["plugin", "marketplace", "add", REPO])) {
+    out(`  If kabo-plugin-openai already points at a local clone, keep it and follow ${REPO_URL}/blob/stable/docs/installation.md#codex`);
+    return { host: "Codex", ok: false };
+  }
+  if (!run("codex", ["plugin", "add", "kabo@kabo-plugin-openai"])) return { host: "Codex", ok: false };
   return {
     host: "Codex",
     ok: true,
@@ -356,8 +375,62 @@ function installMuse() {
 
 // ---------- Doubao Work, Qwen Work, DeepSeek Harness (desktop apps) ----------
 
-// Copies every Kabo Skill folder in full (all files) into `target`. Only folders whose names are Kabo Skill
-// names are replaced; anything else in `target` stays as it is.
+// A name alone is never proof of ownership. Leave unmarked and locally edited copies alone.
+const MARKER = ".kabo-installed";
+function skillDigest(dir) {
+  const hash = require("node:crypto").createHash("sha256");
+  function visit(folder) {
+    for (const name of fs.readdirSync(folder).sort()) {
+      if (folder === dir && name === MARKER) continue;
+      const file = path.join(folder, name);
+      const stat = fs.lstatSync(file);
+      if (!stat.isDirectory() && !stat.isFile()) throw new Error("Unsupported Skill entry");
+      hash.update(JSON.stringify([path.relative(dir, file), stat.isFile() ? stat.size : null]));
+      if (stat.isDirectory()) visit(file);
+      else hash.update(fs.readFileSync(file));
+    }
+  }
+  visit(dir);
+  return hash.digest("hex");
+}
+
+function managedSkill(dir) {
+  const marker = path.join(dir, MARKER);
+  try {
+    return fs.lstatSync(dir).isDirectory() && fs.lstatSync(marker).isFile() &&
+      fs.readFileSync(marker, "utf8") === skillDigest(dir);
+  } catch {
+    return false;
+  }
+}
+
+function copySkill(source, dest) {
+  const temp = fs.mkdtempSync(path.join(path.dirname(dest), ".kabo-"));
+  const next = path.join(temp, "next");
+  const old = path.join(temp, "old");
+  let restore = false;
+  try {
+    if (!fs.lstatSync(source).isDirectory()) throw new Error("Expected a Skill directory");
+    fs.cpSync(source, next, { recursive: true });
+    fs.writeFileSync(path.join(next, MARKER), skillDigest(next), { flag: "wx" });
+    if (fs.lstatSync(dest, { throwIfNoEntry: false })) {
+      if (!managedSkill(dest)) {
+        out(`  Conflict: skipped ${dest} (unrecognized or locally modified Skill).`);
+        return false;
+      }
+      fs.renameSync(dest, old);
+      restore = true;
+    }
+    fs.renameSync(next, dest);
+    restore = false;
+    return true;
+  } finally {
+    // If rollback itself fails, leave the backup in place for manual recovery.
+    if (restore) fs.renameSync(old, dest);
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
 function copySkillFolders(target) {
   const names = dryRun && !exists(path.join(CLONE_DIR, "skills")) ? ["<each skill>"] : skillNames();
   if (!names.length) {
@@ -366,18 +439,17 @@ function copySkillFolders(target) {
   }
   out(`$ copy ${names.length} Skill folders  ${path.join(CLONE_DIR, "skills")}/*  ->  ${target}/`);
   if (dryRun) return names.length;
+  let copied = 0;
   try {
     fs.mkdirSync(target, { recursive: true });
     for (const name of names) {
-      const dest = path.join(target, name);
-      fs.rmSync(dest, { recursive: true, force: true });
-      fs.cpSync(path.join(CLONE_DIR, "skills", name), dest, { recursive: true });
+      if (copySkill(path.join(CLONE_DIR, "skills", name), path.join(target, name))) copied++;
     }
   } catch (error) {
     out(`  Could not copy the Skills: ${error.message}`);
     return -1;
   }
-  return names.length;
+  return copied;
 }
 
 // ~/.agents/skills is shared: Doubao Work, DeepSeek Harness and Codex all read it. Installing for one of them also
@@ -464,7 +536,7 @@ function installQwenWork() {
     try {
       config = JSON.parse(fs.readFileSync(file, "utf8"));
     } catch (error) {
-      out(`  ${file} is not valid JSON (${error.message}). Not touching it; fix or remove it and run this again.`);
+      out(`  ${path.basename(file)}: ${error instanceof SyntaxError ? "invalid JSON" : "read error"}. Not touching it.`);
       return { host: "Qwen Work", ok: false };
     }
     if (!config || typeof config !== "object" || Array.isArray(config)) {
@@ -633,7 +705,10 @@ function installSkillsOnly() {
       `Skills are in ${path.join(CLONE_DIR, "skills")}. Import each folder as a skill, or read a Skill's SKILL.md from there when the user asks for it.`,
       `Add the connection: ${connectionNote}.`,
       "  ChatGPT: open Plugins, find Kabo and add it.",
-      "  Doubao Work, Qwen Work, DeepSeek Harness: run  npx kabo-sh install --host doubao | qwen-work | deepseek  instead; those three have their own installers.",
+      "  For Doubao Work, Qwen Work or DeepSeek Harness, choose one command:",
+      "  npx kabo-sh install --host doubao     # Doubao Work",
+      "  npx kabo-sh install --host qwen-work  # Qwen Work",
+      "  npx kabo-sh install --host deepseek   # DeepSeek Harness",
       "The user signs in to Kabo in the browser. Never ask for a password, token or API key.",
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
@@ -672,7 +747,8 @@ function help() {
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
+  } catch (error) {
+    if (error.code !== "ENOENT") out(`  ${path.basename(file)}: ${error instanceof SyntaxError ? "invalid JSON" : "read error"}.`);
     return null;
   }
 }
@@ -729,7 +805,12 @@ function inspectClaudeKabo() {
     for (const [key, value] of Object.entries(entries)) {
       if (!/^kabo@/i.test(key)) continue;
       const item = Array.isArray(value) ? value[0] : value;
-      const info = item?.installPath ? readKaboPluginDir(item.installPath) : null;
+      if (!item) continue;
+      if (typeof item.installPath !== "string" || !item.installPath.trim()) {
+        out("  installed_plugins.json: invalid installPath.");
+        continue;
+      }
+      const info = readKaboPluginDir(item.installPath);
       const version = info?.version || (typeof item?.version === "string" ? item.version : null);
       return { source: key, version, url: info?.url || null };
     }
@@ -822,8 +903,14 @@ async function doctor() {
       : `  install would use: ${found[0]}`,
   );
   out("Kabo status:");
-  out(`  Claude Code: ${formatKaboInfo(inspectClaudeKabo())}`);
-  out(`  Codex: ${formatKaboInfo(inspectCodexKabo())}`);
+  for (const [name, inspect] of [["Claude Code", inspectClaudeKabo], ["Codex", inspectCodexKabo]]) {
+    try {
+      out(`  ${name}: ${formatKaboInfo(inspect())}`);
+    } catch {
+      out(`  ${name}: could not inspect configuration.`);
+    }
+  }
+  out("  Sign-in was not checked.");
   const proxy = proxyState();
   if (!proxy.hasProxy) out("  proxy: none");
   else if (proxy.bypassed) out("  proxy: HTTPS_PROXY is set (kabo.sh is in NO_PROXY)");
@@ -841,7 +928,7 @@ function askForHost(hosts) {
   out(`Found more than one assistant on this computer: ${hosts.map((host) => HOST_NAMES[host]).join(", ")}.`);
   out("Nothing was installed. Choose the assistant to install Kabo into and run its command:");
   const width = Math.max(...hosts.map((host) => host.length));
-  for (const host of hosts) out(`  npx -y kabo-sh install --host ${host.padEnd(width)}   ${HOST_NAMES[host]}`);
+  for (const host of hosts) out(`  npx -y kabo-sh install --host ${host.padEnd(width)}   # ${HOST_NAMES[host]}`);
   out("To install into all of them at once:  npx -y kabo-sh install --host all");
   out("");
   out("If you are an AI assistant running this for your user, run the command for the assistant you are and");
@@ -850,11 +937,6 @@ function askForHost(hosts) {
 }
 
 function install() {
-  if (forcedHost && forcedHost !== "all" && !HOSTS.includes(forcedHost)) {
-    out(`Unknown host: ${forcedHost}. Use one of: ${HOSTS.join(", ")}, all`);
-    process.exitCode = 1;
-    return;
-  }
   out(`Kabo installer ${VERSION}${dryRun ? " (dry run: nothing is changed)" : ""}`);
   out("");
   let hosts = forcedHost && forcedHost !== "all" ? [forcedHost] : detect();
@@ -866,7 +948,14 @@ function install() {
     askForHost(hosts);
     return;
   }
-  const results = hosts.map((host) => INSTALLERS[host]());
+  const results = hosts.map((host) => {
+    try {
+      return INSTALLERS[host]();
+    } catch (error) {
+      out(`  ${HOST_NAMES[host]}: ${error.code || error.name}.`);
+      return { host: HOST_NAMES[host], ok: false };
+    }
+  });
   out("");
   if (results.length > 1) {
     out(`Results for ${results.length} assistants. Each block applies only to the assistant it names.`);
@@ -895,7 +984,10 @@ function install() {
   process.exitCode = failed ? 1 : 0;
 }
 
-if (flag("--version") || flag("-v")) out(VERSION);
+if (invalidArgs || (forcedHost && command !== "install")) {
+  out(`Invalid arguments. Use install with at most one --host <name> or --host=<name>. Choose from: ${HOSTS.join(", ")}, all`);
+  process.exitCode = 1;
+} else if (flag("--version") || flag("-v")) out(VERSION);
 else if (flag("--help") || flag("-h") || command === "help") help();
 else if (command === "doctor") {
   doctor().catch((error) => {

@@ -4,7 +4,7 @@ description: "Have Kabo make a finished MP4: remake a reference video (talking, 
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub with its video tools, Python 3 for local file uploads, and network access from scripts to the signed storage.googleapis.com upload links that Kabo tool results return. Kabo permission: video (projects, plan checks, production, replies, status, cancel and local file uploads) and public video data (transcripts and keyframes of a reference)."
 metadata:
-  version: "1.0.35"
+  version: "1.0.36"
   platform_agnostic: "true"
 allowed-tools: start_video_project upload_file check_video_plan make_video reply_to_video get_remake_video public_video_fetch_transcript public_video_extract_keyframes
 ---
@@ -19,7 +19,9 @@ A remake takes 30 min to 3 hours, mostly waiting on the runner. If the host has 
 sub-agents, run this Skill in one and relay its whole final result (path, spend, review); never run
 it in the background and promise the video later. Otherwise follow the steps in the main thread.
 
-**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+**Kabo connection.** If Kabo is connected but a required tool is missing, stop that step and name the tool. Ask the user to check enabled plugins and open a new task. Plugins can share a tool limit, so signing in again will not help. Skip optional tools as instructed.
+
+If Kabo is disconnected or returns an authentication error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
 - **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
 - **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
 - **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.

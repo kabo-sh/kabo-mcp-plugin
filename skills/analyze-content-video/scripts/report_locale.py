@@ -173,7 +173,7 @@ def quick_basis(quick: Any, language: str) -> str:
 
 
 def quick_offer(quick: Any, language: str) -> str:
-    """The closing line of a quick first read: the offer of a full analysis with its time and its one more credit."""
+    """The closing line of a quick first read: the offer of a full analysis with a time estimate."""
     found = _quick_words(quick, language)
     if not found:
         return ""

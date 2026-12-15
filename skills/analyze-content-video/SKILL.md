@@ -20,7 +20,11 @@ many steps, and wait for its final result before replying; never run it in the b
 the user the report will come later. Without a foreground sub-agent, follow the same steps in the
 main thread.
 
-**Kabo sign-in required.** When a step requires a Kabo tool, if the Kabo tools are unavailable or return an authentication or sign-in error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
+On `credits_exhausted` from any Kabo call, stop fetching. Keep prior progress and never retry or save the error as evidence. Explain the limit and any reset time. Share a link only if Kabo supplied it.
+
+**Kabo connection.** If Kabo is connected but a required tool is missing, stop that step and name the tool. Ask the user to check enabled plugins and open a new task. Plugins can share a tool limit, so signing in again will not help. Skip optional tools as instructed.
+
+If Kabo is disconnected or returns an authentication error, stop immediately. Never silently switch to another data source, app, or web search without the user's consent, never fabricate data, and never ask the user to screenshot results. Give the sign-in steps for their client:
 - **Codex:** run `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`, complete authorization in the browser, then open a new task (existing tasks do not load newly authorized tools).
 - **Claude Code:** in the interactive session, enter `/mcp`, select `kabo`, and complete sign-in in the browser (do not suggest a `claude mcp` login command).
 - **Other clients:** reconnect the `https://kabo.sh/mcp-pub` Kabo connector in the client's settings and sign in in the browser.
@@ -71,7 +75,7 @@ completed retrieval or rewrite a judgment to get past a validator. A check that 
 `needs_correction` is not a failure (`finish_diagnosis.py --check` exits 3 for it): the brief
 allows its one correction.
 
-**Declare the run.** Where it is available, call the Kabo tool `start_skill_run` once right after the run directory is printed, with `skill_id` `analyze-content-video` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. If it fails with `credits_exhausted`, tell the user their credits are used up, give them the link in the error, and stop. It is the credit check, so it comes before the first fetch: `begin_analysis.py` fetches nothing itself and only prints the observation's calls, so wait for its answer before making any of them, never in the same turn. `get_research_capabilities` may go in the same turn as `start_skill_run`.
+**Declare the run.** Where it is available, call the Kabo tool `start_skill_run` once right after the run directory is printed, with `skill_id` `analyze-content-video` and `run_id` set to the last path segment of the run directory. It records the run once, so never call it again for the same run. You can make the first printed calls in the same turn without waiting for the declaration.
 
 ## Data tools and complete evidence
 
@@ -206,7 +210,7 @@ Diagnosis, content read and craft teardown run the same steps. Read
 `references/video-method/index.md` with it when the creator asked something specific. A file this
 Skill's `metadata.preload` lists (those two and `references/diagnosis-rules.md`) that the host already
 put in your context needs no read. Setup is one command, `begin_analysis.py --workspace`, on
-every host (then `start_skill_run`, where available, before its printed calls).
+every host (then `start_skill_run`, where available, alongside its printed calls).
 
 1. **Whose video.** Use the creator's explicit statement for `own_unpublished`, `own_published` or
    `third_party`; a URL or silence proves none of these. "This is my Short I posted last week" is
@@ -246,8 +250,8 @@ every host (then `start_skill_run`, where available, before its printed calls).
    recognises a track, the final step closes the report with one line naming it and its link; otherwise
    the report says nothing about music. A side call
    that brings nothing is missing evidence, never retried. **Long videos.** A link over 10 minutes
-   is read quickly first, and its answer ends with an offer of the full analysis (one more video
-   credit). `--depth deep` is that analysis, a new run from step 1 with `--duration-s` from the
+   is read quickly first, and its answer ends with an offer of the full analysis. `--depth deep` is
+   that analysis, a new run from step 1 with `--duration-s` from the
    first result: run it only when the creator accepted that offer (any wording, any language) or a
    host message says the deep analysis is ready, never for 10 minutes or less. *Long videos in two
    steps* in `references/diagnosis-runtime.md` covers it, `deep_pending` included. A local file has no begin step: write

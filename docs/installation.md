@@ -198,8 +198,19 @@ plugin ID containing `@`.
 
 ### Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy
 
-`npx -y kabo-sh install --host doubao | qwen-work | deepseek | workbuddy` installs into that one assistant
-(kabo-sh 0.0.5 or later; without `--host` it asks when it finds several assistants). WorkBuddy is handled
+Choose one command for your assistant. Without `--host`, kabo-sh 0.0.5 or later asks when it finds several assistants.
+
+```sh
+npx -y kabo-sh install --host doubao      # Doubao Work
+npx -y kabo-sh install --host qwen-work   # Qwen Work
+npx -y kabo-sh install --host deepseek    # DeepSeek Harness
+npx -y kabo-sh install --host workbuddy   # WorkBuddy and WorkBuddy AI
+```
+
+For Doubao, Qwen and DeepSeek, the installer skips unmarked or locally edited Skill folders and lists their paths.
+Review and move those folders aside before retrying if you want the bundled copies.
+
+WorkBuddy is handled
 through its bundled CodeBuddy command line; afterwards quit WorkBuddy completely and open it again, then
 click Trust on Kabo in WorkBuddy's connector management and sign in. `--host workbuddy` also covers the
 international build, WorkBuddy AI (a separate app with settings in `~/.workbuddy-ai`; macOS only for now). The manual steps are the same as in
@@ -270,7 +281,9 @@ then retry. This host behavior was observed in Claude Code 2.1.308 on October 22
 different Kabo accounts. Run `/mcp` in Claude Code to check the active source and account, and keep only
 one enabled.
 
-**Codex connection expired or missing tools:** reconnect once from the same host and the same
+**Codex is connected but a tool is missing.** Identify the missing tool, check enabled plugins that share the tool limit, and open a new task. Signing in again will not increase the limit.
+
+**Codex disconnected or authorization expired:** reconnect once from the same host and the same
 `CODEX_HOME`/config directory by running
 `codex mcp login kabo --scopes openid,profile,email,offline_access,data,video,workspace:read,workspace:write`,
 approve in the browser, and then open a new task (existing tasks continue without the Kabo tools).
