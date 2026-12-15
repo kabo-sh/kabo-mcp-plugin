@@ -1,6 +1,6 @@
 ---
 name: diagnose-reach-drop
-description: "Diagnose Instagram, TikTok or YouTube traffic changes, including recent drops, low or stalled performance, source shifts and apparent audience mismatch. Use review-creator-account for broad performance or follower-loss analysis, and verify-platform-rule for current rules or settings."
+description: "Diagnose reach drops, stalls, traffic shifts or audience mismatch on Instagram, TikTok or YouTube. Route follower loss to account review and policy questions to rule verification."
 license: MIT
 compatibility: "Requires Python 3 and read and write access to a local workspace. Fetching public account history also requires the Kabo MCP server at https://kabo.sh/mcp-pub and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission, for account history only: data."
 allowed-tools: get_research_data_job get_research_data_download collect_account_history start_skill_run

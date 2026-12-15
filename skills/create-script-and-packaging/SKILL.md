@@ -1,10 +1,10 @@
 ---
 name: create-script-and-packaging
-description: "Write a specific next Reel or video proposal from a stated topic, reference post or creator evidence: titles, opening frames, on-screen text, beat plans, scripts, captions and cover copy. Continue or complete an earlier script or story, plan a sequel to a previous post, or adapt a video into written clips or carousel copy. Not for a reference video to be remade with changes as a video, selectable topic lists (including candidate titles and hooks), competitor discovery or account comparisons."
+description: "Draft a specific Reel, script, sequel, carousel, caption, cover or shot plan from a topic or example. Not for a reference video to be remade with changes as a video, idea lists or comparisons."
 license: MIT
 compatibility: "Requires Python 3 and read and write access to a local workspace. Optional saved-script access requires the Kabo MCP at https://kabo.sh/mcp-pub. Source-video facts and channel samples come from the creator or existing evidence. Optional image operations need host image download, resize and preview. Kabo permissions, saved scripts only: workspace:read to read, workspace:write to save or replace on request."
 metadata:
-  version: "0.2.57"
+  version: "0.2.58"
   platform_agnostic: "true"
 allowed-tools: list_scripts get_script save_script update_script start_skill_run
 ---
