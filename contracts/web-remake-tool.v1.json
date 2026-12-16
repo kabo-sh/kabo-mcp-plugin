@@ -1,6 +1,6 @@
 {
  "source": "kabo-agent-service",
- "commit": "7cba9124258af4e8471fc6f05f399af5656ec24f",
+ "commit": "b06fb55d06362b6e8b27284d856bf8cf180c2a1f",
  "atom": {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [
@@ -3441,6 +3441,82 @@
     "properties": {
      "op": {
       "type": "string",
+      "const": "retext"
+     },
+     "inputs": {
+      "type": "object",
+      "properties": {
+       "media": {
+        "type": "string",
+        "pattern": "^(creator\\/[a-z0-9_.-]{1,60}|input\\/[a-z0-9_.-]{1,60}|a\\d{2,3}|final(_r\\d{1,2})?|master|take_s\\d{2}|broll_b\\d{2,3}|frame_s\\d{2}|line_\\d{2,3})\\.(mp4|png|jpg|wav)$"
+       }
+      },
+      "required": [
+       "media"
+      ],
+      "additionalProperties": false
+     },
+     "params": {
+      "type": "object",
+      "properties": {
+       "lang": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+       },
+       "subtitles": {
+        "type": "string",
+        "enum": [
+         "erase",
+         "translate",
+         "leave"
+        ]
+       },
+       "keep": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        }
+       }
+      },
+      "required": [
+       "lang"
+      ],
+      "additionalProperties": false
+     },
+     "action": {
+      "type": "string",
+      "const": "atom"
+     },
+     "job_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "required": [
+     "op",
+     "inputs",
+     "params",
+     "action",
+     "job_id",
+     "idempotency_key"
+    ],
+    "additionalProperties": false
+   },
+   {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
       "const": "grade"
      },
      "inputs": {
@@ -3586,6 +3662,7 @@
             "audio_edit",
             "voice_change",
             "inpaint_text",
+            "retext",
             "first_frame",
             "bg"
            ]

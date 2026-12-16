@@ -16,11 +16,14 @@ Every video in the plugin -- a remake of a reference, an approved script, a vide
 lives in one project job. Collect what "Choose what to make" in `SKILL.md` needs (the reference,
 the creator's footage or photos, product pictures), then call `start_video_project` with them: the
 creator's own videos (an Instagram handle, or one to four video links), up to eight photos of the
-creator, reference videos and reference images, and the creator's name. A video or photo the user
+creator, reference videos and reference images, the creator's name, and an `idempotency_key`
+(required; 8-128 of `A-Za-z0-9._:-`, new for each new project or added material). A video or photo the user
 gives as a file on this machine is sent first with `local-files.md` and passed as its
 `kabo-file:<id>` wherever a link goes. Video links are YouTube, Instagram or TikTok; picture links
 are public JPEG or PNG. It returns the `job_id`; `fetching_inputs` means the files are still being
-fetched: say so in one line and call again with the same arguments after `retry_after_s` seconds.
+fetched: say so in one line and call again with the same arguments, the same `idempotency_key`
+included, after `retry_after_s` seconds. To add material to a project that already exists, call it
+with that `job_id` and a new key.
 Use only material the user gave in this conversation; never reuse one video for two roles. A voice
 the creator has not recorded is a preset you choose by the role, as `steps/project.md` says ("No
 voice to clone"); never stop to ask about it.
@@ -120,6 +123,11 @@ A job that ends `failed`, `out_of_scope` or `timed_out` comes with a reason: tel
 reason in plain words and the spend the job reports, and never start a replacement on your own. A
 tool error carries `code`, `message` and `retryable`: relay `message` in plain words. A
 `quota_exceeded` that says another video is still being made is not a limit: wait for it and call
-again. Any other `quota_exceeded` is a daily limit or the spending safety stop: nothing was
-started; say so. A status call that fails: try once more; if it still fails, say the job is
+again. Any other `quota_exceeded` is a daily limit, the free length limit or the spending safety
+stop: nothing was started; say so. When its `message` carries a link to buy video credits, give
+the creator that link and say that once they have bought credits they can ask again and the video
+goes on with no other change; never open or buy anything for them. A `rate_limited` means the
+producer or the video fetching has reached this account's limit for now: nothing was started; relay
+its `message` (when it says today's limit, they can try again tomorrow), and do not retry it in a
+loop or split the work to get around it. A status call that fails: try once more; if it still fails, say the job is
 preserved and can be checked later with its job id.

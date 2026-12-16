@@ -1,16 +1,16 @@
 {
   "sourceRepository": "https://github.com/kabo-sh/kabo",
-  "sourceCommit": "d2907eb1ac815e64b57f0ce46036abf1ac09ce81",
+  "sourceCommit": "8d51c34d863421e37d464d17ca65381bf8f502e9",
   "sourceCommand": "pnpm --filter @kabo/api mcp:audit --surface directory --output <directory>",
   "files": {
     "tools-list.json": {
-      "sha256": "581edbad6ec09174ee7950eabee5fa6229b5dc23e428195b00f3140fec0225b7"
+      "sha256": "7fadcf07abe1d5c46e2a0642ecb256bcb85cdc73f22f361c15fb20f693ca79c1"
     },
     "annotations.md": {
-      "sha256": "9da774fb4812f633de9eab284eba28b07d68e4c113e9e673fb089f4442a4e43d"
+      "sha256": "08573c42048fbc585b87f998d36bffe70d9f00e567ec9fa7f462f1faa5e32dbe"
     },
     "data-tool-bindings.json": {
-      "sha256": "4f6b23d04d4d61cb905fe9f7e0d09462e5b43fd43d2fc92e54a7b68cf273f22e"
+      "sha256": "f60e06cda551ede38d415c637ab76665965e7ca985f1dd3493480aa6d69966c9"
     }
   }
 }

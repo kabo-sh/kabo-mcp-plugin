@@ -1,7 +1,7 @@
 # Step parameters (generated -- do not edit)
 
 Generated from the Web host's own schema (`contracts/web-remake-tool.v1.json`, kabo-agent-service
-`scripts/remake-skill-schema.ts` at 7cba9124258af4e8471fc6f05f399af5656ec24f) by `scripts/remake-params-gen.mjs`.
+`scripts/remake-skill-schema.ts` at b06fb55d06362b6e8b27284d856bf8cf180c2a1f) by `scripts/remake-params-gen.mjs`.
 These are the exact shapes the host accepts; where any other file in this Skill reads
 differently, this file is right. A field not listed under a step is refused on that step.
 `?` / (optional) = may be left out; `a | b` = one of; `[x, ...] (2-16 items)` = a list;
@@ -231,6 +231,11 @@ Each entry of `props`:
 - inputs: `base`: handle
 - params: `music` (optional): "generated" | "none"; `sfx` (optional): "on" | "off"; `mood` (optional): "horror" | "comedy" | "kids" | "narrative" | "history" | "science" | "money"; `prompt` (optional): text (<= 400); `aesthetic` (optional): "cartoon" | "tech" | "cinematic" | "organic" | "dark"
 
+### `retext`
+
+- inputs: `media`: handle
+- params: `lang`: text (<= 60); `subtitles` (optional): "erase" | "translate" | "leave"; `keep` (optional): [text (<= 60), ...] (0-20 items)
+
 ### `grade`
 
 - inputs: `video`: handle; `match` (optional): handle
@@ -239,7 +244,7 @@ Each entry of `props`:
 ### `batch`
 
 - inputs: none
-- params: `steps`: [{op: "trim" | "retime" | "mux" | "crop" | "grade" | "still_video" | "concat" | "captions" | "overlay" | "splice" | "layout" | "text_cards" | "motion_graphics" | "talking" | "lipsync" | "tts" | "frame" | "extract_audio" | "sfx" | "music" | "auto_audio" | "audio_edit" | "voice_change" | "inpaint_text" | "first_frame" | "bg"; inputs?: {<name>: any}; params?: {<name>: any}}, ...] (2-16 items)
+- params: `steps`: [{op: "trim" | "retime" | "mux" | "crop" | "grade" | "still_video" | "concat" | "captions" | "overlay" | "splice" | "layout" | "text_cards" | "motion_graphics" | "talking" | "lipsync" | "tts" | "frame" | "extract_audio" | "sfx" | "music" | "auto_audio" | "audio_edit" | "voice_change" | "inpaint_text" | "retext" | "first_frame" | "bg"; inputs?: {<name>: any}; params?: {<name>: any}}, ...] (2-16 items)
 
 ### `cast`
 

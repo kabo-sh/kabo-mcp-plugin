@@ -17,7 +17,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Kabo identity/scopes; no credits. name/image need profile; email needs email scope.",
+      "description": "Identity by scope. Free.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -122,7 +122,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Linked creator accounts. OAuth status: get_social_connection.",
+      "description": "Profiles. OAuth: get_social_connection.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -283,7 +283,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Stored niche/diagnosis/review.",
+      "description": "Niche and reviews.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -297,11 +297,11 @@
             "type": "string"
           },
           "effective": {
-            "description": "true adds effectiveContentProfile: the profile with your edits.",
+            "description": "Adds edited effectiveContentProfile.",
             "type": "boolean"
           },
           "include": {
-            "description": "Send [\"content_profile\"] to add contentProfile: language, format baselines, signature content.",
+            "description": "Adds contentProfile (language, format baselines, signature content).",
             "items": {
               "enum": [
                 "content_profile"
@@ -313,7 +313,7 @@
             "type": "array"
           },
           "pillars": {
-            "description": "true adds declaredPillars.",
+            "description": "Adds declaredPillars.",
             "type": "boolean"
           }
         },
@@ -2622,7 +2622,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Official connection status/profile/scopes/sync time; read only.",
+      "description": "OAuth scopes and sync.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -2995,7 +2995,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Scripts, including accountless; nextCursor pages. Text: get_script.",
+      "description": "All scripts. Text: get_script.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -3168,7 +3168,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Saved script text/version.",
+      "description": "Text and version.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -3668,7 +3668,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Library summaries. Saved survives disconnect; platform: mine only. nextCursor pages.",
+      "description": "Saved or own platform videos.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -3912,7 +3912,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Read one saved video from the user's Kabo library by library_item_id: its details, saved analysis and linked scripts. Read-only. For the full analysis call get_analysis_run(analysisId); for a script call get_script.",
+      "description": "Saved video. Details: get_analysis_run(analysisId), get_script.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -4375,7 +4375,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Save host text to Scripts. topic: 1-200 chars; script_text: 1-30000. No generation/credits.",
+      "description": "Save only. Topic 1-200, text 1-30000. Free.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -4889,7 +4889,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Replace text (1-30000 chars). expected_version: get_script; reread on conflict. No generation/credits.",
+      "description": "Replace 1-30000 chars. Version: get_script. Reread conflicts. Free.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -5409,7 +5409,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Link public profile; uses data allowance, no OAuth/analysis/sync. Replace only after user confirms; current id/bindingVersion: list_connected_accounts.",
+      "description": "Link public profile, no OAuth. Metered. Confirm swaps. Version from list_connected_accounts.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -5603,7 +5603,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Save the user's profile edits; no credits. First read get_creator_profile with effective:true: expected_version=preferences.version; basis=base.generatedAt (signature content). ids: sc*/m_* (merge: 2-4 sc*; discard_unresolved: unresolvedEdits ref). text: excluded topic. null language/region follows the profile. Confirm guesses, remove, merge and reset with the user first. On conflict reread.",
+      "description": "Read get_creator_profile(effective:true). Use preferences.version and base.generatedAt. Merge 2-4 sc* IDs. Confirm guesses, removals, merges and resets. Reread conflicts.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -6410,7 +6410,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "For you: on-niche public videos by views (24h/7d/30d). Free. None today: starts one run (1/day), generating; retry after retry_after_seconds. not_eligible/failed say why. Unread 3 days pauses refresh.",
+      "description": "Free daily niche hits by views. Wait retry_after_seconds. Pauses after 3 unread days.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -6425,7 +6425,6 @@
             "type": "string"
           },
           "include": {
-            "description": "[\"author_id\"]: add author_id.",
             "items": {
               "enum": [
                 "author_id"
@@ -6961,7 +6960,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Free review that builds a missing profile, inferring an unset niche. Then read get_creator_profile.",
+      "description": "Build missing profile free. Then get_creator_profile.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -6975,7 +6974,7 @@
             "type": "string"
           },
           "niche": {
-            "description": "Creator's niche if not inferred.",
+            "description": "If niche inference fails.",
             "type": "string"
           }
         },
@@ -7071,430 +7070,6 @@
         "securitySchemes": [
           {
             "scopes": [
-              "workspace:read"
-            ],
-            "type": "oauth2"
-          }
-        ]
-      },
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": true,
-        "readOnlyHint": false
-      },
-      "description": "Free numbers for the user's posts past 24h (last 7 days): views vs their earlier posts at 24h (multiple), else share of usual settled views; plus follower change. Reads public data at most hourly; the first call starts tracking. You write the review.",
-      "execution": {
-        "taskSupport": "forbidden"
-      },
-      "inputSchema": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
-        "properties": {
-          "account_id": {
-            "description": "Needed if several linked.",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "name": "get_new_post_reviews",
-      "outputSchema": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
-        "properties": {
-          "account_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "collected_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "failure_code": {
-            "anyOf": [
-              {
-                "enum": [
-                  "provider_unavailable",
-                  "account_not_found"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "followers": {
-            "anyOf": [
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "change": {
-                    "anyOf": [
-                      {
-                        "maximum": 9007199254740991,
-                        "minimum": -9007199254740991,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "count": {
-                    "maximum": 9007199254740991,
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "since": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "count",
-                  "change",
-                  "since"
-                ],
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "next_collect_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "pending": {
-            "items": {
-              "additionalProperties": false,
-              "properties": {
-                "content_id": {
-                  "type": "string"
-                },
-                "due_at": {
-                  "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                  "type": "string"
-                },
-                "published_at": {
-                  "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                  "type": "string"
-                },
-                "title": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "url": {
-                  "format": "uri",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "content_id",
-                "url",
-                "title",
-                "published_at",
-                "due_at"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "platform": {
-            "anyOf": [
-              {
-                "enum": [
-                  "instagram",
-                  "tiktok",
-                  "youtube"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "enum": [
-                  "no_linked_account",
-                  "unavailable"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "retry_after_seconds": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Seconds before calling again changes anything; null when ready."
-          },
-          "retryable": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "reviews": {
-            "items": {
-              "additionalProperties": false,
-              "properties": {
-                "age_hours": {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                "baseline_views": {
-                  "anyOf": [
-                    {
-                      "minimum": 0,
-                      "type": "number"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "basis": {
-                  "enum": [
-                    "same_age_24h",
-                    "typical_settled",
-                    "none"
-                  ],
-                  "type": "string"
-                },
-                "comments": {
-                  "anyOf": [
-                    {
-                      "maximum": 9007199254740991,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "content_id": {
-                  "type": "string"
-                },
-                "format": {
-                  "type": "string"
-                },
-                "late": {
-                  "type": "boolean"
-                },
-                "likes": {
-                  "anyOf": [
-                    {
-                      "maximum": 9007199254740991,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "measured_at": {
-                  "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                  "type": "string"
-                },
-                "multiple": {
-                  "anyOf": [
-                    {
-                      "minimum": 0,
-                      "type": "number"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "published_at": {
-                  "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                  "type": "string"
-                },
-                "sample_size": {
-                  "anyOf": [
-                    {
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991,
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "share_reached": {
-                  "anyOf": [
-                    {
-                      "minimum": 0,
-                      "type": "number"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "title": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "url": {
-                  "format": "uri",
-                  "type": "string"
-                },
-                "views": {
-                  "maximum": 9007199254740991,
-                  "minimum": 0,
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "content_id",
-                "url",
-                "title",
-                "format",
-                "published_at",
-                "measured_at",
-                "age_hours",
-                "late",
-                "views",
-                "likes",
-                "comments",
-                "basis",
-                "multiple",
-                "share_reached",
-                "baseline_views",
-                "sample_size"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "status": {
-            "enum": [
-              "ready",
-              "generating",
-              "not_eligible",
-              "failed"
-            ],
-            "type": "string"
-          },
-          "tracked_since": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "status",
-          "account_id",
-          "platform",
-          "reason",
-          "failure_code",
-          "retryable",
-          "retry_after_seconds",
-          "tracked_since",
-          "collected_at",
-          "next_collect_at",
-          "followers",
-          "reviews",
-          "pending"
-        ],
-        "type": "object"
-      },
-      "securitySchemes": [
-        {
-          "scopes": [
-            "workspace:read"
-          ],
-          "type": "oauth2"
-        }
-      ],
-      "title": "Review your new posts at 24 hours"
-    },
-    {
-      "_meta": {
-        "securitySchemes": [
-          {
-            "scopes": [
               "data"
             ],
             "type": "oauth2"
@@ -7507,7 +7082,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Call once as the first step of a bundled skill, with its name and the run directory's last path segment as run_id. Records the run once (same run_id is never recorded twice). credits_exhausted = stop and tell the user. Later tools in this run add no charge.",
+      "description": "First per listed skill. Free. Dedup by run_id (run folder name).",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -7613,7 +7188,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Regular credits (today's allowance: used, remaining, reset time) and Video credits (separate balance; mode free = not charged, paid = blocked at 0). video_credits null = unreadable, not 0. Spends nothing.",
+      "description": "Daily Agent Credits and reset. Video credits: null unknown, free uncharged, paid needs balance.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -7731,7 +7306,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Credit task wall. Daily tasks (analyze a video, make a script, generate a video) pay out by themselves when done; never ask the user to claim them. One-time tasks wait for claim_credit_task. Show official_pages urls as named links; opening one shows a continue page.",
+      "description": "Daily rewards automatic. One-time: claim_credit_task. Link official_pages by name.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -7870,7 +7445,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Claim one one-time task only after the user asks. Tasks: bind_instagram, bind_tiktok, bind_youtube, follow_instagram, follow_facebook. Call get_credit_tasks first. not_ready = account not connected or official page not opened via its link. Not for daily tasks.",
+      "description": "One-time only, on user request after get_credit_tasks. not_ready: check connection or page visit.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -7977,7 +7552,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Save topic Reels in a time window. Top-level. Account: instagram_resolve_profile. Uses daily quota. Partial ≠ complete. Next: enrich_instagram_shortlist(candidate_set_id, selected).",
+      "description": "Save topic Reels. Top-level. Daily quota. Next: enrich_instagram_shortlist.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -8845,7 +8420,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Rank selected Reels. Top-level. platform, ranking_mode, window {since,until}, candidate_set_id (two lanes: candidate_sets [{lane,candidate_set_id}]), selected [{content_key,semantic_scores {topic_relevance,locale_fit,creator_transferability?} 0-100,lane?,relevance?}]. Uses daily quota.",
+      "description": "Rank selected Reels. Top-level. platform, ranking_mode, window {since,until}, candidate_set_id (two lanes: candidate_sets [{lane,candidate_set_id}]), selected [{content_key,semantic_scores {topic_relevance,locale_fit,creator_transferability?} 0-100,lane?,relevance?}]. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -11096,7 +10671,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Save topic videos by query plan/time window. Top-level. Not channel lookup. Uses daily quota. 100 units/search. Next: enrich_youtube_shortlist(candidate_set_id, selected).",
+      "description": "Save topic videos. Top-level. Daily quota. 100 units/search. Next: enrich_youtube_shortlist.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -11646,7 +11221,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Video metrics/channel baselines. Top-level. platform, ranking_mode, window {since,until}, candidate_set_id, selected [{content_key,semantic_scores {topic_relevance,locale_fit,creator_transferability?} 0-100,relevance?}]. Uses daily quota.",
+      "description": "Video metrics/channel baselines. Top-level. platform, ranking_mode, window {since,until}, candidate_set_id, selected [{content_key,semantic_scores {topic_relevance,locale_fit,creator_transferability?} 0-100,relevance?}]. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -13227,7 +12802,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Account profiles + paged posts; reserves backfill. Top-level. Uses daily quota.",
+      "description": "Profiles and posts. Top-level. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -13745,7 +13320,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "TikTok search per intent and sort, plus optional daily board (empty: day before). Top-level. Uses daily quota.",
+      "description": "Search plus optional daily board. Top-level. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -14234,7 +13809,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "YouTube searches, deduped, then video details in 50-id chunks. Top-level. Uses daily quota.",
+      "description": "Deduplicated search and details. Top-level. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -14678,7 +14253,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Render 1-32 official help pages at once. Top-level. No quota.",
+      "description": "Read 1-32 help pages. Top-level. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -15084,7 +14659,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Video media jobs, queued and awaited; same args again = keep waiting. Top-level. Uses daily quota.",
+      "description": "Queue media jobs. Repeat inputs to wait. Top-level. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -15509,7 +15084,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Save analysis of a public YouTube/Instagram/TikTok/Douyin/Xiaohongshu/Kuaishou/Facebook/Bilibili video link or an uploaded kabo-file:id. Propose first; requires user confirmation. Top-level. No daily data allowance cost. Poll get_analysis_run(id).",
+      "description": "Analyze YouTube/Instagram/TikTok/Douyin/Xiaohongshu/Kuaishou/Facebook/Bilibili or kabo-file:id. Propose first; requires user confirmation. Top-level. No daily data allowance cost. Poll get_analysis_run.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -15919,7 +15494,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Saved analysis status/progress/transcript/result. Top-level. Poll pending; failed/cancelled are final normal results. No quota.",
+      "description": "Poll pending analyses. Top-level. failed/cancelled are final. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -15940,7 +15515,7 @@
             "type": "string"
           },
           "wait_s": {
-            "description": "Seconds to wait for a final status.",
+            "description": "Wait for final status.",
             "maximum": 100,
             "minimum": 0,
             "type": "integer"
@@ -16327,7 +15902,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Read a video job. Top-level. project true: handles, revisions (each video.download is a final MP4) and the last step. producer true: the producer's state; at needs_reply relay message to the user and send their answer with reply_to_video. Links expire; call again to re-sign. cancel true stops the job's running work (spend so far stays charged). No quota.",
+      "description": "project: MP4s/steps. producer: relay needs_reply via reply_to_video. Recheck expired links. cancel stops work without refund. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -16337,16 +15912,15 @@
         "properties": {
           "all_models": {
             "const": true,
-            "description": "true adds talking_model_choices: every model, the first is the default.",
+            "description": "All talking_model_choices, default first.",
             "type": "boolean"
           },
           "cancel": {
             "const": true,
-            "description": "Stops the running step",
             "type": "boolean"
           },
           "include": {
-            "description": "Send [\"review\"] to also get review: Kabo's final-review verdict and delivery notes once delivered.",
+            "description": "Adds review (verdict, notes) on delivery.",
             "items": {
               "enum": [
                 "review"
@@ -16357,7 +15931,7 @@
             "type": "array"
           },
           "job_id": {
-            "description": "From start_remake_video.",
+            "description": "From start_video_project.",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
@@ -16371,7 +15945,7 @@
             "type": "boolean"
           },
           "wait_s": {
-            "description": "Seconds to wait while preparing or running, up to 30.",
+            "description": "Up to 30s while preparing or running.",
             "maximum": 30,
             "minimum": 0,
             "type": "integer"
@@ -17684,7 +17258,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Start a video project (with job_id: add inputs to one) for videos a full remake does not make. Tell the user the plan first. Top-level. Fetching videos uses daily quota. On fetching_inputs, repeat after retry_after_s. Next: check_video_plan.",
+      "description": "Explain plan first. Create or extend project. Video fetches use daily quota. Retry fetching_inputs after retry_after_s. Then check_video_plan.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -17694,10 +17268,10 @@
         "properties": {
           "creator": {
             "additionalProperties": false,
-            "description": "instagram_handle, or video_urls and/or photo_urls (face); max 4 videos, 8 photos.",
+            "description": "instagram_handle or up to 4 video_urls and/or 8 face photo_urls.",
             "properties": {
               "instagram_handle": {
-                "description": "Handle or profile link; Kabo picks reels.",
+                "description": "Handle or link. Kabo picks Reels.",
                 "maxLength": 256,
                 "minLength": 1,
                 "type": "string"
@@ -17713,7 +17287,7 @@
                 "type": "array"
               },
               "video_urls": {
-                "description": "Links of them talking.",
+                "description": "Talking clips.",
                 "items": {
                   "maxLength": 2048,
                   "minLength": 1,
@@ -17732,7 +17306,7 @@
             "type": "string"
           },
           "idempotency_key": {
-            "description": "8-128 of A-Za-z0-9._:- . New per remake; reuse only to retry or resume.",
+            "description": "8-128 [A-Za-z0-9._:-] per remake. Reuse only for retry/resume.",
             "maxLength": 128,
             "minLength": 8,
             "pattern": "^[A-Za-z0-9._:-]+$",
@@ -17745,7 +17319,7 @@
             "type": "string"
           },
           "reference_image_urls": {
-            "description": "Product or scene images",
+            "description": "Product or scene.",
             "items": {
               "maxLength": 2048,
               "minLength": 1,
@@ -18600,7 +18174,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Check the storyboard written for a project and get its estimated cost. Free; nothing is made or saved. Top-level. ok false: fix what problem names and check again. Tell the user quote_usd and get their go-ahead before make_video.",
+      "description": "Free storyboard check. Fix and recheck. User must approve quote_usd before make_video.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -18716,10 +18290,208 @@
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Free animation credit estimate and styles/models. Remakes: check_video_plan.",
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "duration_s": {
+            "maximum": 180,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "resolution": {
+            "maxLength": 16,
+            "type": "string"
+          },
+          "style_id": {
+            "maxLength": 40,
+            "type": "string"
+          },
+          "video_model": {
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "quote_video",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "aspects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "credits": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "duration_s": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "durations_s": {
+            "items": {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "engine": {
+            "enum": [
+              "video",
+              "code"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "models": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "credit_multiplier": {
+                  "type": "number"
+                },
+                "default_resolution": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "resolutions": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "id",
+                "resolutions",
+                "default_resolution",
+                "credit_multiplier"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price_version": {
+            "type": "string"
+          },
+          "render_credits": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "storyboard_credits": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "style_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "styles": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "video",
+                    "code"
+                  ],
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "engine"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "duration_s",
+          "engine",
+          "style_id",
+          "model",
+          "resolution",
+          "credits",
+          "storyboard_credits",
+          "render_credits",
+          "price_version",
+          "durations_s",
+          "aspects",
+          "styles",
+          "models"
+        ],
+        "type": "object"
+      },
+      "securitySchemes": [
+        {
+          "scopes": [
+            "video"
+          ],
+          "type": "oauth2"
+        }
+      ],
+      "title": "Quote video cost and list styles"
+    },
+    {
+      "_meta": {
+        "securitySchemes": [
+          {
+            "scopes": [
+              "video"
+            ],
+            "type": "oauth2"
+          }
+        ]
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Hand a project to Kabo's video producer, which makes it step by step from the approved storyboard (or plans it first when there is none) and delivers it. Paid; only after the user approved the plan and its cost. Top-level. Then poll get_remake_video with project and producer true.",
+      "description": "Paid only after user approves plan and cost. Poll get_remake_video (project, producer).",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -18733,7 +18505,7 @@
             "type": "string"
           },
           "idempotency_key": {
-            "description": "8-128 of A-Za-z0-9._:- . New per remake; reuse only to retry or resume.",
+            "description": "8-128 [A-Za-z0-9._:-] per remake. Reuse only for retry/resume.",
             "maxLength": 128,
             "minLength": 8,
             "pattern": "^[A-Za-z0-9._:-]+$",
@@ -18750,7 +18522,7 @@
             "type": "number"
           },
           "request": {
-            "description": "The user's request, verbatim.",
+            "description": "Verbatim user request.",
             "maxLength": 12000,
             "minLength": 1,
             "type": "string"
@@ -18859,7 +18631,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Pass the user's answer, or a change they want to a delivered video, to the video producer of a job. May lead to paid steps the user asked for. Top-level. Then poll get_remake_video with project and producer true.",
+      "description": "Relay user reply or edit request. May cost money. Poll get_remake_video (project, producer).",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -18868,7 +18640,7 @@
         "additionalProperties": false,
         "properties": {
           "idempotency_key": {
-            "description": "8-128 of A-Za-z0-9._:- . New per remake; reuse only to retry or resume.",
+            "description": "8-128 [A-Za-z0-9._:-] per remake. Reuse only for retry/resume.",
             "maxLength": 128,
             "minLength": 8,
             "pattern": "^[A-Za-z0-9._:-]+$",
@@ -18880,7 +18652,7 @@
             "type": "string"
           },
           "message": {
-            "description": "The user's words, verbatim.",
+            "description": "Verbatim user reply.",
             "maxLength": 8000,
             "minLength": 1,
             "type": "string"
@@ -18981,7 +18753,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "User's local video (200 MB) or JPEG/PNG. upload goes to the plugin script, not chat; then file_id alone verifies. ref (kabo-file:id) fits any video-tool link field. No quota.",
+      "description": "Video ≤200 MB or JPEG/PNG. Send upload to plugin script, not chat. Verify file_id. Use kabo-file:id. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -18990,7 +18762,7 @@
         "additionalProperties": false,
         "properties": {
           "file_id": {
-            "description": "Alone, after the bytes are sent",
+            "description": "Alone after upload.",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
@@ -19131,7 +18903,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Song in a public Instagram/YouTube/TikTok video: audio recognition, else the platform's audio tag (source says which). Other sites: unsupported_platform. No quota.",
+      "description": "Public Instagram/YouTube/TikTok song via audio or tag. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -19140,19 +18912,17 @@
         "additionalProperties": false,
         "properties": {
           "end_s": {
-            "description": "Clip end, seconds; after start_s.",
+            "description": "Clip end (s) > start_s.",
             "exclusiveMinimum": 0,
             "maximum": 86400,
             "type": "integer"
           },
           "start_s": {
-            "description": "Clip start, seconds.",
             "maximum": 86400,
             "minimum": 0,
             "type": "integer"
           },
           "video_url": {
-            "description": "Public Instagram, YouTube or TikTok video.",
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
@@ -19367,7 +19137,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Audience view from a public YouTube/Instagram/TikTok video's top comments: sentiment, themes, questions, requests, controversy. Paraphrased; no comment text or commenters. Other sites: unsupported_platform. No quota.",
+      "description": "Public Instagram/YouTube/TikTok top comment themes and sentiment. No raw comments or names. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -19376,7 +19146,6 @@
         "additionalProperties": false,
         "properties": {
           "video_url": {
-            "description": "Public YouTube, Instagram or TikTok video.",
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
@@ -19612,7 +19381,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Research readiness: {}. No quota. ready=false: Kabo data source unavailable. Skills: https://kabo.sh/docs/mcp#skills",
+      "description": "{}. No quota. ready=false: Kabo data source unavailable. https://kabo.sh/docs/mcp#skills",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -19703,7 +19472,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Public video search: keyword/date. parameters. Uses daily quota. ≤100 units/call.",
+      "description": "Keyword/date. parameters. Daily quota. ≤100 units/call.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -20353,7 +20122,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Channel search. parameters. Uses daily quota. ≤100 units/call.",
+      "description": "Channels. parameters. Daily quota. ≤100 units/call.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -20993,7 +20762,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Channel profile/stats: channel_id (UC…) XOR handle. parameters. Uses daily quota.",
+      "description": "UC id XOR handle. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -21621,7 +21390,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Metadata/metrics: 1–50 public video ids. parameters. Uses daily quota.",
+      "description": "Metrics for 1-50 ids. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -22256,7 +22025,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Public comments. parameters. Uses daily quota. data.page.next_cursor→cursor.",
+      "description": "Comments. parameters. Daily quota. data.page.next_cursor→cursor.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -22920,7 +22689,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Recent public uploads. parameters. Uses daily quota.",
+      "description": "Recent uploads. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -23559,7 +23328,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Public profile/counts; ≤6 recent media. parameters. No quota. Known account: start here; then instagram_list_reels.",
+      "description": "Profile and counts. parameters. No quota. Then instagram_list_reels.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -24177,7 +23946,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Public feed posts. parameters. No quota. Reels: instagram_list_reels. cursor→max_id.",
+      "description": "Feed posts. parameters. No quota. cursor→max_id.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -24801,7 +24570,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Public Reels: handle/user_id. parameters. Uses daily quota. cursor→max_id.",
+      "description": "Reels. parameters. Daily quota. cursor→max_id.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -24817,7 +24586,7 @@
             "type": "string"
           },
           "parameters": {
-            "description": "Give at least one of handle and user_id.",
+            "description": "Need handle or user_id.",
             "properties": {
               "handle": {
                 "maxLength": 64,
@@ -25424,7 +25193,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Username search; preferred. parameters. No quota.",
+      "description": "Username first. parameters. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -26040,7 +25809,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Search accounts by keyword. parameters. No quota. Fallback after instagram_search_accounts finds nothing.",
+      "description": "Keyword fallback. parameters. No quota. After instagram_search_accounts.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -26660,7 +26429,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Public comments by URL. parameters. No quota.",
+      "description": "Comments. parameters. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -27280,7 +27049,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Public Reel transcript by URL. parameters. Uses daily quota.",
+      "description": "Reel transcript. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -27895,7 +27664,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Reel keyword search; not account lookup. parameters. Uses daily quota.",
+      "description": "Reel keyword. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -28515,7 +28284,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Music search. parameters. Uses daily quota.",
+      "description": "Music. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -29130,7 +28899,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Default public account videos: handle, 5–100. parameters. Uses daily quota. ≤10 requests/call.",
+      "description": "By handle, 5-100. parameters. Daily quota. ≤10 requests/call.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -29753,7 +29522,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Video keyword/date/sort search. parameters. Uses daily quota.",
+      "description": "Video search. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -30438,7 +30207,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Sound search. parameters. Uses daily quota.",
+      "description": "Sounds. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -31087,7 +30856,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Creative Center daily top content. parameters. Uses daily quota.",
+      "description": "Daily leaders. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -31722,7 +31491,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Creative Center hashtag ranking; not videos. parameters. Uses daily quota. industry_id/name from rows.",
+      "description": "Hashtag ranking. parameters. Daily quota. industry_id/name from rows.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -32375,7 +32144,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Creative Center hashtag trend. parameters. Uses daily quota. hashtag_id: tiktok_discovery_get_industry_hashtags.",
+      "description": "Hashtag trend. parameters. Daily quota. hashtag_id: tiktok_discovery_get_industry_hashtags.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -33011,7 +32780,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Rising topics/content gaps: tab/category. parameters. Uses daily quota.",
+      "description": "Rising topics/gaps. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -33660,7 +33429,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Comments: numeric aweme_id. parameters. Uses daily quota.",
+      "description": "Numeric aweme_id. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -34284,7 +34053,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Replies: aweme_id/comment_id. parameters. Uses daily quota.",
+      "description": "Replies. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -34913,7 +34682,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Search trend: query_id from tiktok_discovery_list_search_insights. parameters. Uses daily quota.",
+      "description": "query_id from tiktok_discovery_list_search_insights. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -35533,7 +35302,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Account videos: handle/user_id; latest/popular. parameters. Uses daily quota.",
+      "description": "Latest/popular. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -36167,7 +35936,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Raw video by URL; optional transcript. parameters. Uses daily quota. Otherwise: lookup_tiktok_video.",
+      "description": "Raw, optional transcript. parameters. Daily quota. Else lookup_tiktok_video.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -36789,7 +36558,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Transcript by URL: captions or speech-to-text. parameters. Uses daily quota.",
+      "description": "Captions or ASR. parameters. Daily quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -37408,7 +37177,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Kabo audio snapshot; not live. parameters. No quota.",
+      "description": "Audio snapshot. parameters. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -38024,7 +37793,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Kabo sound snapshot; not live. parameters. No quota.",
+      "description": "Sound snapshot. parameters. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -38640,7 +38409,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Public video metadata: any platform URL. parameters. Deferred job_id. No quota. Poll get_research_data_job; never resubmit.",
+      "description": "Public metadata. parameters. Deferred job_id. No quota. Poll get_research_data_job; never resubmit.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -39262,7 +39031,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Public URL captions/transcript. parameters. Deferred job_id. Uses daily quota. ≤20 credits/call. Poll get_research_data_job; never resubmit.",
+      "description": "Captions. parameters. Deferred job_id. Daily quota. ≤20 credits/call. Poll get_research_data_job; never resubmit.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -39292,7 +39061,7 @@
                 "type": "string"
               },
               "quick_above_s": {
-                "description": "Seconds; longer = quick partial sample.",
+                "description": "Above (s), sample only.",
                 "maximum": 3600,
                 "minimum": 30,
                 "type": "integer"
@@ -39895,7 +39664,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Keyframes: any public video URL. parameters. Deferred job_id. Uses daily quota. Poll get_research_data_job; never resubmit.",
+      "description": "Public frames. parameters. Deferred job_id. Daily quota. Poll get_research_data_job; never resubmit.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -39920,7 +39689,7 @@
           "parameters": {
             "properties": {
               "dense_windows": {
-                "description": "duration_scaled: denser windows.",
+                "description": "duration_scaled.",
                 "items": {
                   "additionalProperties": false,
                   "properties": {
@@ -39954,7 +39723,7 @@
                 "type": "number"
               },
               "include_shot_starts": {
-                "description": "duration_scaled: +1 frame per cut.",
+                "description": "duration_scaled +1/cut.",
                 "type": "boolean"
               },
               "max_frames": {
@@ -39964,17 +39733,17 @@
                 "type": "integer"
               },
               "overview": {
-                "description": "duration_scaled: >50s, sheets of every second + change frames.",
+                "description": "duration_scaled >50s, sheets 1fps + changes.",
                 "type": "boolean"
               },
               "quick_above_s": {
-                "description": "Seconds; longer = quick partial sample.",
+                "description": "Above (s), sample only.",
                 "maximum": 3600,
                 "minimum": 30,
                 "type": "integer"
               },
               "sampling": {
-                "description": "duration_scaled=whole; evenly_spaced=first max_frames/fps seconds.",
+                "description": "duration_scaled full, evenly_spaced first max_frames/fps s.",
                 "enum": [
                   "duration_scaled",
                   "evenly_spaced"
@@ -40579,7 +40348,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Instagram URLs only. Billing variant of public_video_extract_keyframes (prefer; auto-routes). parameters. Deferred job_id. Uses daily quota. Poll get_research_data_job; never resubmit.",
+      "description": "Instagram URLs only. Billing variant of public_video_extract_keyframes (prefer; auto-routes). parameters. Deferred job_id. Daily quota. Poll get_research_data_job; never resubmit.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -40604,7 +40373,7 @@
           "parameters": {
             "properties": {
               "dense_windows": {
-                "description": "duration_scaled: denser windows.",
+                "description": "duration_scaled.",
                 "items": {
                   "additionalProperties": false,
                   "properties": {
@@ -40638,7 +40407,7 @@
                 "type": "number"
               },
               "include_shot_starts": {
-                "description": "duration_scaled: +1 frame per cut.",
+                "description": "duration_scaled +1/cut.",
                 "type": "boolean"
               },
               "max_frames": {
@@ -40648,11 +40417,11 @@
                 "type": "integer"
               },
               "overview": {
-                "description": "duration_scaled: >50s, sheets of every second + change frames.",
+                "description": "duration_scaled >50s, sheets 1fps + changes.",
                 "type": "boolean"
               },
               "sampling": {
-                "description": "duration_scaled=whole; evenly_spaced=first max_frames/fps seconds.",
+                "description": "duration_scaled full, evenly_spaced first max_frames/fps s.",
                 "enum": [
                   "duration_scaled",
                   "evenly_spaced"
@@ -41257,7 +41026,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "YouTube URLs only. Billing variant of public_video_extract_keyframes (prefer; auto-routes). parameters. Deferred job_id. Uses daily quota. Poll get_research_data_job; never resubmit.",
+      "description": "YouTube URLs only. Billing variant of public_video_extract_keyframes (prefer; auto-routes). parameters. Deferred job_id. Daily quota. Poll get_research_data_job; never resubmit.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -41282,7 +41051,7 @@
           "parameters": {
             "properties": {
               "dense_windows": {
-                "description": "duration_scaled: denser windows.",
+                "description": "duration_scaled.",
                 "items": {
                   "additionalProperties": false,
                   "properties": {
@@ -41316,7 +41085,7 @@
                 "type": "number"
               },
               "include_shot_starts": {
-                "description": "duration_scaled: +1 frame per cut.",
+                "description": "duration_scaled +1/cut.",
                 "type": "boolean"
               },
               "max_frames": {
@@ -41326,11 +41095,11 @@
                 "type": "integer"
               },
               "overview": {
-                "description": "duration_scaled: >50s, sheets of every second + change frames.",
+                "description": "duration_scaled >50s, sheets 1fps + changes.",
                 "type": "boolean"
               },
               "sampling": {
-                "description": "duration_scaled=whole; evenly_spaced=first max_frames/fps seconds.",
+                "description": "duration_scaled full, evenly_spaced first max_frames/fps s.",
                 "enum": [
                   "duration_scaled",
                   "evenly_spaced"
@@ -41935,7 +41704,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Cuts/brightness/silence/loudness/freezes/framing. parameters. Deferred job_id. No quota. Poll get_research_data_job; never resubmit.",
+      "description": "Cuts/audio/framing. parameters. Deferred job_id. No quota. Poll get_research_data_job; never resubmit.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -41960,7 +41729,7 @@
           "parameters": {
             "properties": {
               "quick_above_s": {
-                "description": "Seconds; longer = quick partial sample.",
+                "description": "Above (s), sample only.",
                 "maximum": 3600,
                 "minimum": 30,
                 "type": "integer"
@@ -41972,7 +41741,7 @@
                 "type": "number"
               },
               "signals": {
-                "description": "All by default; one decoding pass/group.",
+                "description": "All by default, 1 pass/group.",
                 "items": {
                   "enum": [
                     "shots",
@@ -42597,7 +42366,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Official platform help/policy page text by URL. parameters. No quota. Failure ≠ page silent.",
+      "description": "Help/policy text. parameters. No quota. Failure ≠ page silent.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -43212,7 +42981,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Post/Reel caption/owner/time/metrics. Top-level. Original post. Profiles: instagram_resolve_profile. Uses daily quota. Up to 2 units.",
+      "description": "Post/Reel metrics. Top-level. Profiles: instagram_resolve_profile. Daily quota. Up to 2 units.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -43228,7 +42997,7 @@
             "type": "string"
           },
           "include": {
-            "description": "Extra fields, only if needed (no extra cost). comments_preview: up to 10, unranked.",
+            "description": "Free extras on demand. comments_preview up to 10 unranked.",
             "items": {
               "enum": [
                 "comments_preview",
@@ -43242,7 +43011,7 @@
             "type": "array"
           },
           "post": {
-            "description": "Post or Reel link, or shortcode.",
+            "description": "Post/Reel URL or shortcode.",
             "maxLength": 2048,
             "minLength": 5,
             "type": "string"
@@ -44070,7 +43839,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Video caption/author/time/metrics/sound. Top-level. Original video. Profiles: tiktok_list_account_posts. Uses daily quota. Up to 2 units. Prefer URL; some lookups require it. Prefer over tiktok_search_get_video.",
+      "description": "Video metrics. Top-level. Profiles: tiktok_list_account_posts. Daily quota. Up to 2 units. Prefer URL; some lookups require it. Prefer over tiktok_search_get_video.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -44698,7 +44467,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "public_video_* job. Top-level. Poll queued/running; failed/cancelled are normal results: check status/error_code. No quota. Artifacts: read_research_data_artifacts.",
+      "description": "Poll public_video_*. Top-level. failed/cancelled are normal results: check status/error_code. No quota. Artifacts: read_research_data_artifacts.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -45157,7 +44926,6 @@
         "additionalProperties": false,
         "properties": {
           "evidence_ref": {
-            "description": "Synchronous envelope evidence_ref.",
             "maxLength": 128,
             "minLength": 1,
             "type": "string"
@@ -45431,7 +45199,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Job artifacts: job_id/object_refs only, not arbitrary paths/URLs. Top-level. Missing bytes fail the whole inline call. delivery=download: per-artifact links; missing ones return unavailable. No quota.",
+      "description": "Job refs only. Top-level. Missing bytes fail the whole inline call. delivery=download: links or unavailable per item. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },
@@ -45447,24 +45215,22 @@
             "type": "string"
           },
           "job_id": {
-            "description": "From the job.",
             "minLength": 1,
             "type": "string"
           },
           "object_refs": {
-            "description": "Job frames[]/artifacts[], in read order.",
+            "description": "Job artifacts[]; omit only for download.",
             "items": {
               "minLength": 1,
               "type": "string"
             },
-            "maxItems": 120,
+            "maxItems": 240,
             "minItems": 1,
             "type": "array"
           }
         },
         "required": [
-          "job_id",
-          "object_refs"
+          "job_id"
         ],
         "type": "object"
       },
