@@ -20,6 +20,8 @@ voice comes from a recording of them speaking or, only when there is none, from 
 
 **On Kabo Web** (the `remake_video` tool is listed): pass the photos in `creator_videos` like
 videos (uploaded files listed in this conversation); a recording goes in `creator_videos` too. The
-preset voices are the ones the host lists (number and name); pass the one you chose as `voice_preset`
+recording that is the narration itself, to be heard as recorded, is built as a project instead
+(`steps/project.md`, "Their own narration"). The preset voices are the ones the host lists (number
+and name); pass the one you chose as `voice_preset`
 on `prepare` with the same inputs. When `prepare` returns `voice_sample_needed`, the host's message
 lists them.

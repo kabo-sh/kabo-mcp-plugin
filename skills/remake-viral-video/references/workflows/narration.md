@@ -5,8 +5,10 @@ book, a history or science story, kinetic type. Use this workflow when such a vi
 steps -- made like a narrated reference the creator has nothing of their own for (no clip, photo or
 recording; a preset voice), or the creator's script read over pictures in a reference's form, or a
 narrated video from the creator's request alone. The whole narration remake (the creator's own
-voice cloned from their material) is `../formats/narration.md` instead. Characters who speak their
-own lines on screen are `character-drama.md`.
+voice cloned from their material) is `../formats/narration.md` instead. When the creator recorded
+the narration itself, their recording is the voice: skip the `tts` of stage 4 and time the rows to
+it (`../steps/project.md`, "Their own narration"). Characters who speak their own lines on screen
+are `character-drama.md`.
 
 The stages run in this order, in one go: say in two or three lines what you will make (with the
 quote your host gives) and go on to the video without waiting. The checks in each stage are yours
