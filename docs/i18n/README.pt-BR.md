@@ -47,11 +47,12 @@ Dois pontos fazem a diferença:
 
 - **Um Kabo, quatro assistentes.** A mesma conta, o mesmo perfil salvo e as mesmas Skills funcionam no
   Claude, ChatGPT, Grok Bot e Muse (e também no Claude Code e no Codex). Configure uma vez e peça em qualquer lugar.
-- **Refaça um vídeo viral com você na câmera, direto do celular.** Envie o link de um vídeo de pessoa falando
-  para a câmera que bombou. O Kabo analisa o vídeo, escreve o rascunho do seu roteiro e entrega um MP4
-  vertical pronto. O vídeo é feito nos servidores do Kabo, então você pode começar pelo app de celular do
-  assistente e voltar depois para pegar o resultado. Remakes exigem o plugin 1.0.56 ou mais recente:
-  atualize antes uma instalação anterior.
+- **Refaça um vídeo viral com você na câmera, direto do celular.** Envie o link do TikTok, Instagram ou
+  YouTube de um vídeo que bombou. O Kabo escreve o rascunho do seu roteiro a partir dele, mostra o preço em
+  créditos de vídeo e, depois da sua aprovação, entrega um MP4 vertical pronto na sua biblioteca do Kabo
+  Studio. O vídeo é feito nos servidores do Kabo, então você pode começar pelo app de celular do assistente
+  e voltar depois para pegar o resultado. Remakes exigem o plugin 2.0.0 ou mais recente: atualize antes
+  uma instalação anterior.
 
 Contas novas do Kabo recebem 100 créditos por dia durante os primeiros 7 dias. Os detalhes estão na [página de preços](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free).
 
@@ -65,14 +66,6 @@ Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable
 > traz o procedimento completo. Para um mapa do produto, leia [kabo.sh/llms.txt](https://kabo.sh/llms.txt).
 
 ## Veja em ação
-
-<p align="center">
-  <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake">
-    <img src="../readme/remake-before-after.png" alt="Refaça um vídeo viral. À esquerda: o vídeo original de uma pessoa falando para a câmera. À direita: o remake do Kabo com outro criador na câmera, e o mesmo enquadramento, título, lista e microfone. Passos: envie um link, o Kabo analisa o vídeo e escreve o rascunho do seu roteiro, você aprova o modelo e a estimativa, o Kabo entrega um MP4 vertical pronto." width="100%" />
-  </a>
-</p>
-
-<p align="center"><sub>O original e o remake feito com o Kabo, do par exibido no <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake_caption">kabo.sh</a>, onde você pode assistir aos dois vídeos completos.</sub></p>
 
 Uma sugestão diária, como ela aparece no chat:
 
@@ -126,10 +119,6 @@ O mesmo ciclo em quatro assistentes, capturado em novembro de 2026:
       <img src="../readme/shot-review-muse.png" alt="Chat do Muse: revisões de 24 horas de dois posts novos, cada um com visualizações em relação ao habitual do criador, engajamento e o que fazer em seguida." width="100%" /><br />
       <sub><b>Revisão de posts novos</b> no Muse: cada post comparado aos números habituais do próprio criador, e depois o próximo vídeo.</sub>
     </td>
-    <td width="50%" valign="top">
-      <img src="../readme/shot-remake-claude-code.png" alt="Terminal do Claude Code: o remake está pronto, com tempo total de 16 minutos e 20 segundos, duração de 20,9 segundos e o detalhamento do custo." width="100%" /><br />
-      <sub><b>Remake entregue</b> no Claude Code: um MP4 pronto, com tempo, duração e custo informados.</sub>
-    </td>
   </tr>
 </table>
 
@@ -169,7 +158,7 @@ do seu assistente e ler os resultados quando chegarem.
 | Tarefa | O que o Kabo faz | Skills |
 | --- | --- | --- |
 | **Começar e manter um ritmo diário** | Configuração da primeira sessão, três sugestões por dia, uma análise de cada post novo | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **Fazer o vídeo** | Refaz com você um vídeo viral de pessoa falando para a câmera ou com narração de até 10 minutos, cria um a partir de um roteiro aprovado ou altera um já entregue | `remake-viral-video` |
+| **Fazer o vídeo** | Transforma a ideia de um vídeo viral, ou o seu próprio roteiro, em um vídeo pronto com você na câmera (a partir dos seus clipes, ou de uma foto mais a sua voz) ou em um vídeo explicativo com narração | `remake-viral-video` |
 | **Perceber o que está funcionando agora** | Tendências atuais e os padrões por trás dos vídeos de melhor desempenho, medidos contra a linha de base de cada conta | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **Estudar concorrentes** | Encontra contas comparáveis, compara o conteúdo recente delas e aponta lacunas de posicionamento | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **Analisar uma conta** | O que funciona, o que atrapalha e o que continuar, parar ou testar. A análise aprofundada também assiste aos vídeos. Diagnostica uma queda de alcance | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
@@ -185,7 +174,7 @@ Peça em linguagem natural. Você não precisa dizer o nome de nenhuma Skill.
 ```text
 Me ajude a começar com o Kabo.
 O que devo fazer hoje?
-Refaça este vídeo comigo: <link de um vídeo de pessoa falando para a câmera>
+Refaça este vídeo comigo: <link de um vídeo do TikTok, Instagram ou YouTube>
 Por que o @handle está crescendo tão rápido no Instagram?
 Analise o gancho deste Reel: <link>
 O alcance do meu TikTok caiu neste mês. O que mudou?
@@ -274,7 +263,7 @@ por favor [abra uma issue](https://github.com/kabo-sh/kabo-mcp-plugin/issues).
 | --- | --- | --- | --- | --- |
 | Onde você usa | Dentro do Claude, ChatGPT, Grok Bot e Muse, no navegador e nos apps de iPhone e Android | App web, extensão de navegador e apps de celular, além de um servidor MCP para ChatGPT, Claude, Muse, Cursor, Grok, Codex e outros clientes | Extensão do Chrome e app de celular para YouTube | App web |
 | Plataformas | YouTube, Instagram e TikTok | YouTube primeiro, com pesquisa pública de Instagram | YouTube | YouTube |
-| Faz um vídeo pronto com você na câmera | Sim: refaz um vídeo viral de pessoa falando para a câmera e entrega um MP4 pronto | A lista de ferramentas MCP dele inclui cortes de vídeos longos e miniaturas com IA | Não: ferramentas de vídeo e de miniatura | Não: busca de miniaturas e ideias de vídeo |
+| Faz um vídeo pronto com você na câmera | Sim: transforma a ideia de um vídeo viral, ou o seu roteiro, em um MP4 pronto, por um preço em créditos que você aprova antes | A lista de ferramentas MCP dele inclui cortes de vídeos longos e miniaturas com IA | Não: ferramentas de vídeo e de miniatura | Não: busca de miniaturas e ideias de vídeo |
 | Sugestões diárias alinhadas aos seus próprios pilares de conteúdo | Sim, até três por dia | Daily Ideas para o seu canal do YouTube | Next Video Ideas | Ferramenta Outliers com filtros |
 | Pontuação de palavras-chave do YouTube | Sem pontuação de palavras-chave dedicada | Sim | Sim: Keyword Explorer | Não listado |
 | Altera o seu canal | Nunca: não publica nem edita | Com a sua aprovação, atualiza títulos, descrições, tags e miniaturas, responde comentários e publica Reels do Instagram | Edição em massa e publicação agendada | Não listado |
@@ -293,7 +282,7 @@ um vídeo pronto. Comparações mais longas: [kabo.sh/alternatives](https://kabo
 - **Planos.** Pro e Ultra acrescentam créditos diários. Os preços atuais estão na
   [página de preços](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_pricing).
 
-Antes de um remake começar, o Kabo mostra as opções de modelo e uma estimativa, e espera a sua aprovação.
+Antes de um vídeo começar, o Kabo mostra o roteiro, as opções de modelo para a parte falada e o preço exato em créditos de vídeo (o mesmo do Kabo Studio na web), e espera a sua aprovação.
 
 ## Privacidade
 
@@ -348,7 +337,8 @@ plugin em si é de código aberto, sob a licença MIT.
 <summary><b>Dá mesmo para refazer um vídeo pelo celular?</b></summary>
 
 Dá. O vídeo é feito nos servidores do Kabo, não no seu dispositivo. Peça o remake no app de celular do seu
-assistente, aprove o modelo e a estimativa e volte depois para pegar o MP4 pronto.
+assistente, confira o roteiro, aprove o modelo e o preço em créditos de vídeo e volte depois para pegar o
+MP4 pronto.
 </details>
 
 <details>

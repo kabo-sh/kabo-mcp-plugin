@@ -47,10 +47,10 @@ Kabo 是 YouTube、Instagram 和 TikTok 创作者的 AI 搭档。这个仓库就
 
 - **一个 Kabo，四个助手。** 同一个账号、同一份已保存的个人档案、同一套技能，在
   Claude、ChatGPT、Grok Bot 和 Muse 里都能用（Claude Code 和 Codex 里也一样）。设置一次，随处提问。
-- **用手机就能让一条爆款视频换成你本人出镜。** 发给 Kabo 一条爆火的口播视频链接，
-  它会拆解这条视频、起草你的脚本，最后交付一条做好的竖屏 MP4。
+- **用手机就能让一条爆款视频换成你本人出镜。** 发给 Kabo 一条爆火视频的 TikTok、Instagram 或 YouTube 链接，
+  它会据此起草你的脚本，给出视频积分价格，你确认后交付一条做好的竖屏 MP4，并存进你的 Kabo Studio 作品库。
   视频是在 Kabo 的服务器上制作的，所以你可以在助手的手机 App 里发起，过一会儿回来取成片。
-  复刻需要插件 1.0.56 或更新版本，旧版请先升级。
+  复刻需要插件 2.0.0 或更新版本，旧版请先升级。
 
 新注册的 Kabo 账号，前 7 天每天有 100 点积分。详情见[价格页](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free)。
 
@@ -64,14 +64,6 @@ Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable
 > 想了解产品全貌，请看 [kabo.sh/llms.txt](https://kabo.sh/llms.txt)。
 
 ## 看看实际效果
-
-<p align="center">
-  <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake">
-    <img src="../readme/remake-before-after.png" alt="翻拍一条爆款视频。左边：原版口播视频。右边：Kabo 翻拍版，换了另一位创作者出镜，镜头、标题、清单和麦克风都和原版对得上。步骤：发送链接，Kabo 拆解视频并起草你的脚本，你确认模型和费用估算，Kabo 交付一条做好的竖屏 MP4。" width="100%" />
-  </a>
-</p>
-
-<p align="center"><sub>原版视频和它的 Kabo 翻拍版，取自 <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake_caption">kabo.sh</a> 上展示的那一对，在那里可以完整观看两条视频。</sub></p>
 
 一条每日精选在聊天里是这样的：
 
@@ -125,10 +117,6 @@ Kabo  我对照你确认过的两个内容方向，扫描了过去 7 天的 Inst
       <img src="../readme/shot-review-muse.png" alt="Muse 对话：两条新作品的 24 小时复盘，各自包含与创作者平时水平的播放对比、互动率和下一条该做什么。" width="100%" /><br />
       <sub><b>新作品复盘</b>（Muse）：每条作品都和创作者自己平时的数据比较，再给出下一条视频的建议。</sub>
     </td>
-    <td width="50%" valign="top">
-      <img src="../readme/shot-remake-claude-code.png" alt="Claude Code 终端：翻拍已完成，总用时 16 分 20 秒，成片 20.9 秒，并列出费用明细。" width="100%" /><br />
-      <sub><b>翻拍成片交付</b>（Claude Code）：一条做好的 MP4，并报告用时、时长和费用。</sub>
-    </td>
   </tr>
 </table>
 
@@ -167,7 +155,7 @@ Kabo 是设计来天天用的，不是用一次就丢。
 | 要做的事 | Kabo 怎么做 | 技能 |
 | --- | --- | --- |
 | **开始使用，并养成每日节奏** | 首次使用的设置、每天三条精选、每条新帖子的复盘 | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **把视频做出来** | 把最长 10 分钟的爆款口播或配音视频翻拍成由你出镜的版本，根据你确认过的脚本做一条视频，或者修改已交付的视频 | `remake-viral-video` |
+| **把视频做出来** | 把一条爆款视频的思路，或者你自己的脚本，做成由你出镜的成片（用你的口播片段，或一张照片加你本人的声音），或者一条无人出镜的配音讲解视频 | `remake-viral-video` |
 | **发现现在什么在起量** | 当前趋势，以及表现突出的内容背后的规律，并对照每个账号自己的基准来衡量 | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **研究同行** | 找到可比的账号，对比他们最近的内容，指出定位上的空白 | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **复盘账号** | 什么有效、什么在拖后腿，以及哪些该继续、停掉或试一试。深度复盘还会真正去看视频。也能诊断流量下滑 | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
@@ -183,7 +171,7 @@ Kabo 是设计来天天用的，不是用一次就丢。
 ```text
 带我上手 Kabo。
 我今天该做什么？
-把这条视频翻拍成我出镜的版本：<口播视频链接>
+把这条视频翻拍成我出镜的版本：<TikTok、Instagram 或 YouTube 视频链接>
 为什么 @handle 在 Instagram 上涨得这么快？
 拆解一下这条 Reel 的开头钩子：<链接>
 我这个月的 TikTok 流量下滑了，是哪里变了？
@@ -267,7 +255,7 @@ Kabo 是我们做的，所以请把这部分当作我们自己的看法。表中
 | --- | --- | --- | --- | --- |
 | 在哪里用 | 在 Claude、ChatGPT、Grok Bot 和 Muse 里，在浏览器里，以及 iPhone 和 Android App 里 | 网页应用、浏览器扩展和手机 App，另有一个 MCP 服务，可接入 ChatGPT、Claude、Muse、Cursor、Grok、Codex 等客户端 | 面向 YouTube 的 Chrome 扩展和手机 App | 网页应用 |
 | 支持的平台 | YouTube、Instagram 和 TikTok | 以 YouTube 为主，另有 Instagram 公开数据研究 | YouTube | YouTube |
-| 能否做出由你出镜的成片 | 能：把爆款口播视频翻拍成做好的 MP4 | 它的 MCP 工具清单里有长视频切片和 AI 封面 | 不能：提供视频和封面工具 | 不能：提供封面搜索和视频选题 |
+| 能否做出由你出镜的成片 | 能：把爆款视频的思路或你的脚本做成 MP4，价格以视频积分计，先经你确认 | 它的 MCP 工具清单里有长视频切片和 AI 封面 | 不能：提供视频和封面工具 | 不能：提供封面搜索和视频选题 |
 | 贴合你自己内容方向的每日精选 | 有，每天最多三条 | 有面向你 YouTube 频道的每日选题（Daily Ideas） | 有“下一条视频选题”（Next Video Ideas） | 有带筛选条件的爆款视频工具（Outliers） |
 | YouTube 关键词评分 | 没有专门的关键词评分 | 有 | 有：关键词探索器（Keyword Explorer） | 未列出 |
 | 会不会改动你的频道 | 绝不：它不发布，也不编辑 | 经你同意后，可以修改标题、简介、标签和封面，回复评论，并发布 Instagram Reels | 批量编辑和定时发布 | 未列出 |
@@ -285,7 +273,7 @@ Instagram 和 TikTok、在你已经在用的助手里工作、并且能把一个
 - **套餐。** Pro 和 Ultra 提供更多每日积分。当前价格见
   [价格页](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_pricing)。
 
-翻拍开始之前，Kabo 会先给出可选的模型和费用估算，等你确认后才会动手。
+开始制作之前，Kabo 会先给你看脚本、可选的口播模型和准确的视频积分价格（与网页版 Kabo Studio 相同），等你确认后才会动手。
 
 ## 隐私
 
@@ -338,7 +326,7 @@ AI 视频生成限时免费。新账号前 7 天每天有 100 点积分。之后
 <summary><b>真的能用手机翻拍视频吗？</b></summary>
 
 能。视频是在 Kabo 的服务器上制作的，不在你的设备上。在助手的手机 App 里提出翻拍请求，
-确认模型和费用估算，过一会儿回来取做好的 MP4 即可。
+看过脚本，确认口播模型和视频积分价格，过一会儿回来取做好的 MP4 即可。
 </details>
 
 <details>

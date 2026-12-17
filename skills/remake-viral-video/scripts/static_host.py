@@ -48,7 +48,8 @@ DOWNLOAD_TIMEOUT = 120
 RUN_DIRS = ("host-results", "brief", "script", "render", "output", "project", "project/steps", "project/edits")
 
 
-# Local file upload (upload_file registration + check): types and limits are the same as the Kabo user file policy; for photos remake accepts only JPEG / PNG.
+# Local file upload (upload_file registration + check): types and limits are the same as the Kabo user file policy; for photos remake accepts only JPEG / PNG,
+# and audio is accepted only as the creator's voice sample.
 UPLOAD_VIDEO_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime", ".m4v": "video/x-m4v", ".webm": "video/webm"}
 
 
@@ -59,6 +60,13 @@ UPLOAD_VIDEO_MAX_BYTES = 200 * 1000 * 1000
 
 
 UPLOAD_IMAGE_MAX_BYTES = 10 * 1000 * 1000
+
+
+UPLOAD_AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav",
+                      ".ogg": "audio/ogg", ".opus": "audio/opus", ".flac": "audio/flac"}
+
+
+UPLOAD_AUDIO_MAX_BYTES = 10 * 1000 * 1000
 
 
 # A signed upload sends only the headers the server signed in; any extra header (especially Authorization) is rejected.
@@ -199,14 +207,17 @@ def _local_file(path):
         kind, limit = "video", UPLOAD_VIDEO_MAX_BYTES
     elif ext in UPLOAD_IMAGE_TYPES:
         kind, limit = "image", UPLOAD_IMAGE_MAX_BYTES
+    elif ext in UPLOAD_AUDIO_TYPES:
+        kind, limit = "audio", UPLOAD_AUDIO_MAX_BYTES
     else:
-        raise ValueError("--file must be a video (" + ", ".join(sorted(UPLOAD_VIDEO_TYPES)) + ") or a JPEG / PNG photo")
+        raise ValueError("--file must be a video (" + ", ".join(sorted(UPLOAD_VIDEO_TYPES)) + "), a JPEG / PNG photo, "
+                         "or an audio voice sample (" + ", ".join(sorted(UPLOAD_AUDIO_TYPES)) + ")")
     size = file.stat().st_size
     if size <= 0:
         raise ValueError("--file is empty")
     if size > limit:
-        raise ValueError(f"--file is {size / 1e6:.1f} MB; Kabo takes {kind}s of at most {limit // 1000000} MB. "
-                         "Ask the user for a shorter or smaller file, or a public link")
+        raise ValueError(f"--file is {size / 1e6:.1f} MB; Kabo takes {kind} files of at most {limit // 1000000} MB. "
+                         "Ask the user for a shorter or smaller file")
     hasher = hashlib.sha256()
     with file.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -264,7 +275,7 @@ def upload(raw, path):
     if structured.get("status") == "ready":
         # The same file has already been uploaded and verified (same-key replay); no need to upload again.
         return {"status": "ready", "file_ref": ref,
-                "next": f"Use {ref} wherever this file goes (a reference, creator video or photo, or reference image)"}
+                "next": f"Use {ref} in the start_video_production field of its role (presenter_videos, portrait, voice_sample, images or reference_video)"}
     instruction = structured.get("upload")
     if structured.get("status") != "upload_required" or not isinstance(instruction, dict):
         raise ValueError("This upload_file result has no upload instruction")

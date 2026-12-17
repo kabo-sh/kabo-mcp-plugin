@@ -22,8 +22,9 @@ CHANGELOG.md                    # Version history
 The twenty-two Skills cover video analysis, standard and deep account reviews, scripts and packaging,
 content ideas, Instagram/TikTok/YouTube trends, creator/TikTok competitor research, reach-drop
 diagnosis, publish-timing recommendations, platform monetization plans, official platform rule checks,
-brand identity options and media kits, content calendars, brand-deal pricing, thumbnail reviews (`review-thumbnail`), and `remake-viral-video`, which remakes a viral talking-head or voice-over video of 10 minutes or less
-(talking videos may cut to screen recordings or show a product) with the creator in it. Three more form a daily routine
+brand identity options and media kits, content calendars, brand-deal pricing, thumbnail reviews (`review-thumbnail`), and `remake-viral-video`, which turns a viral video's idea or the creator's own script into a finished
+video on Kabo Studio's video production (the creator talking, from their clips or one photo plus their voice, or an
+explainer with nobody on camera). Three more form a daily routine
 for a creator: `start-with-kabo` (first session: link one public account, read its posts, propose content pillars for the
 creator to confirm and save them to Kabo, give today's picks, offer three daily jobs), `pick-daily-viral-videos` (three picks a day
 from Kabo's daily "for you" list, never repeated) and `review-new-posts` (a 24-hour review of each new post plus a daily
@@ -56,10 +57,13 @@ and are pinned in `contracts/directory-mcp/`. Building the profile needs write a
 so it happens only in the first session; the scheduled jobs run only `pick-daily-viral-videos` and `review-new-posts`.
 The new flow has been tested offline; real-host acceptance is still pending.
 
-`remake-viral-video` uses the `start_remake_video`, `get_remake_video` and `render_remake_video`
-tools on `/mcp-pub`, plus `edit_remake_video` to change a delivered video and `start_video_project`,
-`make_video_step` and `finish_video_project` to build a video outside the remake formats step by step. Its scripts download the brief and the finished MP4 from the same signed
-`storage.googleapis.com` links as evidence downloads; there is no `stage` fallback for them.
+`remake-viral-video` (2.0) uses the same video production as Kabo Studio's Remake tab, through four tools on
+`/mcp-pub`: `write_video_script` (a link to a saved script), `quote_video_production` (free; credits and talking
+models), `start_video_production` (paid; takes the `accepted_credits` the user approved, which the server re-checks
+and locks) and `get_video_production` (progress, cancel, retry, the signed download and the Studio link). The
+script is saved and edited with `save_script`, `update_script` and `get_script`; local files go through
+`upload_file`. Its only script uploads local files to the signed `storage.googleapis.com` links `upload_file`
+returns. Editing a delivered video, B-roll, AI presenters, dubbing, overlays and character dramas are not offered.
 
 - The Kabo service, which is not part of this repository, owns MCP, OAuth, data tools, asynchronous
   jobs, the website and deployment.

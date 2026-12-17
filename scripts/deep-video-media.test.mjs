@@ -76,8 +76,7 @@ function composite(args, pendingGroups = new Set()) {
     jobs.push({ group, content_id: request.content_id, operation: request.operation, attempt: 1, job_id: jobId, status: pending ? "running" : "completed" });
     if (pending) { unfinished.push(group); return; }
     const result = mediaEnvelope(request, jobId);
-    list.push({ tool: result.operation === "extract_keyframes_hosted_media" ? "public_video_extract_keyframes_hosted_media" : `public_video_${request.operation}`,
-      parameters: request.parameters, group, attempts: 1, result });
+    list.push({ tool: `public_video_${request.operation}`, parameters: request.parameters, group, attempts: 1, result });
   });
   return { schema_version: "kabo-composite-fetch.v1", tool: "collect_video_media", status: unfinished.length ? "partial" : "completed", calls: list,
     summary: { requests: jobs.length, pending: unfinished.length, jobs },

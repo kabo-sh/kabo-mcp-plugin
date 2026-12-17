@@ -47,9 +47,12 @@ function mediaEnvelope(request, jobId) {
   return { ...base, operation: "extract_keyframes_hosted_media", data: { frames, artifacts: frames.map((f) => ({ kind: "keyframes", bytes: 100, sha256: f.sha256, object_ref: f.object_ref })),
     selection: "duration_scaled_v1", duration_s: 30, frame_count: frames.length } };
 }
-const TOOLS = { fetch_transcript: "public_video_fetch_transcript", extract_keyframes: "public_video_extract_keyframes_hosted_media",
+const TOOLS = { fetch_transcript: "public_video_fetch_transcript", extract_keyframes: "public_video_extract_keyframes",
   measure_media_signals: "public_video_measure_media_signals" };
-function composite(args, pendingGroups = new Set()) {
+// The backend's collect_video_media still labels a frame call by the billing identity that answered (a hosted
+// variant name that is no longer a tool on /mcp-pub); static_host.py files that item under the capability.
+const BACKEND_LABELS = { ...TOOLS, extract_keyframes: "public_video_extract_keyframes_hosted_media" };
+function composite(args, pendingGroups = new Set(), tools = TOOLS) {
   const jobs = [], list = [], unfinished = [];
   args.requests.forEach((request, index) => {
     const group = `${request.content_id}/${request.operation}`;
@@ -57,7 +60,7 @@ function composite(args, pendingGroups = new Set()) {
     const pending = pendingGroups.has(group);
     jobs.push({ group, content_id: request.content_id, operation: request.operation, attempt: 1, job_id: jobId, status: pending ? "running" : "completed" });
     if (pending) { unfinished.push(group); return; }
-    list.push({ tool: TOOLS[request.operation], parameters: request.parameters, group, attempts: 1, result: mediaEnvelope(request, jobId) });
+    list.push({ tool: tools[request.operation], parameters: request.parameters, group, attempts: 1, result: mediaEnvelope(request, jobId) });
   });
   return { schema_version: "kabo-composite-fetch.v1", tool: "collect_video_media", status: unfinished.length ? "partial" : "completed", calls: list,
     summary: { requests: jobs.length, pending: unfinished.length, jobs },
@@ -229,7 +232,8 @@ test("the collect_media.py handoff is written in a form the Web host understands
   assert.ok(again, second.stdout);
   assert.deepEqual(again.calls[0].arguments, args);
   assert.match(path.basename(again.files[0]), /^02-/);
-  await writeFile(again.files[0], JSON.stringify(composite(args)));
+  // The terminal result labels the frame call the way the backend does today (see BACKEND_LABELS).
+  await writeFile(again.files[0], JSON.stringify(composite(args, new Set(), BACKEND_LABELS)));
   const resumed = resume(again);
   assert.equal(resumed.status, 0, resumed.stdout + resumed.stderr);
   assert.match(resumed.stdout, /"status": "collected"/);

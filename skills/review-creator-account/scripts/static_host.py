@@ -595,6 +595,9 @@ def fetch_artifacts(tool, value, structured):
     return result
 
 
+KEYFRAME_TOOL = "public_video_extract_keyframes"
+
+
 # Composite fetch tool (kabo-composite-fetch.v1, docs/skills-spec.md KS8): the backend finishes a multi-round fetch in one call,
 # calls[] is every single-tool call the backend actually issued, and calls[i].result is exactly the same as the result envelope of a single /mcp-pub data tool.
 # On write, items are split apart: each item goes through the same validation and naming as stage according to calls[i].tool (<id>.json + <id>.meta, bodies byte-identical),
@@ -674,6 +677,11 @@ def split_composite(tool, composite, extra, refetch=""):
     prepared = []
     for index, call in enumerate(calls):
         name, result = call.get("tool"), call.get("result")
+        if isinstance(name, str) and name.startswith(KEYFRAME_TOOL + "_"):
+            # The backend still labels a frame call by the billing identity that answered (a hosted variant of
+            # the tool name). Those are no longer tools: file the item under the capability; its envelope check
+            # accepts the recorded hosted operation as a route alias.
+            name = KEYFRAME_TOOL
         label = name if isinstance(name, str) else "?"
         try:
             if not isinstance(name, str) or name in COMPOSITE_TOOLS or not isinstance(result, dict):
@@ -874,10 +882,6 @@ def job_call(tool, raw_parameters, attempt):
     """The arguments of one deferred media call, with its idempotency_key beside `parameters`."""
     if not (tool.startswith("public_video_") and tool in CONNECTOR_TOOLS.values()):
         raise ValueError("Not a deferred media tool of this Skill: " + tool)
-    if tool in ("public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream"):
-        # Billing identities, not capabilities: the server picks one from the URL. A composite record may still name
-        # them (the identity that answered), so they stay accepted as evidence, but a call names only the capability.
-        raise ValueError(tool + " is a billing identity; call public_video_extract_keyframes, the server routes by URL")
     if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
         raise ValueError("--attempt must be a positive integer")
     parameters = json.loads(raw_parameters)
