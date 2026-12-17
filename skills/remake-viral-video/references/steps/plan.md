@@ -347,14 +347,19 @@ words rather than let a line run off the edge or be cut), and nothing over a fac
 take a `frame` at each text's start and look: a block that overlaps another or is cut off is fixed
 first.
 
-**Changing a video's language.** Make the source right first, then cut: remove the old burned-in
-text (`inpaint_text`) and put the new voice on the whole source (`tts` for every line, then `mux`)
-before taking shots, frames or crops from it -- never cut shots from the original and fix its text
-or voice afterwards. Every spoken line is replaced (none left in the old language), and the title
-and on-screen text are rewritten in the new language (`text_cards` or `motion_graphics`): every
-piece of text the source shows gets its counterpart in the new language at the same time and place
-(titles map to titles, labels to labels), and no region where old text was removed is left empty or
-smeared. Spoken words appear once: when the source already carries them on screen, those texts are
+**Changing a video's language.** Make the source right first, then cut: put the on-screen text
+and the voice in the new language on the whole source before taking shots, frames or crops from
+it -- never cut shots from the original and fix its text or voice afterwards. For the text, run
+`retext` on the original source with the new `lang`: it reads the old text, paints it out and
+writes the translation back at the same place, colour and size, so do not run `inpaint_text`
+first (that removes the text `retext` reads). Speech captions are painted out by default
+(`subtitles:"erase"`); put new `captions` on the new voice, or pass `"translate"` to keep them as
+translated text in place. Use `inpaint_text` with `text_cards` or `motion_graphics` only for a
+piece `retext` did not replace well, or when the new text must differ from a translation. Then
+put the new voice on the whole source (`tts` for every line, then `mux`). Every spoken line is
+replaced (none left in the old language), every piece of text the source shows gets its
+counterpart in the new language at the same time and place (titles map to titles, labels to
+labels), and no region where old text was removed is left empty or smeared. Spoken words appear once: when the source already carries them on screen, those texts are
 the captions -- do not add a second caption layer. Before `deliver`, `transcribe` the result and put
 a `frame` at each text's start next to the source's frame at the same time: old-language words, an
 empty or blurred box, a mismatched title or doubled captions are fixed first.

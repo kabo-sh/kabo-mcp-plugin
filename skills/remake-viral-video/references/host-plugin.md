@@ -22,8 +22,14 @@ gives as a file on this machine is sent first with `local-files.md` and passed a
 `kabo-file:<id>` wherever a link goes. Video links are YouTube, Instagram or TikTok; picture links
 are public JPEG or PNG. It returns the `job_id`; `fetching_inputs` means the files are still being
 fetched: say so in one line and call again with the same arguments, the same `idempotency_key`
-included, after `retry_after_s` seconds. To add material to a project that already exists, call it
-with that `job_id` and a new key.
+included, after `retry_after_s` seconds. On the first call of a new project that answer has
+`job_id: null` (the project does not exist yet): keep calling with the same key and inputs until
+one returns a `job_id`, and never treat the null as a failure or start a second project. To add
+material to a project that already exists, call it with that `job_id` and a new key; only
+`creator.photo_urls`, `reference_video_urls` and `reference_image_urls` can be added. More of the
+creator's own videos (video links or an Instagram handle) are refused on an existing project
+(`add_creator_videos_unsupported`): use them as reference videos only when that is what they are,
+otherwise start a new project with them.
 Use only material the user gave in this conversation; never reuse one video for two roles. A voice
 the creator has not recorded is a preset you choose by the role, as `steps/project.md` says ("No
 voice to clone"); never stop to ask about it.
@@ -58,7 +64,12 @@ When `ok` is false, fix what `problem` names and check again until `ok` is true.
 ## 4. The go-ahead, then make it
 
 Tell the creator in two or three lines what will be made and in which order, and the quote
-(`quote_usd`, rounded up; the final charge is usually a little lower). Never work out a price
+(`quote_usd`, rounded up; the final charge is usually a little lower). This step is never skipped,
+even when another part of this Skill says to go ahead after describing the work: Kabo treats a
+`make_video` that carries a storyboard and `quote_usd` as the creator's approval of that plan and
+its cost, and the producer starts paid steps without asking again. So the creator's explicit
+go-ahead on this quote must come before that call; silence, an earlier "make me a video" or a go-ahead
+on an older plan or quote is not one. Never work out a price
 yourself and never change the plan to spend less. End your reply there and wait. Read the answer
 by its meaning, in any language: a go-ahead makes it; a change goes back to step 3; a question is
 answered, then you wait again.
@@ -69,8 +80,8 @@ approved script, the script itself, marked to be used word for word); `storyboar
 checked, with `analysis` (required with a storyboard); `quote_usd` the quote the creator agreed
 to; a new `idempotency_key` (8-128 of `A-Za-z0-9._:-`), reused only to retry the same call after a
 timeout. It is paid; call it once. It returns `{job_id, producer}`. When the creator asks for a
-video and you could not look at the material, you may call `make_video` with `request` alone (and
-the key): the producer plans it itself and asks for the go-ahead on its quote through
+video and you could not look at the material, you may call `make_video` with `job_id`, `request`
+and the key only (no `analysis`, `storyboard` or `quote_usd`): the producer plans it itself and asks for the go-ahead on its quote through
 `needs_reply` (below).
 
 ## 5. While it is made
@@ -121,13 +132,24 @@ working; if you stop sooner, say the cancel was requested and is still stopping.
 
 A job that ends `failed`, `out_of_scope` or `timed_out` comes with a reason: tell the creator the
 reason in plain words and the spend the job reports, and never start a replacement on your own. A
-tool error carries `code`, `message` and `retryable`: relay `message` in plain words. A
-`quota_exceeded` that says another video is still being made is not a limit: wait for it and call
-again. Any other `quota_exceeded` is a daily limit, the free length limit or the spending safety
-stop: nothing was started; say so. When its `message` carries a link to buy video credits, give
-the creator that link and say that once they have bought credits they can ask again and the video
-goes on with no other change; never open or buy anything for them. A `rate_limited` means the
-producer or the video fetching has reached this account's limit for now: nothing was started; relay
-its `message` (when it says today's limit, they can try again tomorrow), and do not retry it in a
-loop or split the work to get around it. A status call that fails: try once more; if it still fails, say the job is
-preserved and can be checked later with its job id.
+tool error carries `code`, `message` and `retryable`: relay `message` in plain words. The error is
+the JSON object in the result's first text block (`content[0].text`); any link or reset time is
+inside its `message`, so read it there and pass it on unchanged. What the error means depends on
+the call that returned it:
+
+- From a call that asks for new work (`start_video_project`, with or without `job_id`;
+  `make_video`; `reply_to_video`): nothing new was started or added, and an existing project or
+  job is unchanged. A `quota_exceeded` that says another video is still being made is not a
+  limit: wait for it and call again. Any other `quota_exceeded` is the daily limit, the free
+  length limit, too few video credits for the step, or the spending safety stop; say which, in
+  plain words. A `rate_limited` means video fetching or the producer has reached this account's
+  limit for now. In both cases relay `message`: when it says when the limit frees up, give that
+  time; when it carries a link to buy video credits, give the creator that link and say that once
+  they have bought credits they can ask again and the video goes on with no other change. Never
+  open or buy anything for them, do not retry in a loop, and do not split the work to get around a
+  limit.
+- From `get_remake_video` (reading a job): a `rate_limited` or other failed read says nothing about
+  the job. It was started and keeps running or stays as it was; never tell the creator it was not
+  started, failed or was charged nothing, and never start a replacement. Wait at least a minute and
+  read it again; if reads still fail, say the job is preserved and can be checked later with its
+  job id.

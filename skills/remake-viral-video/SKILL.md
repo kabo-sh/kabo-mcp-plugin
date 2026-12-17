@@ -4,7 +4,7 @@ description: "Make or edit a finished MP4 from a reference, script or plan. A re
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub with its video tools, Python 3 for local file uploads, and network access from scripts to the signed storage.googleapis.com upload links that Kabo tool results return. Kabo permission: video (projects, plan checks, production, replies, status, cancel and local file uploads) and public video data (transcripts and keyframes of a reference)."
 metadata:
-  version: "1.0.38"
+  version: "1.0.39"
   platform_agnostic: "true"
 allowed-tools: start_video_project upload_file check_video_plan make_video reply_to_video get_remake_video public_video_fetch_transcript public_video_extract_keyframes
 ---
@@ -136,7 +136,8 @@ Before the first edit, project or step, read `references/steps/plan.md` (plan an
 `references/steps/atoms.md` (what each step takes); then `project.md`, `edits.md`,
 `motion-graphics.md` and `sound.md` in the same folder as the work needs. Before the first paid step, say in two
 or three lines what you will make, with what your host adds (Web: the host's quote; see the host
-file), then go ahead. A `degraded` face check never blocks delivery: say which part looks less
+file), then go ahead. In the plugin, the go-ahead is the creator's: wait for their explicit
+agreement to the quote before `make_video` (`references/host-plugin.md`, section 4). A `degraded` face check never blocks delivery: say which part looks less
 like the creator. Cancel a job only when the creator asks; spend so far stays charged.
 
 ## What a whole remake covers
@@ -225,7 +226,8 @@ profile it defaults to the handle. Pass a language only when the creator states 
 reference is clearly in that language. Before the first paid call, tell the creator in one or two
 sentences what will happen: the method above and how long it takes (about half an hour for a short
 video, up to a few hours for a long one; never say the result will carry a label). Wait for a reply
-only if the creator asked to approve first.
+only if the creator asked to approve first or your host asks for a go-ahead; in the plugin it
+always does (`references/host-plugin.md`, section 4).
 
 ## 2. Wait for the script gate
 

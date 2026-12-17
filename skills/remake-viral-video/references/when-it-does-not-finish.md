@@ -30,10 +30,13 @@ incomplete.
   video was produced. These jobs ran paid steps and count toward the daily limit; do not say
   otherwise. Do not resubmit on your own; offer to start a new remake if the creator wants one.
 - Refused because of the limit: when the daily limit is reached, say no new remake was started
-  and nothing was charged, then give both ways on: buy video credits through the link the refusal
-  carries (once bought, they ask again and the video goes on with no other change), or start
-  another tomorrow. When the refusal carries no link (or it is a `rate_limited` that says today's
-  limit), give only tomorrow. When the account already has 3
+  and nothing was charged. The free allowance is counted over a rolling 24 hours, not per
+  calendar day: when the refusal gives the time the next one frees up (an ISO time in UTC), tell
+  the creator that time in their own time zone and say which zone you used; never say "tomorrow"
+  or "in 24 hours" when a time was given. Then give every way on the refusal offers: buy video
+  credits through the link it carries (once bought, they ask again and the video goes on with no
+  other change), a video plan when it mentions one, or wait until that time. When it gives no
+  time, say they can try again within 24 hours. When the account already has 3
   remakes running, say up to 3 run at the same time and this one waits for one of them to finish;
   look at those jobs if this conversation has their `job_id`.
 - Any other failure: relay its reason and the reported spend; do not guess whether it was charged.
