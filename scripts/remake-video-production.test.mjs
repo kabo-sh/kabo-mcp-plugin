@@ -71,6 +71,14 @@ test("the flow keeps its order: show the script, quote, show every model and cre
   for (const thing of ["already delivered", "B-roll", "AI presenter", "dubbing", "overlays", "character dramas"]) assert.ok(skill.includes(thing), thing);
 });
 
+test("reference links are limited to what the server accepts: one public TikTok, Instagram or YouTube video", async () => {
+  const skill = (await doc("SKILL.md")).replace(/\s+/g, " ");
+  assert.match(skill, /\*\*Reference links: only a public video on TikTok, Instagram or YouTube\*\*/);
+  assert.match(skill, /Any other link -- a profile, a playlist, another site, a private or deleted video -- is refused/);
+  assert.doesNotMatch(skill, /References of any kind/);
+  assert.match((await doc("references/local-files.md")).replace(/\s+/g, " "), /`write_video_script` takes only a public TikTok, Instagram or YouTube video link/);
+});
+
 test("a photo video takes exactly one photo and the creator's own voice; no preset voice", async () => {
   const photos = (await doc("references/creator-photos.md")).replace(/\s+/g, " ");
   assert.match(photos, /\*\*Exactly one photo\*\*/);

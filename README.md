@@ -45,8 +45,8 @@ Two things set it apart:
 
 - **One Kabo, four assistants.** The same account, the same saved profile and the same Skills work in
   Claude, ChatGPT, Grok Bot and Muse (and in Claude Code and Codex). Set up once, ask anywhere.
-- **Remake a viral video with you on camera, from your phone.** Send a link to a talking-head video
-  that took off. Kabo drafts your script from it, shows you the price in video credits, and after you
+- **Remake a viral video with you on camera, from your phone.** Send a TikTok, Instagram or YouTube
+  link to a video that took off. Kabo drafts your script from it, shows you the price in video credits, and after you
   approve delivers a finished vertical MP4 to your Kabo Studio library. The video is made on Kabo's
   servers, so you can start it from an assistant's mobile app and come back for the result. Remakes
   need plugin 2.0.0 or later: update an older install first.
@@ -63,14 +63,6 @@ Install Kabo by following https://github.com/kabo-sh/kabo-mcp-plugin/blob/stable
 > whole procedure. For a map of the product, read [kabo.sh/llms.txt](https://kabo.sh/llms.txt).
 
 ## See it in action
-
-<p align="center">
-  <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake">
-    <img src="docs/readme/remake-before-after.png" alt="Remake a viral video. Left: the original talking-head video. Right: the Kabo remake with a different creator on camera, and the same framing, title, list and microphone. Steps: send a link, Kabo breaks it down and drafts your script, you approve the model and the estimate, Kabo delivers a finished vertical MP4." width="100%" />
-  </a>
-</p>
-
-<p align="center"><sub>The original and its Kabo remake, from the pair shown on <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_remake_caption">kabo.sh</a>, where you can watch both videos in full.</sub></p>
 
 A daily pick, as it reads in the chat:
 
@@ -123,10 +115,6 @@ The same loop in four assistants, captured in November 2026:
     <td width="50%" valign="top">
       <img src="docs/readme/shot-review-muse.png" alt="Muse chat: 24-hour reviews of two new posts, each with views against the creator's usual, engagement and what to make next." width="100%" /><br />
       <sub><b>New-post review</b> in Muse: each post against the creator's own usual numbers, then the next video to make.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/shot-remake-claude-code.png" alt="Claude Code terminal: the remake is finished, with total time 16 minutes 20 seconds, length 20.9 seconds and the cost breakdown." width="100%" /><br />
-      <sub><b>Remake delivered</b> in Claude Code: a finished MP4 with the time, length and cost reported.</sub>
     </td>
   </tr>
 </table>
@@ -181,7 +169,7 @@ Ask in plain language. You do not need to name a Skill.
 ```text
 Get me started with Kabo.
 What should I make today?
-Remake this video with me in it: <link to a talking-head video>
+Remake this video with me in it: <TikTok, Instagram or YouTube video link>
 Why is @handle growing so fast on Instagram?
 Break down the hook of this Reel: <link>
 My TikTok reach dropped this month. What changed?
@@ -273,7 +261,7 @@ please [open an issue](https://github.com/kabo-sh/kabo-mcp-plugin/issues).
 | --- | --- | --- | --- | --- |
 | Where you use it | Inside Claude, ChatGPT, Grok Bot and Muse, in the browser, and in iPhone and Android apps | Web app, browser extension and mobile apps, plus an MCP server for ChatGPT, Claude, Muse, Cursor, Grok, Codex and other clients | Chrome extension and mobile app for YouTube | Web app |
 | Platforms | YouTube, Instagram and TikTok | YouTube first, with public Instagram research | YouTube | YouTube |
-| Makes a finished video with you on camera | Yes: remakes a viral talking-head video into a finished MP4 | Its MCP tool list includes clips cut from long videos and AI thumbnails | No: video and thumbnail tools | No: thumbnail search and video ideas |
+| Makes a finished video with you on camera | Yes: turns a viral video's idea, or your script, into a finished MP4, at a credit price you approve first | Its MCP tool list includes clips cut from long videos and AI thumbnails | No: video and thumbnail tools | No: thumbnail search and video ideas |
 | Daily picks matched to your own content pillars | Yes, up to three a day | Daily Ideas for your YouTube channel | Next Video Ideas | Outliers tool with filters |
 | YouTube keyword scores | No dedicated keyword score | Yes | Yes: Keyword Explorer | Not listed |
 | Changes your channel | Never: it does not publish or edit | With your approval it updates titles, descriptions, tags and thumbnails, replies to comments and publishes Instagram Reels | Bulk editing and scheduled publishing | Not listed |
@@ -347,7 +335,8 @@ plugin itself is open source under the MIT license.
 <summary><b>Can I really remake a video from my phone?</b></summary>
 
 Yes. The video is made on Kabo's servers, not on your device. Ask for the remake in your assistant's
-mobile app, approve the model and the estimate, and come back for the finished MP4.
+mobile app, check the script, approve the talking model and the price in video credits, and come back
+for the finished MP4.
 </details>
 
 <details>

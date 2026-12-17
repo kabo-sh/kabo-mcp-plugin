@@ -50,8 +50,8 @@ material is missing):
 With a script, the production reads that script; the reference link is used to write the script,
 not copied shot by shot. Say this once, in a line, when a user gives a link: the video keeps the
 reference's idea and structure in the creator's words, filmed with the creator's own material; it
-does not rebuild the reference's scenes. References of any kind work for writing the script, but
-the finished video is about one person talking, or a voice over pictures. A talking-head likeness
+does not rebuild the reference's scenes. Whatever the reference shows, the finished video is one
+person talking, or a voice over pictures. A talking-head likeness
 from a single photo is weaker than from a clip of them talking; say so when they choose a photo.
 
 **Not supported here -- say so plainly, in one line, and do not offer a workaround or a different
@@ -70,9 +70,16 @@ upload's order or file name which clip is which; if it is unclear, ask once.
 ## 1. Collect the material
 
 Ask once for whatever the chosen type still needs, then stop and wait. A local file goes through
-`upload_file` first (`references/local-files.md`) and is then passed as `kabo-file:<id>`; public
-video links can be passed only as `reference_video` and to `write_video_script`. For a creator clip
-or photo they only have as a link, ask for the file.
+`upload_file` first (`references/local-files.md`) and is then passed as `kabo-file:<id>`.
+
+**Reference links: only a public video on TikTok, Instagram or YouTube**, as an `https://` link to
+one video: a TikTok video (`tiktok.com/@<handle>/video/<id>`, or a `vm.tiktok.com` /
+`vt.tiktok.com` share link), an Instagram post or Reel (`/p/`, `/reel/`, `/reels/`, `/tv/`), or a
+YouTube video (`watch?v=`, `youtu.be/`, `/shorts/`, `/live/`). Only those go to `write_video_script`
+and to `reference_video`. Any other link -- a profile, a playlist, another site, a private or
+deleted video -- is refused: say so in one line and ask for one of those links, or for the video as
+a file (a file can be `reference_video`, but `write_video_script` cannot read it, so then ask for
+the words of the script). A link is never a creator clip, photo or voice sample: ask for the file.
 
 ## 2. The script
 

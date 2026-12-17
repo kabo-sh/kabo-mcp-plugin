@@ -29,6 +29,12 @@ The version number follows `plugin.json`; the root package version in `.claude-p
   record that still labels a frame call with a hosted variant is filed under `public_video_extract_keyframes`; job
   and envelope operation names (`extract_keyframes_hosted_media` / `_hosted_stream`) are still accepted. Patch bumps:
   `optimize-creator-brand` 0.3.30, `price-creator-brand-deals` 0.4.20.
+- Reference links are limited to what the server accepts for `write_video_script` and `reference_video`: one public
+  TikTok, Instagram or YouTube video (others are refused and the Skill asks for such a link or a file).
+- README and its Spanish, Portuguese and Chinese translations describe the 2.0 flow (script, talking model and credit
+  price approved before start, delivery to the Studio library); the before/after image and the remake screenshot, which
+  showed the old scene-rebuild flow and its cost estimate, are removed. `skills.lock.json` `mcp` now records the
+  re-pinned source (kabo #2873 `4871a85a`, digest of `contracts/directory-mcp/data-tool-bindings.json`).
 - Plugins 1.0.79 and older cannot make videos once kabo-sh/kabo#2873 is deployed (their remake tools answer
   `tool_retired`); 2.0.0 needs the server's `KABO_MCP_PUB_VIDEO_PRODUCTION` flag on.
 

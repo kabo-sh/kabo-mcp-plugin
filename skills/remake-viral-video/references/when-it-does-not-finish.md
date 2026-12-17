@@ -23,6 +23,9 @@ resubmit on your own and never start a second video for an unknown outcome.
   `get_script`, show it, quote again and ask again.
 - **`conflict` on the same key with different input**: a key was reused for a different video; use
   a new key for the new input.
+- **`validation_error` about the reference link** (from `write_video_script` or at start): the link
+  is not a public TikTok, Instagram or YouTube video. Say so and ask for such a link, or for the
+  video as a file.
 - **`validation_error`**: a field was missing, extra or of the wrong kind; fix the call from the
   message (for example a photo video needs exactly one `portrait` plus `voice_sample`).
 - **`service_unavailable`**: video production is not available right now; nothing was started or

@@ -36,11 +36,13 @@ Run the commands below from it, with `KABO_STATIC_RUN_DIR` set to it in the same
    - pictures for an explainer -> `images` (up to 4 JPEG / PNG);
    - the reference video itself, when it is a local file -> `reference_video`.
 
-   `write_video_script` takes only a public HTTPS link: a reference that exists only as a local file
+   `write_video_script` takes only a public TikTok, Instagram or YouTube video link: a reference that
+   exists only as a local file
    cannot be turned into a script automatically, so ask for its link or for the words of the script.
    Kabo still checks each file at start; a wrong kind of file for a field is refused before anything
    is charged.
 
 If the upload script reports that this host blocks network access for scripts, say that local
-files cannot be sent from here and ask for the material another way (for example a public link for
-the reference); a clip or photo of the creator cannot be given as a link.
+files cannot be sent from here and ask for the material another way (for example a public TikTok,
+Instagram or YouTube link for the reference); a clip, photo or voice recording of the creator cannot
+be given as a link.
