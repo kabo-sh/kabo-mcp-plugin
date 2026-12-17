@@ -16540,6 +16540,7 @@
             "type": "string"
           },
           "voice_sample": {
+            "description": "Audio or video.",
             "pattern": "^kabo-file:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
             "type": "string"
           }
@@ -17065,7 +17066,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Video ≤200 MB or JPEG/PNG. Send upload to plugin script, not chat. Verify file_id. Use kabo-file:id. No quota.",
+      "description": "Video ≤200 MB, JPEG/PNG or audio ≤10 MB. Send upload to plugin script, not chat. Verify file_id. Use kabo-file:id. No quota.",
       "execution": {
         "taskSupport": "forbidden"
       },

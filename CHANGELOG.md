@@ -11,7 +11,8 @@ The version number follows `plugin.json`; the root package version in `.claude-p
   credits and the talking models, shown word for word; only after an explicit yes does `start_video_production` run
   with `accepted_credits`, which the server re-checks and locks; `get_video_production` is polled every 30 seconds or
   more and delivers a signed download and the Studio link. A photo video takes exactly one photo plus the creator's
-  own voice recording; there is no preset voice.
+  own voice recording (an audio file -- mp3, m4a, aac, wav, ogg, opus or flac, at most 10 MB -- or a video of
+  them talking), uploaded with `upload_file`; there is no preset voice.
 - The atom-project SOP is removed (`references/steps/`, `formats/`, `workflows/`, `host-plugin.md`, `host-web.md`,
   `script-gate.md`, `opening-review.md`, `approved-script.md`, `creator-into-scene.md`, `generation-assets.md`,
   `motion-catalog*.md`), as are `contracts/web-remake-tool.v1.json` and its params generator. Editing a delivered
@@ -19,7 +20,8 @@ The version number follows `plugin.json`; the root package version in `.claude-p
   Skill says so plainly. `creator-photos.md`, `local-files.md` and `when-it-does-not-finish.md` (now `daily_limit`
   with `resets_at`, `video_credits_required` with the buy link, `free_duration_limit`, and re-quote on
   `price_changed` / `script_changed`) are rewritten; `rewrite-and-sources.md` keeps only the principles.
-- Re-pin `contracts/directory-mcp/` and `runtime-contract.json` to kabo-sh/kabo#2873 (`4d5e5792`, 78 tools):
+- Re-pin `contracts/directory-mcp/` and `runtime-contract.json` to kabo-sh/kabo#2873 (`4871a85a`, 78 tools; `upload_file`
+  also takes audio voice samples):
   `start_video_project`, `check_video_plan`, `make_video`, `reply_to_video`, `get_remake_video`,
   `get_new_post_reviews` and the two hosted frame-extraction variants are gone; `write_video_script`,
   `quote_video_production`, `start_video_production`, `get_video_production` and `quote_video` are added.

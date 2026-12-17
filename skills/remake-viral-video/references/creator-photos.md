@@ -4,9 +4,9 @@ Read this when the creator wants to appear on camera but has no clip of themselv
 
 - **Exactly one photo** of the creator's face: clear, front-facing, JPEG or PNG. Not two, not a
   collage, not a photo of someone else. It goes in `portrait` as `kabo-file:<id>`.
-- **A recording of their own voice is required** with the photo: 10-30 seconds of them speaking, as
-  a video file where they talk (the plugin uploads video files and JPEG / PNG photos only). It goes
-  in `voice_sample` as `kabo-file:<id>`. A preset or AI voice is not available for a photo video:
+- **A recording of their own voice is required** with the photo: 10-30 seconds of them speaking,
+  either an audio file (mp3, m4a, aac, wav, ogg, opus or flac, at most 10 MB) or a video where they
+  talk. It goes in `voice_sample` as `kabo-file:<id>`. A preset or AI voice is not available for a photo video:
   never offer one, never pick one for them.
 - Photo and clips do not mix: with one or more clips of them talking, use `presenter_videos` and no
   photo or voice sample.

@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-// Local files for remake-viral-video: upload-call / upload send a local video or photo to the signed link
+// Local files for remake-viral-video: upload-call / upload send a local video, photo or voice recording to the signed link
 //   given by upload_file,
 // after which kabo-file:<id> can be placed anywhere that takes a link. Uploads go through an in-process fake
 //   HTTPS handler, and the tests do not touch the network.
@@ -25,7 +25,7 @@ function call(dir, args) {
   return spawnSync("python3", [script, ...args], { encoding: "utf8", env: { ...process.env, KABO_STATIC_RUN_DIR: dir } });
 }
 
-test("upload-call: accepts only video and JPEG/PNG, names files by content digest, and binds the idempotency key to the content", () => {
+test("upload-call: accepts only video, JPEG/PNG and audio voice samples (10 MB at most), names files by content digest, and binds the idempotency key to the content", () => {
   const dir = run();
   const media = mkdtempSync(path.join(tmpdir(), "remake-media-"));
   const video = path.join(media, "我的 秘密 名字.MOV");
@@ -46,6 +46,17 @@ test("upload-call: accepts only video and JPEG/PNG, names files by content diges
   const refused = call(dir, ["upload-call", "--file", gif]);
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /JPEG \/ PNG/);
+  assert.match(refused.stderr, /audio voice sample/);
+  // An audio voice sample is accepted and named by kind and content, like the others; over 10 MB it is refused.
+  const voice = path.join(media, "my voice.M4A");
+  writeFileSync(voice, Buffer.alloc(4096, 3));
+  const audio = call(dir, ["upload-call", "--file", voice]);
+  assert.equal(audio.status, 0, audio.stderr);
+  assert.match(JSON.parse(audio.stdout).arguments.filename, /^audio-[0-9a-f]{16}\.m4a$/);
+  writeFileSync(voice, Buffer.alloc(10 * 1000 * 1000 + 1, 3));
+  const large = call(dir, ["upload-call", "--file", voice]);
+  assert.notEqual(large.status, 0);
+  assert.match(large.stderr, /audio files of at most 10 MB/);
 });
 
 const PY = String.raw`

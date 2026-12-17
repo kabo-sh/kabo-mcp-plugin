@@ -2,7 +2,7 @@
 name: remake-viral-video
 description: "Make a finished MP4 of the creator from a viral video link, their own script, or both, on Kabo's Studio video production. Not when only a written script is wanted, or for breaking down a video or reviewing an account."
 license: MIT
-compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub with its video tools, Python 3 for local file uploads, and network access from scripts to the signed storage.googleapis.com upload links that Kabo tool results return. Kabo permission: video (script from a link, quotes, production, status, cancel, local file uploads), workspace:read and workspace:write (reading and saving the script), data (public reference transcripts)."
+compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub with its video tools, Python 3 for local file uploads, and network access from scripts to the signed storage.googleapis.com upload links that Kabo tool results return. Kabo permission: video (script from a link, quotes, production, status, cancel, local video, photo and voice uploads), workspace:read and workspace:write (reading and saving the script), data (public reference transcripts)."
 metadata:
   version: "2.0.0"
   platform_agnostic: "true"
@@ -44,7 +44,7 @@ material is missing):
 | The creator gives | Type | Start fields |
 |---|---|---|
 | 1-4 clips of themselves talking to the camera | `talking_head` | `presenter_videos` |
-| exactly one clear photo of their face **and** a recording of their own voice | `talking_head` | `portrait` + `voice_sample` (`references/creator-photos.md`) |
+| exactly one clear photo of their face **and** a recording of their own voice (an audio file or a video of them talking) | `talking_head` | `portrait` + `voice_sample` (`references/creator-photos.md`) |
 | nobody on camera (a voice over pictures: an explainer, a product, an illustrated story) | `explainer` | optional `images` (0-4), optional `voice_sample`, optional `reference_video` |
 
 With a script, the production reads that script; the reference link is used to write the script,
