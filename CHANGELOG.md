@@ -2,6 +2,34 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 2.0.0
+
+- `remake-viral-video` 2.0.0 makes videos on the same video production as Kabo Studio's Remake tab, through the new
+  `/mcp-pub` tools of kabo-sh/kabo#2873: a link becomes the creator's saved script (`write_video_script`), or the
+  creator brings their own; the host may rewrite it under the source rules and an opening chosen from 2-3 candidate
+  hooks, saving it with `save_script` / `update_script`; `quote_video_production` gives the web's price in video
+  credits and the talking models, shown word for word; only after an explicit yes does `start_video_production` run
+  with `accepted_credits`, which the server re-checks and locks; `get_video_production` is polled every 30 seconds or
+  more and delivers a signed download and the Studio link. A photo video takes exactly one photo plus the creator's
+  own voice recording; there is no preset voice.
+- The atom-project SOP is removed (`references/steps/`, `formats/`, `workflows/`, `host-plugin.md`, `host-web.md`,
+  `script-gate.md`, `opening-review.md`, `approved-script.md`, `creator-into-scene.md`, `generation-assets.md`,
+  `motion-catalog*.md`), as are `contracts/web-remake-tool.v1.json` and its params generator. Editing a delivered
+  video, B-roll, AI presenters, dubbing, overlays on a finished video and character dramas are not supported, and the
+  Skill says so plainly. `creator-photos.md`, `local-files.md` and `when-it-does-not-finish.md` (now `daily_limit`
+  with `resets_at`, `video_credits_required` with the buy link, `free_duration_limit`, and re-quote on
+  `price_changed` / `script_changed`) are rewritten; `rewrite-and-sources.md` keeps only the principles.
+- Re-pin `contracts/directory-mcp/` and `runtime-contract.json` to kabo-sh/kabo#2873 (`4d5e5792`, 78 tools):
+  `start_video_project`, `check_video_plan`, `make_video`, `reply_to_video`, `get_remake_video`,
+  `get_new_post_reviews` and the two hosted frame-extraction variants are gone; `write_video_script`,
+  `quote_video_production`, `start_video_production`, `get_video_production` and `quote_video` are added.
+- Every `static_host.py` drops the hosted frame-extraction variants from its tool maps. A `collect_video_media`
+  record that still labels a frame call with a hosted variant is filed under `public_video_extract_keyframes`; job
+  and envelope operation names (`extract_keyframes_hosted_media` / `_hosted_stream`) are still accepted. Patch bumps:
+  `optimize-creator-brand` 0.3.30, `price-creator-brand-deals` 0.4.20.
+- Plugins 1.0.79 and older cannot make videos once kabo-sh/kabo#2873 is deployed (their remake tools answer
+  `tool_retired`); 2.0.0 needs the server's `KABO_MCP_PUB_VIDEO_PRODUCTION` flag on.
+
 ## 1.0.79
 
 - Compact all 22 Skill descriptions from 9,838 to 4,087 characters to keep the shared skill list below Claude Code's 30,000-character budget warning, while leaving Skill bodies, tools, and installer files unchanged (#260).

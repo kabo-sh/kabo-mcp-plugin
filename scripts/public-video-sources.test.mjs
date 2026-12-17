@@ -454,7 +454,7 @@ test("Douyin combined call: metadata and measure answering unsupported are still
   const results = { collect_public_metadata: byOperation.collect_public_metadata, fetch_transcript: byOperation.fetch_transcript,
     extract_keyframes: byOperation.extract_keyframes_hosted_media, measure_media_signals: byOperation.measure_media_signals };
   const tools = { collect_public_metadata: "public_video_collect_public_metadata", fetch_transcript: "public_video_fetch_transcript",
-    extract_keyframes: "public_video_extract_keyframes_hosted_media", measure_media_signals: "public_video_measure_media_signals" };
+    extract_keyframes: "public_video_extract_keyframes", measure_media_signals: "public_video_measure_media_signals" };
   const jobs = call.arguments.requests.map((request, index) => ({ group: `video/${request.operation}`, content_id: "video", operation: request.operation,
     attempt: 1, job_id: uuid(index + 1), status: results[request.operation].status === "unsupported" ? "unsupported" : "completed" }));
   const composite = { schema_version: "kabo-composite-fetch.v1", tool: "collect_video_media", status: "completed",

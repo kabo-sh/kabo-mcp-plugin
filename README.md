@@ -46,9 +46,10 @@ Two things set it apart:
 - **One Kabo, four assistants.** The same account, the same saved profile and the same Skills work in
   Claude, ChatGPT, Grok Bot and Muse (and in Claude Code and Codex). Set up once, ask anywhere.
 - **Remake a viral video with you on camera, from your phone.** Send a link to a talking-head video
-  that took off. Kabo breaks it down, drafts your script, and delivers a finished vertical MP4. The
-  video is made on Kabo's servers, so you can start it from an assistant's mobile app and come back
-  for the result. Remakes need plugin 1.0.56 or later: update an older install first.
+  that took off. Kabo drafts your script from it, shows you the price in video credits, and after you
+  approve delivers a finished vertical MP4 to your Kabo Studio library. The video is made on Kabo's
+  servers, so you can start it from an assistant's mobile app and come back for the result. Remakes
+  need plugin 2.0.0 or later: update an older install first.
 
 New Kabo accounts get 100 daily credits for their first 7 days. Details are on the [pricing page](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_free).
 
@@ -164,7 +165,7 @@ the results when they arrive.
 | Job | What Kabo does | Skills |
 | --- | --- | --- |
 | **Start and keep a daily rhythm** | First-session setup, three picks a day, a review of every new post | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **Make the video** | Remakes a viral talking-head or voice-over video of up to 10 minutes with you in it, makes one from an approved script, or changes a delivered one | `remake-viral-video` |
+| **Make the video** | Turns a viral video's idea, or your own script, into a finished video with you on camera (from your clips, or one photo plus your voice) or a voice-over explainer | `remake-viral-video` |
 | **Spot what is working now** | Current trends and the patterns behind high performers, measured against each account's own baseline | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **Study competitors** | Finds comparable accounts, compares their recent content and names positioning gaps | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **Review an account** | What works, what hurts, and what to continue, stop or test. The deep review also watches the videos. Diagnoses a reach drop | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
@@ -291,7 +292,7 @@ a finished video. Longer comparisons: [kabo.sh/alternatives](https://kabo.sh/alt
 - **Plans.** Pro and Ultra add daily credits. Current prices are on the
   [pricing page](https://kabo.sh/pricing?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_pricing).
 
-Before a remake starts, Kabo shows the model choices and an estimate, and waits for your approval.
+Before a video starts, Kabo shows your script, the talking-model choices and the exact price in video credits (the same as Kabo Studio on the web), and waits for your approval.
 
 ## Privacy
 

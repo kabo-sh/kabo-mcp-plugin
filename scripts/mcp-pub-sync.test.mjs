@@ -246,7 +246,7 @@ test("job-call: the same run, tool, arguments and attempt number yield the same 
   }
 });
 
-test("job-call: frame-extraction requests get the Skill's max_frames cap added (ACV 120, the contract's maximum; deep 60), an explicit smaller value is kept, more is rejected, and the two billing identities are refused as call targets", async (t) => {
+test("job-call: frame-extraction requests get the Skill's max_frames cap added (ACV 120, the contract's maximum; deep 60), an explicit smaller value is kept, more is rejected, and only the capability is a call target", async (t) => {
   const url = "https://www.youtube.com/watch?v=abc";
   for (const [skill, cap] of [["analyze-content-video", 120], ["review-creator-account-deep", 60]]) {
     const run = await newRun(t, skill);
@@ -255,11 +255,11 @@ test("job-call: frame-extraction requests get the Skill's max_frames cap added (
     const capped = call("public_video_extract_keyframes", JSON.stringify({ url }));
     assert.equal(capped.exit, 0, capped.stderr);
     assert.deepEqual(JSON.parse(capped.stdout).arguments.parameters, { url, max_frames: cap });
-    // The two billing identities are never call targets: the server picks one from the URL.
+    // A hosted variant name is not a tool (the server picks the billing identity from the URL): job-call refuses it.
     for (const tool of ["public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream"]) {
       const refused = call(tool, JSON.stringify({ url }));
       assert.equal(refused.exit, 1);
-      assert.match(refused.stderr, /billing identity; call public_video_extract_keyframes/);
+      assert.match(refused.stderr, /Not a deferred media tool of this Skill/);
     }
     assert.equal(JSON.parse(call("public_video_extract_keyframes", JSON.stringify({ url, max_frames: 30 })).stdout).arguments.parameters.max_frames, 30);
     // The frame-count cap belongs to frame extraction only; the arguments of other media calls are unchanged.
@@ -279,13 +279,18 @@ test("job-call: frame-extraction requests get the Skill's max_frames cap added (
   assert.deepEqual(planned, { sampling: "duration_scaled", max_frames: 12 });
 });
 
-test("no Skill lists a frame-extraction billing identity in allowed-tools: the server routes public_video_extract_keyframes by URL", async () => {
+test("no Skill names a hosted frame-extraction variant as a tool: they are not on /mcp-pub, and the server routes public_video_extract_keyframes by URL", async () => {
+  const pinned = new Set(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => tool.name));
+  const hosted = /\bpublic_video_extract_keyframes_hosted_\w+/g;
   for (const id of await readdir(path.join(root, "skills"))) {
     const text = await readFile(path.join(root, "skills", id, "SKILL.md"), "utf8").catch(() => "");
     const allowed = text.match(/^allowed-tools: (.*)$/m)?.[1].split(" ") ?? [];
-    for (const tool of ["public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream"])
-      assert.equal(allowed.includes(tool), false, `${id} lists ${tool}`);
+    for (const tool of allowed) assert.ok(pinned.has(tool), `${id} lists ${tool}, which is not pinned`);
+    const script = await readFile(path.join(root, "skills", id, "scripts/static_host.py"), "utf8").catch(() => "");
+    assert.deepEqual(script.match(hosted) ?? [], [], `${id} static_host.py names a hosted variant`);
   }
+  for (const tool of ["public_video_extract_keyframes_hosted_media", "public_video_extract_keyframes_hosted_stream"])
+    assert.equal(pinned.has(tool), false, tool);
 });
 
 test("a re-signed result is placed per its original operation: the get_research_data_download envelope, after stage, is persisted by persist_envelope as usual", async (t) => {
