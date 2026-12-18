@@ -1,0 +1,59 @@
+{
+  "format": "kabo.trend-routing.v1",
+  "platforms": ["instagram", "tiktok", "youtube"],
+  "selection": {
+    "explicitPlatform": "run the named platform",
+    "omittedPlatform": "ask the user to choose one or more platforms before any data call",
+    "allShortcut": "all"
+  },
+  "reportModes": {
+    "singlePlatform": "single",
+    "multiPlatformDefault": "separate",
+    "options": ["separate", "combined"],
+    "combinedRequiresExplicitChoice": true
+  },
+  "replay": [
+    {
+      "id": "explicit-instagram",
+      "request": "What is trending on Instagram for home workouts?",
+      "platforms": ["instagram"],
+      "reportMode": "single",
+      "action": "run Instagram trend research"
+    },
+    {
+      "id": "explicit-tiktok",
+      "request": "Find TikTok trends for beginner pottery videos.",
+      "platforms": ["tiktok"],
+      "reportMode": "single",
+      "action": "run TikTok trend research"
+    },
+    {
+      "id": "explicit-youtube",
+      "request": "Research YouTube trends for language-learning Shorts.",
+      "platforms": ["youtube"],
+      "reportMode": "single",
+      "action": "run YouTube trend research"
+    },
+    {
+      "id": "omitted-platform",
+      "request": "What is trending for home workouts?",
+      "platforms": [],
+      "reportMode": null,
+      "action": "ask the user to choose platforms and wait"
+    },
+    {
+      "id": "all-platforms-separate",
+      "request": "Show me home-workout trends on all platforms, as separate reports.",
+      "platforms": ["instagram", "tiktok", "youtube"],
+      "reportMode": "separate",
+      "action": "run each selected platform and deliver one report per platform"
+    },
+    {
+      "id": "multi-platform-combined",
+      "request": "Compare home-workout trends on Instagram and TikTok in one combined report.",
+      "platforms": ["instagram", "tiktok"],
+      "reportMode": "combined",
+      "action": "run each selected platform, then combine the validated platform reports"
+    }
+  ]
+}
