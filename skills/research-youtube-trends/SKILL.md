@@ -1,6 +1,6 @@
 ---
 name: research-youtube-trends
-description: "Research YouTube hits, trends, creators and outliers by niche or video. Compare public metrics to channel baselines, scan the past week or analyze a public snapshot. Excludes private Analytics."
+description: "Research YouTube hits, trends, creators and outliers by niche or video. Use when YouTube is named. If the request omits a platform or names several, ask the user to choose platforms and a report mode before any data call."
 license: MIT
 compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, read and write access to a local workspace, and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permissions: data; optional workspace:read to read the Creator's saved account profile and workspace:write to save edits to it the user asks for."
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download collect_youtube_trend_candidates enrich_youtube_shortlist collect_youtube_recent_videos youtube_get_video list_connected_accounts get_creator_profile update_content_preferences start_skill_run
@@ -43,6 +43,12 @@ For short-window video recommendations, freeze the user's approved content langu
 the matching account's accepted languages,
 and apply the independent language check in `references/short-window-topic-gate.md` before ranking.
 The report language never changes which video languages are acceptable.
+
+## Platform selection
+
+Apply the shared routing contract in docs/trend-routing.json before any data call. If the user names YouTube, run this Skill. If the user names another platform, use that platform's trend Skill. If the user names no platform, ask them to choose one or more of Instagram, TikTok and YouTube, then wait. Never infer a platform and never fetch all platforms by default.
+
+When the user selects more than one platform, use separate reports by default. Ask for or follow an explicit choice of combined when they want one combined report. Run each selected platform's workflow independently before combining validated reports, and retain a platform-specific section for every selected platform.
 
 ## Running commands
 
