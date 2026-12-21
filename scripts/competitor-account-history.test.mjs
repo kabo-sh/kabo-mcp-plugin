@@ -17,7 +17,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills/analyze-creator-competitors/scripts");
+const scripts = path.join(root, "skills/kabo-research-competitors/scripts/analyze-creator-competitors");
 const DAY = 86400;
 const now = Math.floor(Date.now() / 1000);
 const iso = (seconds) => new Date(seconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");

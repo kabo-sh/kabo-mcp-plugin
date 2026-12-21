@@ -166,7 +166,7 @@ the results when they arrive.
 | **Start and keep a daily rhythm** | First-session setup, three picks a day, a review of every new post | `kabo-get-started` · `kabo-daily-picks` · `kabo-new-post-review` |
 | **Make the video** | Remakes a viral talking-head or voice-over video of up to 10 minutes with you in it, makes one from an approved script, or changes a delivered one | `kabo-make-video` |
 | **Spot what is working now** | Current trends and the patterns behind high performers, measured against each account's own baseline | `kabo-research-trends` |
-| **Study competitors** | Finds comparable accounts, compares their recent content and names positioning gaps | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
+| **Study competitors** | Finds comparable accounts, compares their recent content and names positioning gaps | `kabo-research-competitors` |
 | **Review an account** | What works, what hurts, and what to continue, stop or test. The deep review also watches the videos. Diagnoses a reach drop | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
 | **Break down a video** | A timestamped read of the hook, pacing and structure of a public video or a local file | `kabo-diagnose-video` |
 | **Decide what to make next** | Content ideas from your account, trends and competitors, then the script, hook and title for the one you pick | `kabo-content-ideas` · `kabo-script` |
