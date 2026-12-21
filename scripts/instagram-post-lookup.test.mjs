@@ -15,7 +15,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 // projection while still reading the old shape.
 // RIT migrates after the server adds include (comment preview, tagged users, location, collaborators and
 // paid-partnership flag) to the projection.
-const MIGRATED = ["analyze-content-video", "analyze-creator-competitors", "research-instagram-trends"];
+const MIGRATED = ["kabo-diagnose-video", "analyze-creator-competitors", "research-instagram-trends"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const scripts = (id) => path.join(root, "skills", id, "scripts");
@@ -390,12 +390,12 @@ test("ACV build_content_evidence: projection on both routes, views kept separate
     failure_policy: { on_missing_capability: "return_partial", fatal_capabilities: [] },
   }));
   const ajv = new Ajv2020({ allErrors: true, strict: false, logger: false });
-  const schema = ajv.compile(JSON.parse(await readFile(path.join(root, "skills/analyze-content-video/references/content-evidence.schema.json"), "utf8")));
+  const schema = ajv.compile(JSON.parse(await readFile(path.join(root, "skills/kabo-diagnose-video/references/content-evidence.schema.json"), "utf8")));
   async function build(name, envelope) {
     const input = path.join(temp, `${name}.json`);
     await writeFile(input, JSON.stringify(envelope));
     const output = path.join(temp, "analysis", `${name}-evidence.json`);
-    python([path.join(scripts("analyze-content-video"), "build_content_evidence.py"), "--request", request, "--envelope", input, "--output", output]);
+    python([path.join(scripts("kabo-diagnose-video"), "build_content_evidence.py"), "--request", request, "--envelope", input, "--output", output]);
     const evidence = JSON.parse(await readFile(output, "utf8"));
     assert.ok(schema(evidence), `${name}: ${JSON.stringify(schema.errors)}`);
     return evidence;
@@ -447,7 +447,7 @@ sys.path.insert(0, sys.argv[1])
 from compose_video_analysis import entailed_assumptions
 print(json.dumps([entailed_assumptions(json.load(open(path)))[0] for path in sys.argv[2:]]))
 `;
-  const lines = JSON.parse(python(["-c", probe, scripts("analyze-content-video"),
+  const lines = JSON.parse(python(["-c", probe, scripts("kabo-diagnose-video"),
     ...["primary", "combined", "graphql"].map((name) => path.join(temp, "analysis", `${name}-evidence.json`))]));
   assert.deepEqual(lines, [
     "A public play count is not reach and not an audience; 3050591 likes over 31290541 plays is not an engagement rate.",

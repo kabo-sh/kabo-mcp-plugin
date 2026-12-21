@@ -46,7 +46,7 @@ test("the handoff block of connector_driver.py (resume_command and hand_over) is
   for (const { skill, block } of withBlock) assert.equal(block, withBlock[0].block, `${skill} differs from ${withBlock[0].skill}`);
 });
 
-// The analyze-content-video method library is shipped as a verbatim copy in every Skill that uses it.
+// The kabo-diagnose-video method library is shipped as a verbatim copy in every Skill that uses it.
 //   Today there is one copy; with more than one, any differing file fails.
 test("references/video-method/ is identical across the Skills that carry it", () => {
   const holders = skills.filter((skill) => existsSync(path.join(root, "skills", skill, "references/video-method/index.json")));

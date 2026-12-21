@@ -144,5 +144,5 @@ it names if you choose, then the printed `drive.py report` command; unusable par
 a note, never fatal.
 
 When the creator asks for a next step outside this Skill, name the Skill that fits — for example
-`review-creator-account` for a broad account review or `develop-content-ideas` for new topics —
+`review-creator-account` for a broad account review or `kabo-content-ideas` for new topics —
 without running it.

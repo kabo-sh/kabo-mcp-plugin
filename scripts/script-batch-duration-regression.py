@@ -9,7 +9,7 @@ import unittest
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'skills/create-script-and-packaging/scripts/check_batch_durations.py'
+SCRIPT = ROOT / 'skills/kabo-script/scripts/check_batch_durations.py'
 WORDS = 'la mente tranquila aprende a soltar lo que no puede controlar y vuelve a respirar despacio'.split()
 
 
@@ -63,7 +63,7 @@ class BatchDurations(unittest.TestCase):
         self.assertEqual((1, 'invalid_input'), (code, result['status']))
 
     def test_skill_requires_the_check_before_claiming_length(self):
-        skill = (ROOT / 'skills/create-script-and-packaging/SKILL.md').read_text()
+        skill = (ROOT / 'skills/kabo-script/SKILL.md').read_text()
         self.assertIn('check_batch_durations.py', skill)
         self.assertIn('meets_request', skill)
 

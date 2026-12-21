@@ -1,4 +1,4 @@
-// creator_library.py shared by start-with-kabo, pick-daily-viral-videos, and review-new-posts: offline
+// creator_library.py shared by kabo-get-started, kabo-daily-picks, and kabo-new-post-review: offline
 // tests, no network.
 // Covers: the three copies are identical; the profile and daily picks only read backend tool results
 // (prepare_creator_profile, get_creator_profile,
@@ -18,10 +18,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const owners = ["start-with-kabo", "pick-daily-viral-videos", "review-new-posts"];
+const owners = ["kabo-get-started", "kabo-daily-picks", "kabo-new-post-review"];
 // The three copies are byte-identical (guarded by the first test); use the review copy, because only it
 // carries the static_host allowlist for data fetching and the snapshot assembly script.
-const skillDir = path.join(root, "skills/review-new-posts/scripts");
+const skillDir = path.join(root, "skills/kabo-new-post-review/scripts");
 const cli = path.join(skillDir, "creator_library.py");
 const options = { encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout: 30_000 };
 const run = (...args) => JSON.parse(execFileSync("python3", ["-I", "-B", cli, ...args], options));
@@ -80,15 +80,15 @@ test("the three creator_library.py copies are identical verbatim; the snapshot a
   const reference = await readFile(path.join(root, "skills/review-creator-account/scripts/build_public_snapshot.py"), "utf8");
   // Onboarding reads posts locally again (1.0.40: pillars proposed locally); like the review, it carries the
   // snapshot assembly script and the fetch allowlist.
-  for (const id of ["review-new-posts", "start-with-kabo"])
+  for (const id of ["kabo-new-post-review", "kabo-get-started"])
     assert.equal(await readFile(path.join(root, "skills", id, "scripts/build_public_snapshot.py"), "utf8"), reference, id);
   const probe = "import json, runpy, sys\nm = runpy.run_path(sys.argv[1])\nprint(json.dumps([sorted(m['CONNECTOR_TOOLS'].values()), sorted(m['HANDED_COMPOSITES'])]))";
-  const startTables = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills/start-with-kabo/scripts/static_host.py")], options));
+  const startTables = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills/kabo-get-started/scripts/static_host.py")], options));
   assert.deepEqual(startTables[1], ["collect_account_history", "collect_video_media"]);
   assert.ok(startTables[0].includes("public_video_fetch_transcript"));
   // The daily picks do not read post history: no snapshot assembly script, and static_host accepts no fetch
   // results either; it only creates the run directory.
-  for (const id of ["pick-daily-viral-videos"]) {
+  for (const id of ["kabo-daily-picks"]) {
     await assert.rejects(access(path.join(root, "skills", id, "scripts/build_public_snapshot.py")));
     const probe = "import json, runpy, sys\nm = runpy.run_path(sys.argv[1])\nprint(json.dumps([sorted(m['CONNECTOR_TOOLS']), sorted(m['AGGREGATE_TOOLS']), sorted(m['HANDED_COMPOSITES'])]))";
     const tables = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills", id, "scripts/static_host.py")], options));
@@ -98,7 +98,7 @@ test("the three creator_library.py copies are identical verbatim; the snapshot a
 
 // Deleted local search and old commands: the instructions of the three Skills must no longer reference
 // them. Since 1.0.40 onboarding proposes pillars locally again,
-// so pillar-related commands may appear only in start-with-kabo.
+// so pillar-related commands may appear only in kabo-get-started.
 const REMOVED = ["pick-request", "candidates --", "schedule.json", "set-profile", "collect_instagram_trend_candidates",
   "collect_youtube_trend_candidates", "enrich_instagram_shortlist", "enrich_youtube_shortlist", "evidence_strength",
   "creator_library.py' pick "];
@@ -115,13 +115,13 @@ test("the three Skills' instructions no longer reference removed commands, files
     }
     texts[id] = (await Promise.all(files.map(file => readFile(file, "utf8")))).join("\n");
     for (const word of REMOVED) assert.equal(texts[id].includes(word), false, `${id} still references ${word}`);
-    if (id !== "start-with-kabo") for (const word of LOCAL_PROPOSAL) assert.equal(texts[id].includes(word), false, `${id} references ${word}`);
+    if (id !== "kabo-get-started") for (const word of LOCAL_PROPOSAL) assert.equal(texts[id].includes(word), false, `${id} references ${word}`);
   }
   const allowed = (id) => texts[id].match(/^allowed-tools: (.*)$/m)[1].split(" ");
-  assert.deepEqual(allowed("pick-daily-viral-videos").sort(), ["get_for_you_videos", "list_connected_accounts"]);
+  assert.deepEqual(allowed("kabo-daily-picks").sort(), ["get_for_you_videos", "list_connected_accounts"]);
   for (const name of ["prepare_creator_profile", "get_creator_profile", "update_content_preferences", "get_for_you_videos", "connect_public_account"])
-    assert.ok(allowed("start-with-kabo").includes(name), name);
-  for (const name of ["collect_account_history", "collect_video_media", "get_research_data_download"]) assert.ok(allowed("start-with-kabo").includes(name), name);
+    assert.ok(allowed("kabo-get-started").includes(name), name);
+  for (const name of ["collect_account_history", "collect_video_media", "get_research_data_download"]) assert.ok(allowed("kabo-get-started").includes(name), name);
   // After kabo#2185 pinned it: the declare_pillars and get_creator_profile pillars input and the
   // declaredPillars output are in the contract, with shapes matching the script.
   {
@@ -136,38 +136,38 @@ test("the three Skills' instructions no longer reference removed commands, files
   }
   // Propose locally, sync once, replace the whole set, report failures honestly; local numbers are not Kabo's
   // statistical conclusions.
-  assert.match(texts["start-with-kabo"], /## 5\. Save the pillars to Kabo, once/);
-  assert.match(texts["start-with-kabo"], /replaces the whole set Kabo holds/);
-  assert.match(texts["start-with-kabo"], /saved on this computer only, not in Kabo/);
-  assert.match(texts["start-with-kabo"], /\*\*not Kabo's statistics\*\*/);
-  assert.match(texts["start-with-kabo"], /it does not recommend or reject anything/);
-  assert.match(texts["start-with-kabo"], /"pillars": true/);
-  assert.match(texts["start-with-kabo"], /do not wait for the profile/);
-  assert.match(texts["review-new-posts"], /A scheduled run never\s+writes to Kabo/);
-  assert.ok(allowed("review-new-posts").includes("update_content_preferences"));
+  assert.match(texts["kabo-get-started"], /## 5\. Save the pillars to Kabo, once/);
+  assert.match(texts["kabo-get-started"], /replaces the whole set Kabo holds/);
+  assert.match(texts["kabo-get-started"], /saved on this computer only, not in Kabo/);
+  assert.match(texts["kabo-get-started"], /\*\*not Kabo's statistics\*\*/);
+  assert.match(texts["kabo-get-started"], /it does not recommend or reject anything/);
+  assert.match(texts["kabo-get-started"], /"pillars": true/);
+  assert.match(texts["kabo-get-started"], /do not wait for the profile/);
+  assert.match(texts["kabo-new-post-review"], /A scheduled run never\s+writes to Kabo/);
+  assert.ok(allowed("kabo-new-post-review").includes("update_content_preferences"));
   // The review stays as it was: it reads history and comments itself, and reads pillars from the profile.
-  for (const name of ["collect_account_history", "get_creator_profile", "list_connected_accounts"]) assert.ok(allowed("review-new-posts").includes(name), name);
+  for (const name of ["collect_account_history", "get_creator_profile", "list_connected_accounts"]) assert.ok(allowed("kabo-new-post-review").includes(name), name);
   // Opening: the script gives two sentences, and the instructions also say two sentences plus one question;
   // no longer promise to show account facts "within a minute".
   assert.equal(run("opening").tell_creator_now.length, 2);
   assert.match(run("opening").language_note, /English source text.*Translate/);
-  for (const name of ["start-with-kabo", "pick-daily-viral-videos", "review-new-posts"]) assert.match(texts[name], /language they write in/, name);
-  assert.match(texts["start-with-kabo"], /granted_scopes/);
-  assert.match(texts["start-with-kabo"], /~\/kabo-workspace/);
-  assert.match(texts["start-with-kabo"], /two short messages and one question/);
-  assert.doesNotMatch(texts["start-with-kabo"], /within about a minute|three short messages/);
+  for (const name of ["kabo-get-started", "kabo-daily-picks", "kabo-new-post-review"]) assert.match(texts[name], /language they write in/, name);
+  assert.match(texts["kabo-get-started"], /granted_scopes/);
+  assert.match(texts["kabo-get-started"], /~\/kabo-workspace/);
+  assert.match(texts["kabo-get-started"], /two short messages and one question/);
+  assert.doesNotMatch(texts["kabo-get-started"], /within about a minute|three short messages/);
   // When the backend cannot infer the niche, ask the creator only once and retry with their own words as
   // niche; the model does not make one up for the creator.
-  assert.match(texts["start-with-kabo"], /set to the creator's own words/);
-  assert.match(texts["start-with-kabo"], /Never write the niche\s+yourself/);
+  assert.match(texts["kabo-get-started"], /set to the creator's own words/);
+  assert.match(texts["kabo-get-started"], /Never write the niche\s+yourself/);
   // The wait limit for picks is written in the instructions and matches the script (onboarding no longer
   // waits for the profile).
-  assert.match(texts["pick-daily-viral-videos"], /at most 3\s+more calls and at most 10 minutes/);
+  assert.match(texts["kabo-daily-picks"], /at most 3\s+more calls and at most 10 minutes/);
   // Handling of missing write permission is written in the instructions; scheduled tasks run only the two
   // read-only or data-fetching Skills and call no write tools.
-  assert.match(texts["start-with-kabo"], /`ask_write_access`/);
-  assert.match(texts["start-with-kabo"], /The scheduled jobs run only `pick-daily-viral-videos` and `review-new-posts`/);
-  for (const id of ["pick-daily-viral-videos", "review-new-posts"]) assert.equal(allowed(id).includes("prepare_creator_profile"), false, id);
+  assert.match(texts["kabo-get-started"], /`ask_write_access`/);
+  assert.match(texts["kabo-get-started"], /The scheduled jobs run only `kabo-daily-picks` and `kabo-new-post-review`/);
+  for (const id of ["kabo-daily-picks", "kabo-new-post-review"]) assert.equal(allowed(id).includes("prepare_creator_profile"), false, id);
   // The two new tools are in the pinned tools/list, with scopes matching the Skill's compatibility; all input
   // keys are in inputSchema.
   const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map(tool => [tool.name, tool]));
@@ -182,20 +182,20 @@ test("the three Skills' instructions no longer reference removed commands, files
     ["no_linked_account", "no_public_videos", "profile_insufficient", "language_unknown", "unavailable"]);
   for (const id of owners) for (const name of allowed(id)) assert.ok(pinned.has(name), `${id}: ${name} is not in the pinned tools/list`);
   // Every review run refreshes pillars from the profile, and keeps the old values if it cannot read them.
-  assert.match(texts["review-new-posts"], /refresh-pillars --library '<library directory>' --profile profile\.json/);
-  assert.match(texts["review-new-posts"], /--unavailable/);
+  assert.match(texts["kabo-new-post-review"], /refresh-pillars --library '<library directory>' --profile profile\.json/);
+  assert.match(texts["kabo-new-post-review"], /--unavailable/);
   // How to write unknown authors and long videos is spelled out in the instructions, not left to the model to
   // improvise.
-  assert.match(texts["pick-daily-viral-videos"], /author not supplied/);
-  assert.match(texts["pick-daily-viral-videos"], /`format` is `long`/);
-  assert.match(texts["pick-daily-viral-videos"], /same_video_in_another_window/);
-  assert.match(texts["pick-daily-viral-videos"], /below_views_floor/);
+  assert.match(texts["kabo-daily-picks"], /author not supplied/);
+  assert.match(texts["kabo-daily-picks"], /`format` is `long`/);
+  assert.match(texts["kabo-daily-picks"], /same_video_in_another_window/);
+  assert.match(texts["kabo-daily-picks"], /below_views_floor/);
   // kabo#2181: fetch author_id with include; only when include is rejected as an invalid input, drop it and
   // retry once.
-  assert.match(texts["pick-daily-viral-videos"], /`\{"account_id": "<id>", "include": \["author_id"\]\}`/);
-  assert.match(texts["pick-daily-viral-videos"], /refused as invalid input because of `include`[\s\S]*call once more with `\{"account_id": "<id>"\}` only[\s\S]*Drop `include` for no other error, and only once/);
-  assert.match(texts["start-with-kabo"], /"include": \["author_id"\]/);
-  assert.match(texts["pick-daily-viral-videos"], /exactly as the `author` field gives it/);
+  assert.match(texts["kabo-daily-picks"], /`\{"account_id": "<id>", "include": \["author_id"\]\}`/);
+  assert.match(texts["kabo-daily-picks"], /refused as invalid input because of `include`[\s\S]*call once more with `\{"account_id": "<id>"\}` only[\s\S]*Drop `include` for no other error, and only once/);
+  assert.match(texts["kabo-get-started"], /"include": \["author_id"\]/);
+  assert.match(texts["kabo-daily-picks"], /exactly as the `author` field gives it/);
   {
     const forYouTool = JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.find(tool => tool.name === "get_for_you_videos");
     assert.deepEqual(forYouTool.inputSchema.properties.include.items.enum, ["author_id"]);
@@ -204,13 +204,13 @@ test("the three Skills' instructions no longer reference removed commands, files
     assert.ok(item.properties.author_id, "author_id is in the pinned output");
     assert.equal(item.required.includes("author_id"), false, "author_id is a gated output, not a required field");
   }
-  assert.match(texts["pick-daily-viral-videos"], /10% of the views of that list's top video/);
-  assert.match(texts["pick-daily-viral-videos"], /last-30-days list/);
+  assert.match(texts["kabo-daily-picks"], /10% of the views of that list's top video/);
+  assert.match(texts["kabo-daily-picks"], /last-30-days list/);
   // Ask explicitly once before binding.
-  assert.match(texts["start-with-kabo"], /Ask before linking/);
-  assert.doesNotMatch(texts["start-with-kabo"], /unless the creator objected/);
+  assert.match(texts["kabo-get-started"], /Ask before linking/);
+  assert.doesNotMatch(texts["kabo-get-started"], /unless the creator objected/);
   // Basis of the picks' evidence: do not state a multiple and do not state a matched pillar.
-  assert.doesNotMatch(texts["pick-daily-viral-videos"], /times what @author usually gets|author_typical_views|pillar it matches/);
+  assert.doesNotMatch(texts["kabo-daily-picks"], /times what @author usually gets|author_typical_views|pillar it matches/);
 });
 
 test("building the library records the bind time; a post published afterwards is reviewed once after 24 hours, and the equal-age baseline comes from other posts", async t => {
@@ -385,7 +385,7 @@ test("niche is read first from the top-level niche of get_creator_profile, then 
   // Neither has it: null, do not make one up.
   await writeFile(file, JSON.stringify(shaped(null, null)));
   assert.equal(run("profile-pillars", "--profile", file).niche, null);
-  // review-new-posts builds the library and refreshes pillars through the same function, which also reads the
+  // kabo-new-post-review builds the library and refreshes pillars through the same function, which also reads the
   // top-level niche.
   await writeFile(file, JSON.stringify(shaped("Science education", {})));
   const library = path.join(temp, "lib");
@@ -502,8 +502,8 @@ const PINNED_TOOL_NAMES = JSON.parse(await readFile(path.join(root, "contracts/d
 const JARGON = new RegExp(String.raw`\b(backend|server|sync\w*|api|mcp|database|scopes?|tools?|status|library|json|run directory|workspace:\w+|` +
   [...PINNED_TOOL_NAMES, "classification_unavailable", "context_changed", "insufficient_posts", "not_eligible", "niche_required",
    "model_invalid_output", "validation_error", "not_found", "failure_code", "retry_after_seconds", "declaredPillars", "declared_pillars",
-   "signatureContent", "signature content", "generating", ...owners, "analyze-content-video", "create-script-and-packaging",
-   "remake-viral-video"].map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + String.raw`)\b`, "i");
+   "signatureContent", "signature content", "generating", ...owners, "kabo-diagnose-video", "kabo-script",
+   "kabo-make-video"].map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + String.raw`)\b`, "i");
 // Wording and number formats seen in real runs: do not say sample / baseline / reference groups; round
 // views to integers with thousands separators, never 1726.0 or an integer of 8+ digits without separators.
 const ODD_WORDING = /\b(samples?|baselines?|reference groups?)\b|\d+\.0 views|\d{8,}/i;
@@ -1083,10 +1083,10 @@ test("history-request arguments match the input of collect_account_history; afte
   assert.match(failure.stderr, /no public posts/);
 });
 
-// Only onboarding reads transcripts: use the static_host from start-with-kabo
+// Only onboarding reads transcripts: use the static_host from kabo-get-started
 // (public_video_fetch_transcript is on its allowlist).
 function startHost(args, { cwd, runDir, input } = {}) {
-  const result = spawnSync("python3", ["-I", "-B", path.join(root, "skills/start-with-kabo/scripts/static_host.py"), ...args], {
+  const result = spawnSync("python3", ["-I", "-B", path.join(root, "skills/kabo-get-started/scripts/static_host.py"), ...args], {
     ...options, cwd, input, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", ...(runDir ? { KABO_STATIC_RUN_DIR: runDir } : {}) } });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return result.stdout.trim();

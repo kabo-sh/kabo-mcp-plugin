@@ -253,3 +253,27 @@ test("desktop copies preserve conflicts and roll back failed updates", (t) => {
   assert.ok(install().stdout.includes("Conflict: skipped " + path.dirname(installed)));
   assert.equal(fs.readFileSync(installed, "utf8"), "local edit");
 });
+
+test("upgrades retire managed Skill folders only after a successful replacement", (t) => {
+  const home = makeHome(t);
+  fakeCommand(home, "git", "exit 0");
+  const source = path.join(home, "kabo-mcp-plugin/skills");
+  const target = path.join(home, ".agents/skills");
+  const install = () => runCli(["install", "--host", "doubao"], home);
+  for (const name of ["start-with-kabo", "review-new-posts"]) {
+    fs.mkdirSync(path.join(source, name), { recursive: true });
+    fs.writeFileSync(path.join(source, name, "SKILL.md"), name);
+  }
+  assert.equal(install().status, 0);
+  fs.appendFileSync(path.join(target, "review-new-posts/SKILL.md"), "edited");
+  fs.renameSync(path.join(source, "start-with-kabo"), path.join(source, "kabo-get-started"));
+  fs.renameSync(path.join(source, "review-new-posts"), path.join(source, "kabo-new-post-review"));
+  fs.mkdirSync(path.join(target, "kabo-get-started"));
+  assert.equal(install().status, 0);
+  assert.ok(fs.existsSync(path.join(target, "start-with-kabo")));
+  fs.rmdirSync(path.join(target, "kabo-get-started"));
+  assert.equal(install().status, 0);
+  assert.ok(!fs.existsSync(path.join(target, "start-with-kabo")));
+  assert.ok(fs.existsSync(path.join(target, "kabo-get-started/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(target, "review-new-posts")));
+});

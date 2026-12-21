@@ -168,14 +168,14 @@ y leer los resultados cuando lleguen.
 
 | Tarea | Qué hace Kabo | Skills |
 | --- | --- | --- |
-| **Empezar y mantener un ritmo diario** | Configuración de la primera sesión, tres selecciones al día, una revisión de cada publicación nueva | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **Hacer el video** | Recrea un video viral de una persona hablando a cámara o con voz en off de hasta 10 minutos contigo en él, hace uno a partir de un guion aprobado o cambia uno ya entregado | `remake-viral-video` |
+| **Empezar y mantener un ritmo diario** | Configuración de la primera sesión, tres selecciones al día, una revisión de cada publicación nueva | `kabo-get-started` · `kabo-daily-picks` · `kabo-new-post-review` |
+| **Hacer el video** | Recrea un video viral de una persona hablando a cámara o con voz en off de hasta 10 minutos contigo en él, hace uno a partir de un guion aprobado o cambia uno ya entregado | `kabo-make-video` |
 | **Detectar lo que funciona ahora** | Tendencias actuales y los patrones detrás de los videos de mejor desempeño, medidos contra la base de cada cuenta | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **Estudiar a la competencia** | Encuentra cuentas comparables, compara su contenido reciente y señala los espacios de posicionamiento sin cubrir | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **Revisar una cuenta** | Qué funciona, qué perjudica y qué continuar, detener o probar. La revisión profunda además mira los videos. Diagnostica una caída de alcance | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
-| **Desglosar un video** | Una lectura con marcas de tiempo del gancho, el ritmo y la estructura de un video público o de un archivo local | `analyze-content-video` |
-| **Decidir qué hacer a continuación** | Ideas de contenido a partir de tu cuenta, las tendencias y la competencia, y luego el guion, el gancho y el título de la que elijas | `develop-content-ideas` · `create-script-and-packaging` |
-| **Revisar miniaturas** | Diez comprobaciones de aprobado o suspenso sobre una a tres miniaturas subidas, con un motivo y un arreglo para cada una, los primeros cambios que hacer y qué candidata usar | `review-thumbnail` |
+| **Desglosar un video** | Una lectura con marcas de tiempo del gancho, el ritmo y la estructura de un video público o de un archivo local | `kabo-diagnose-video` |
+| **Decidir qué hacer a continuación** | Ideas de contenido a partir de tu cuenta, las tendencias y la competencia, y luego el guion, el gancho y el título de la que elijas | `kabo-content-ideas` · `kabo-script` |
+| **Revisar miniaturas** | Diez comprobaciones de aprobado o suspenso sobre una a tres miniaturas subidas, con un motivo y un arreglo para cada una, los primeros cambios que hacer y qué candidata usar | `kabo-thumbnail` |
 | **Planear cuándo publicar** | Un calendario de contenido y horarios de publicación basados en tu propio historial | `plan-content-calendar` · `recommend-publish-timing` |
 | **Construir la marca y cobrar** | Nombres, biografías y un media kit; umbrales de monetización; precios por concepto para el brief de una marca | `optimize-creator-brand` · `plan-platform-monetization` · `price-creator-brand-deals` |
 | **Comprobar una regla de plataforma** | Verifica una regla, un umbral o un rumor en las páginas de ayuda oficiales, con citas y fechas | `verify-platform-rule` |
@@ -224,7 +224,7 @@ de arriba.
 | **ChatGPT y Codex** (Codex 0.163 o posterior) | ✅ Compatible | Abre Plugins, busca Kabo y agrégalo. Desde una terminal: `codex plugin marketplace add kabo-sh/kabo-mcp-plugin`, luego `codex plugin add kabo@kabo-plugin-openai`. |
 | **Grok Bot** | ✅ Compatible | Pega el mensaje de arriba en el Bot. Agrega Kabo como app y carga los Skills en la computadora del Bot. |
 | **Muse** | ✅ Compatible | Pega el mensaje de arriba. Muse agrega Kabo como conector personalizado y carga los Skills en su computadora. |
-| **Doubao Work, Qwen Work, DeepSeek Harness y WorkBuddy** | ✅ Compatible | Ejecuta `npx -y kabo-sh install` o sigue [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) a mano. Empieza con un mensaje que nombre el Skill, por ejemplo "Usa el skill start-with-kabo para empezar". Una conexión nueva pide acceso de lectura y escritura. Una autorizada antes del 2026-11-16 puede seguir siendo solo de lectura; Start With Kabo ofrece entonces reconectar antes de vincular una cuenta o guardar pilares. |
+| **Doubao Work, Qwen Work, DeepSeek Harness y WorkBuddy** | ✅ Compatible | Ejecuta `npx -y kabo-sh install` o sigue [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) a mano. Empieza con un mensaje que nombre el Skill, por ejemplo "Usa el skill kabo-get-started para empezar". Una conexión nueva pide acceso de lectura y escritura. Una autorizada antes del 2026-11-16 puede seguir siendo solo de lectura; Start With Kabo ofrece entonces reconectar antes de vincular una cuenta o guardar pilares. |
 | **Cursor y otros clientes MCP** | Aún sin probar | Agrega `https://kabo.sh/mcp-pub` como servidor MCP remoto con OAuth y luego agrega los Skills. |
 
 Necesitas una cuenta de Kabo; iniciar sesión con Google crea una. Los flujos de trabajo necesitan Python 3 y un
@@ -311,8 +311,8 @@ de Kabo para poder vincular tu cuenta y guardar tus pilares, guiones y preferenc
 
 Novedades de noviembre de 2026:
 
-- **El ciclo diario.** `start-with-kabo`, `pick-daily-viral-videos` y `review-new-posts` te configuran una sola vez y luego te traen selecciones y revisiones de publicaciones todos los días.
-- **Remake a partir de tus propios archivos.** `remake-viral-video` ahora acepta videos y fotos de tu dispositivo, además de enlaces públicos.
+- **El ciclo diario.** `kabo-get-started`, `kabo-daily-picks` y `kabo-new-post-review` te configuran una sola vez y luego te traen selecciones y revisiones de publicaciones todos los días.
+- **Remake a partir de tus propios archivos.** `kabo-make-video` ahora acepta videos y fotos de tu dispositivo, además de enlaces públicos.
 - **Instalación con un solo mensaje para cualquier asistente.** [INSTALL.md](../../INSTALL.md) permite que Grok Bot, Muse y otros asistentes instalen Kabo por ti.
 
 Cada versión está listada en la [página de releases](https://github.com/kabo-sh/kabo-mcp-plugin/releases).

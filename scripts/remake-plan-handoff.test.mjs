@@ -4,11 +4,11 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-// remake-viral-video in the plugin plans the video and hands it to Kabo's producer: the Skill must
+// kabo-make-video in the plugin plans the video and hands it to Kabo's producer: the Skill must
 // name exactly the pinned video tools it uses, and its wording must keep the hand-off rules.
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map(t => [t.name, t]));
-const doc = async (p) => readFile(path.join(root, "skills/remake-viral-video", p), "utf8");
+const doc = async (p) => readFile(path.join(root, "skills/kabo-make-video", p), "utf8");
 
 test("hand-off tools are pinned with the video permission; get_remake_video reads project and producer and cancels", () => {
   for (const name of ["start_video_project", "check_video_plan", "make_video", "reply_to_video"]) {
@@ -42,8 +42,8 @@ test("G8: description triggers when a finished video is wanted or changed (a ref
   assert.doesNotMatch(description, /not for writing or adapting a script/);
 });
 
-test("create-script-and-packaging leaves a reference video to be remade with changes to the video Skill", async () => {
-  const description = /^description: "(.*)"$/m.exec(await readFile(path.join(root, "skills/create-script-and-packaging/SKILL.md"), "utf8"))[1];
+test("kabo-script leaves a reference video to be remade with changes to the video Skill", async () => {
+  const description = /^description: "(.*)"$/m.exec(await readFile(path.join(root, "skills/kabo-script/SKILL.md"), "utf8"))[1];
   assert.ok(description.length <= 500, String(description.length));
   assert.match(description, /Not for a reference video to be remade with changes as a video/);
 });

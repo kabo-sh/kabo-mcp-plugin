@@ -160,9 +160,9 @@ For development, use `claude --plugin-dir <plugin-root>` to load the working dir
 
 Claude Code has no install-time event, so the plugin registers one `SessionStart` hook
 (`hooks/hooks.json`). In the first session after installing, it asks Claude to offer
-`/kabo:start-with-kabo` when you send your first message; it never starts the setup on its own, and
+`/kabo:kabo-get-started` when you send your first message; it never starts the setup on its own, and
 it is shown only once (a marker in the plugin's data folder records that it was offered). Run
-`/kabo:start-with-kabo` at any time to start the setup yourself. The hook is read only from this
+`/kabo:kabo-get-started` at any time to start the setup yourself. The hook is read only from this
 repository's Claude Code install; the release ZIP and other hosts do not contain it.
 
 ### Codex
@@ -179,7 +179,7 @@ If you already added `kabo-plugin-openai` from a local clone, run `git pull` the
 can have this name; to switch to a GitHub source, remove the old listing with
 `codex plugin marketplace remove kabo-plugin-openai`, then add the new source.
 
-Starting with 1.0.46, Kabo declares `start-with-kabo` as its native Codex onboarding Skill. After
+Starting with 1.0.46, Kabo declares `kabo-get-started` as its native Codex onboarding Skill. After
 installation, run Setup in the plugin interface to begin the guided setup. Codex opens it in a new
 conversation, or in the existing conversation when you installed the plugin there. A terminal
 `codex plugin add` installs the plugin; to begin the conversation yourself, ask Codex to
@@ -223,12 +223,12 @@ international build, WorkBuddy AI (a separate app with settings in `~/.workbuddy
 | DeepSeek Harness | `~/.agents/skills` | A local `mcp-remote` bridge entry in `~/.dsh/profiles/desktop/cordis.patch.yml` (never `cordis.yml`); see INSTALL.md for the entry. It requests `workspace:write`, and Kabo granted it on first sign-in. |
 | WorkBuddy | Its Skills folder, filled by the install command | Trust Kabo in connector management, then sign in. |
 
-Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me
+Start with a message that names the Skill, for example "Please use the kabo-get-started skill to get me
 started"; Doubao Work runs a Skill only when it is named, and Qwen Work picks it from a natural request only some of the time. `~/.agents/skills` is also read by Codex, so a
 user with Kabo installed in Codex sees the Skills twice. Since 2026-11-16 Kabo's
 first sign-in challenge asks for read and write access, so a new connection in these hosts can link an account
 and save pillars. A connection authorized earlier can still be read-only; Start With Kabo checks
-`granted_scopes` and offers one reconnection ([write-access.md](../skills/start-with-kabo/references/write-access.md)).
+`granted_scopes` and offers one reconnection ([write-access.md](../skills/kabo-get-started/references/write-access.md)).
 Not yet confirmed on each real host. These hosts create a new working folder for every conversation,
 so the Skills keep their library in `~/kabo-workspace` (see [workspace.md](workspace.md)); Qwen Work is the exception and needs a project with a working folder.
 

@@ -1,4 +1,4 @@
-// analyze-content-video: the report-side fixes from the observation bake-off, checked on the scripts' own functions.
+// kabo-diagnose-video: the report-side fixes from the observation bake-off, checked on the scripts' own functions.
 // Each probe runs the Skill's Python with -I -B and prints JSON; nothing touches the network.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -10,7 +10,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "analyze-content-video", "scripts");
+const scripts = path.join(root, "skills", "kabo-diagnose-video", "scripts");
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
 delete env.KABO_STATIC_RUN_DIR;
 
@@ -294,7 +294,7 @@ for tag in ${JSON.stringify(tags)}:
 print(json.dumps(out, ensure_ascii=False))`);
   assert.deepEqual(out.locales, ["ar", "de", "es", "fr", "hi", "id", "ja", "ko", "pt", "vi"]);
   const labels = (text) => [...text.matchAll(/\*\*([^*]+)\*\*(?: : |: |：)/g)].map((match) => match[1]);
-  const catalog = JSON.parse(readFileSync(path.join(root, "skills/analyze-content-video/references/report-locales.json"), "utf8")).languages;
+  const catalog = JSON.parse(readFileSync(path.join(root, "skills/kabo-diagnose-video/references/report-locales.json"), "utf8")).languages;
   for (const [code, expected] of Object.entries(LOCALIZED)) {
     const got = out[expected.tag];
     const words = catalog[code].labels;
@@ -654,7 +654,7 @@ print(json.dumps({
   assert.match(out.distinct, /\*\*What to do in yours\*\*: act 2\n$/);
 });
 
-// Creator-facing text named a Skill id ("create-script-and-packaging") and evidence paths ("media.probed.*") in a
+// Creator-facing text named a Skill id ("kabo-script") and evidence paths ("media.probed.*") in a
 // pre-release run. The view check reports each as a correction, never as a failed step, and leaves ids in
 // evidence_refs and the derived lines alone.
 test("view check: Skill ids, script names and evidence field paths in creator-facing text need correction", async () => {
@@ -667,13 +667,16 @@ view = {"language": "zh", "headline": "H", "summary": "响度见media.probed.lou
           {"title": "T", "why_for_you": "a\\nb\\nc", "action": "keep the frames. Then cut", "evidence_refs": ["observations.o1", "media.probed.loudness"]},
           {"title": "U", "why_for_you": "a\\nb\\nc", "action": "the platform's sound label says original audio"},
           {"title": "V", "why_for_you": "a\\nb\\nc", "action": "run render_video_report.py", "hooks": [{"visual_direction": "audio_attribution 显示原声"}]}],
-        "next_actions": ["用 create-script-and-packaging 写下一条", "ask for a review of the whole account"]}
+        "next_actions": ["用 kabo-script 写下一条", "ask for a review of the whole account"]}
 found = internal_name_errors(view)
 print(json.dumps({"ids": sorted(SKILL_IDS), "found": found, "fixable": view_can_fix(found)}, ensure_ascii=False))`);
-  assert.deepEqual(out.ids, lock.skills.map((skill) => skill.id).sort(), "SKILL_IDS follows skills.lock.json");
+  const routes = JSON.parse(await readFile(path.join(root, "docs/skill-routing.json"), "utf8"));
+  const hidden = new Set(lock.skills.map(skill => skill.id));
+  for (const route of Object.values(routes)) for (const original of route.from) hidden.add(original);
+  assert.deepEqual(out.ids, [...hidden].sort(), "hide both plugin IDs and run IDs");
   const names = out.found.map((message) => /names '([^']+)'/.exec(message)[1]);
   assert.deepEqual(names, ["media.probed.loudness", "transcript.cue[3]", "render_video_report.py", "audio_attribution",
-    "create-script-and-packaging"]);
+    "kabo-script"]);
   assert.ok(out.found.every((message) => /^creator_view\.(summary|cards\[2\]\.(action|hooks\[0\]\.visual_direction)|next_actions\[0\]) /.test(message)), out.found.join("\n"));
   assert.equal(out.fixable, true);
 });
@@ -699,12 +702,12 @@ print(json.dumps({"en": canonical_note(late, analysis, view("en")), "zh": canoni
 });
 
 test("a craft teardown ends with the line on what it rests on and is checked before delivery", () => {
-  const craft = readFileSync(new URL("../skills/analyze-content-video/references/craft-teardown.md", import.meta.url), "utf8");
+  const craft = readFileSync(new URL("../skills/kabo-diagnose-video/references/craft-teardown.md", import.meta.url), "utf8");
   assert.match(craft, /End the report with one line, in the creator's language, saying what it\s+rests on/);
   assert.match(craft, /scripts\/validate_creator_report\.py report\/craft-teardown\.md --emit-report/);
   // The brief is what the model reads at the end; on Kabo Web a teardown delivered without the check was followed by the
   // host's own basis note, which contradicted the report. The brief's craft section must end on the same check.
-  const brief = readFileSync(new URL("../skills/analyze-content-video/references/analysis-brief.md", import.meta.url), "utf8");
+  const brief = readFileSync(new URL("../skills/kabo-diagnose-video/references/analysis-brief.md", import.meta.url), "utf8");
   const section = brief.split("<!-- section: output-craft-teardown -->")[1].split("<!-- section:")[0];
   assert.match(section, /validate_creator_report\.py report\/craft-teardown\.md --emit-report/);
   assert.match(section, /what it rests on/);

@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-test("analyze-content-video local measurement no longer hangs frame extraction", () => {
+test("kabo-diagnose-video local measurement no longer hangs frame extraction", () => {
   execFileSync("python3", ["-B", "scripts/acv-local-measure-regression.py", "-v"], {
     cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8", stdio: "pipe",
   });

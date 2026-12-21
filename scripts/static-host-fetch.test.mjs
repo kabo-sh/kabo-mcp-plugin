@@ -73,9 +73,9 @@ for scenario in scenarios:
 print(json.dumps(report))
 `;
 
-// review-thumbnail reviews uploaded images and calls no Kabo data tool, so it ships no static_host.py runtime.
+// kabo-thumbnail reviews uploaded images and calls no Kabo data tool, so it ships no static_host.py runtime.
 // Every other Skill must still carry one.
-const IMAGE_ONLY_SKILLS = ["review-thumbnail"];
+const IMAGE_ONLY_SKILLS = ["kabo-thumbnail"];
 const allSkills = (await readdir(path.join(root, "skills"))).sort();
 for (const id of IMAGE_ONLY_SKILLS) assert.ok(allSkills.includes(id), `${id} is listed as image-only but is not a Skill`);
 const skills = allSkills.filter((id) => !IMAGE_ONLY_SKILLS.includes(id));
@@ -132,7 +132,7 @@ const ok = (body = envelopeBytes) => [200, body.toString("base64"), { "Content-T
 const served = (body, type) => [200, body.toString("base64"), { "Content-Type": type }];
 
 test("fetch: envelope download is checked for size and sha256, then persisted through the same validation as stage; stage rejects link-only results", async (t) => {
-  const report = await harness(t, "analyze-content-video", [
+  const report = await harness(t, "kabo-diagnose-video", [
     { name: "valid", command: "fetch", tool: "youtube_get_video", result: downloadResult(), responses: { [SIGNED]: ok() } },
     { name: "stageRefuses", command: "stage", tool: "youtube_get_video", result: downloadResult() },
     { name: "inlineStage", command: "stage", tool: "youtube_get_video", result: { structuredContent: { result: envelope } } },
@@ -167,7 +167,7 @@ test("fetch: envelope download is checked for size and sha256, then persisted th
 });
 
 test("fetch: sha256 mismatch, size mismatch, non-allowlisted host, redirect, and expiry all fail without persisting and without repeating the link", async (t) => {
-  const report = await harness(t, "analyze-content-video", [
+  const report = await harness(t, "kabo-diagnose-video", [
     { name: "sha", command: "fetch", tool: "youtube_get_video", result: downloadResult({ digest: sha256(Buffer.from("other")) }), responses: { [SIGNED]: ok() } },
     { name: "short", command: "fetch", tool: "youtube_get_video", result: downloadResult({ bytes: envelopeBytes.length + 5 }), responses: { [SIGNED]: ok() } },
     { name: "long", command: "fetch", tool: "youtube_get_video", result: downloadResult({ bytes: envelopeBytes.length - 1 }), responses: { [SIGNED]: ok() } },
@@ -216,7 +216,7 @@ test("fetch: sha256 mismatch, size mismatch, non-allowlisted host, redirect, and
 });
 
 test("fetch: when no download is ready, hint to fall back to host export + stage; queued jobs hint to poll", async (t) => {
-  const report = await harness(t, "analyze-content-video", [
+  const report = await harness(t, "kabo-diagnose-video", [
     {
       name: "unavailable",
       command: "fetch",
@@ -269,7 +269,7 @@ test("fetch: artifacts (text and frames both default to download) are downloaded
   tampered.structuredContent.artifacts[1].download.sha256 = sha256(Buffer.from("x"));
   tampered.structuredContent.artifacts[1].sha256 = sha256(Buffer.from("x"));
   const responses = { [urls[0]]: served(jpeg, "image/jpeg"), [urls[1]]: served(vtt, "text/vtt") };
-  const report = await harness(t, "analyze-content-video", [
+  const report = await harness(t, "kabo-diagnose-video", [
     { name: "artifacts", command: "fetch", tool: "read_research_data_artifacts", result, responses },
     { name: "tampered", command: "fetch", tool: "read_research_data_artifacts", result: tampered, responses },
   ]);
@@ -364,7 +364,7 @@ test("fetch: frame image downloads are persisted as the same files stage writes 
     })(),
     offline: { result: result([good[0]]), responses: {} },
   };
-  const report = await harness(t, "analyze-content-video", Object.entries(scenarios).map(([name, scenario]) => ({ name, command: "fetch", tool: "read_research_data_artifacts", ...scenario })));
+  const report = await harness(t, "kabo-diagnose-video", Object.entries(scenarios).map(([name, scenario]) => ({ name, command: "fetch", tool: "read_research_data_artifacts", ...scenario })));
 
   const frames = report.frames;
   assert.equal(frames.exit, 0, frames.stderr);
@@ -401,7 +401,7 @@ module["materialise_frame_aliases"]({"items": items}, run / "snapshot", run / "a
 print(json.dumps(sorted(path.name for path in (run / "analysis").iterdir() if path.name.startswith("frame-"))))
 `;
   const items = [jpeg, png, webp].map((bytes, index) => ({ frame_id: `job-9#${index}`, sha256: sha256(bytes) }));
-  const aliases = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills/analyze-content-video/scripts"), frames.run_dir, JSON.stringify(items)], { encoding: "utf8" }));
+  const aliases = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills/kabo-diagnose-video/scripts"), frames.run_dir, JSON.stringify(items)], { encoding: "utf8" }));
   assert.deepEqual(aliases, items.map((item, index) => `frame-${sha256(Buffer.from(item.frame_id))}${[".jpg", ".png", ".webp"][index]}`).sort());
 
   // If any single validation fails, the whole run fails, nothing is written to disk, and the link is not echoed.
@@ -450,7 +450,7 @@ test("fetch and stage do not point back at each other: when all artifacts are un
   const allMissing = { job_id: "job-1", artifacts: [gone("creator-media/job-1/epoch-1/a.jpg", "not_found"), gone("creator-media/job-1/epoch-1/b.png", "service_unavailable")] };
   const downloadModeResult = { structuredContent: allMissing, content: [{ type: "text", text: JSON.stringify(allMissing) }] };
   const reread = { job_id: "job-1", artifacts: [{ object_ref: "creator-media/job-1/epoch-1/b.png", kind: "frame", bytes: png.length, sha256: sha256(png), content_type: "image/png" }] };
-  const report = await harness(t, "analyze-content-video", [
+  const report = await harness(t, "kabo-diagnose-video", [
     { name: "fetchAllMissing", command: "fetch", tool: "read_research_data_artifacts", result: downloadModeResult },
     { name: "stageAllMissing", command: "stage", tool: "read_research_data_artifacts", result: downloadModeResult },
     { name: "stageReread", command: "stage", tool: "read_research_data_artifacts", result: { structuredContent: reread, content: [{ type: "image", data: png.toString("base64"), mimeType: "image/png" }] } },
@@ -476,7 +476,7 @@ test("fetch and stage do not point back at each other: when all artifacts are un
 test("stage and fetch preserve credit exhaustion guidance without writing evidence", async (t) => {
   const error = { code: "credits_exhausted", message: "Regular credits exhausted. Resets at 00:00 UTC.", retryable: false };
   const linked = { ...error, message: error.message + " https://kabo.sh/agent/billing" };
-  for (const skill of ["review-creator-account", "research-tiktok-trends", "analyze-content-video"]) {
+  for (const skill of ["review-creator-account", "research-tiktok-trends", "kabo-diagnose-video"]) {
     const report = await harness(t, skill, [error, linked].map((body, index) => ({
       name: String(index), command: index ? "stage" : "fetch", tool: "get_research_data_job",
       result: { isError: true, content: [{ type: "text", text: JSON.stringify(body) }] },

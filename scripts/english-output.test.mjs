@@ -94,7 +94,7 @@ print(json.dumps({"cases": cases, "english": english, "chinese": chinese}))
 // audience quotes are kept as they come from the source.
 test("comment-evidence pagination, partial-completion, and duplicate notes are English; source text stays unchanged", async t => {
   const temp = await workspace(t);
-  const cli = script("develop-content-ideas", "project_comments.py");
+  const cli = script("kabo-content-ideas", "project_comments.py");
   const base = {
     schema_version: "1.0", connector_id: "youtube-public", operation: "list_comments",
     status: "completed_partial", evidence_ref: "fixture-comments", retrieved_at: "2026-10-23T00:00:00Z", limitations: [],
@@ -133,7 +133,7 @@ test("comment-evidence pagination, partial-completion, and duplicate notes are E
 // prompt.
 test("the creative report uses English prompts under en, en-US, and en-GB", async t => {
   const temp = await workspace(t);
-  const cli = script("develop-content-ideas", "render_idea_report.py");
+  const cli = script("kabo-content-ideas", "render_idea_report.py");
   for (const language of ["en", "en-US", "en-GB"]) {
     const source = await jsonFile(temp, `${language}.json`, {
       schema_version: "idea-set.v3-candidate1", report_language: language,

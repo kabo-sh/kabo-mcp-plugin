@@ -1,4 +1,4 @@
-// analyze-content-video observation sources: server frames, whole-video viewing and local frames each become
+// kabo-diagnose-video observation sources: server frames, whole-video viewing and local frames each become
 // ContentEvidence through the one evidence builder, and the one brief script turns any of them into the same
 // analysis instructions. Nothing touches the network: the tool results are written in the shapes the backend
 // returns (the whole-video result is a synthetic, schema-valid fixture built from the MCP output schema).
@@ -15,7 +15,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import Ajv from "ajv";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const skill = path.join(root, "skills", "analyze-content-video");
+const skill = path.join(root, "skills", "kabo-diagnose-video");
 const scripts = path.join(skill, "scripts");
 const viewerFixture = JSON.parse(readFileSync(path.join(root, "scripts/fixtures/acv-whole-video/synthetic-get-analysis-run.json"), "utf8"));
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
@@ -564,7 +564,7 @@ test("one brief from any source: sections 1, 2, 5, 6 and 7 are byte-identical wh
 // A default diagnosis (no topic card, no special ask) always has the same sections 5-7. They ship as
 // references/diagnosis-rules.md, which a host may preload (SKILL.md metadata.preload), so the run names that file
 // instead of its own byte-identical analysis/rules.md and the model reads nothing it already holds.
-const REGENERATE_RULES = "python3 -B -c \"import sys; sys.path.insert(0, 'skills/analyze-content-video/scripts'); "
+const REGENERATE_RULES = "python3 -B -c \"import sys; sys.path.insert(0, 'skills/kabo-diagnose-video/scripts'); "
   + "import prepare_analysis as p; p.DEFAULT_RULES.write_text(p.default_rules(), encoding='utf-8')\"";
 test("references/diagnosis-rules.md is exactly the default diagnosis rules, and SKILL.md preloads it with the runtime and the card index", async () => {
   const generated = spawnSync("python3", ["-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import prepare_analysis; "

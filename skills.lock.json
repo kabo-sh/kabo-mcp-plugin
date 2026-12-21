@@ -12,7 +12,7 @@
   },
   "skills": [
     {
-      "id": "analyze-content-video",
+      "id": "kabo-diagnose-video",
       "derivedFromVersion": "0.14.29",
       "derivedFromCommit": "a9514ba301cf52b02d700976e6e94cc11237542d",
       "sourcePath": "creator-skills/runtime/analyze-content-video"
@@ -30,13 +30,13 @@
       "sourcePath": "creator-skills/runtime/review-creator-account-deep"
     },
     {
-      "id": "create-script-and-packaging",
+      "id": "kabo-script",
       "derivedFromVersion": "0.2.27",
       "derivedFromCommit": "a9514ba301cf52b02d700976e6e94cc11237542d",
       "sourcePath": "creator-skills/runtime/create-script-and-packaging"
     },
     {
-      "id": "develop-content-ideas",
+      "id": "kabo-content-ideas",
       "derivedFromVersion": "0.1.31",
       "derivedFromCommit": "a9514ba301cf52b02d700976e6e94cc11237542d",
       "sourcePath": "creator-skills/runtime/develop-content-ideas"
@@ -72,7 +72,7 @@
       "sourcePath": "creator-skills/runtime/analyze-tiktok-competitors"
     },
     {
-      "id": "remake-viral-video",
+      "id": "kabo-make-video",
       "derivedFromVersion": "0.1.34",
       "derivedFromCommit": "a9514ba301cf52b02d700976e6e94cc11237542d",
       "sourcePath": "creator-skills/runtime/creator-remake-web"
@@ -120,22 +120,22 @@
       "derivedFromCommit": "b6a65d4201d60d999075d2c5fe1038643cf724c7"
     },
     {
-      "id": "start-with-kabo",
+      "id": "kabo-get-started",
       "derivedFromVersion": "0.1.0",
       "sourcePath": "kabo-mcp-plugin/skills/start-with-kabo"
     },
     {
-      "id": "pick-daily-viral-videos",
+      "id": "kabo-daily-picks",
       "derivedFromVersion": "0.1.0",
       "sourcePath": "kabo-mcp-plugin/skills/pick-daily-viral-videos"
     },
     {
-      "id": "review-new-posts",
+      "id": "kabo-new-post-review",
       "derivedFromVersion": "0.1.0",
       "sourcePath": "kabo-mcp-plugin/skills/review-new-posts"
     },
     {
-      "id": "review-thumbnail",
+      "id": "kabo-thumbnail",
       "derivedFromVersion": "0.1.0",
       "sourcePath": "kabo-mcp-plugin/skills/review-thumbnail"
     }

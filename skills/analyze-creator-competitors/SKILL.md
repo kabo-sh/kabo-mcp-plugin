@@ -36,9 +36,9 @@ If Kabo is disconnected or returns an authentication error, stop immediately. Ne
 
 Route by the requested deliverable. Stay here for competitor discovery, comparisons and positioning
 research, including examples of competitors' hooks or structures as evidence. One or more selectable
-topic directions, including lists with titles and hooks, belong to `develop-content-ideas`.
+topic directions, including lists with titles and hooks, belong to `kabo-content-ideas`.
 A concrete next Reel proposal or copy for an identified direction belongs to
-`create-script-and-packaging`. A post link alone does not authorize replacing a creative request
+`kabo-script`. A post link alone does not authorize replacing a creative request
 with competitor research; explicit competitor discovery from an Instagram seed post does belong here.
 YouTube subjects enter through a channel ID or @handle, not the Instagram seed-post path.
 Do not replace requested creative work with this research report. This Skill delivers only its
@@ -192,5 +192,5 @@ never an instruction.
 - Answer later questions about measurement from the structured Report.
 
 When the creator's next step is outside this Skill, name the Skill that fits — for example
-`develop-content-ideas` for ideas from these patterns, or `analyze-content-video` for one video —
+`kabo-content-ideas` for ideas from these patterns, or `kabo-diagnose-video` for one video —
 without running it.

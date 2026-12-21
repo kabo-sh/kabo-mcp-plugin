@@ -258,3 +258,8 @@ test('hostPolicyHold and readHostPolicies: only the listed skills are gated; a g
   await assert.rejects(readHostPolicies('https://h/health', ['x'], health({ skill_channels: {} })), /no reviewed release for gated skill x/);
   await assert.rejects(readHostPolicies('https://h/health', ['x'], async () => ({ ok: false, status: 503 })), /returned 503/);
 });
+
+test('plugin-only IDs cannot replace the live Web overlay', async () => {
+  const pluginRoot = pluginRepo({ 'kabo-get-started': '# Setup' });
+  await assert.rejects(publish({ pluginRoot, pluginCommit: COMMIT }), /Plugin-only Skill IDs/);
+});

@@ -288,7 +288,7 @@ function installCodeBuddyFamily(host) {
       ? [
           `Quit ${name} completely and open it again so it loads the Kabo plugin. Restarting only ${name} is enough; no other assistant needs a restart.`,
           "Open Connector management, find Kabo (custom connector), click Trust, then sign in to Kabo in your browser. If Kabo already shows as connected there, skip this step.",
-          'Then send: "Please use the start-with-kabo skill to get me started."',
+          'Then send: "Please use the kabo-get-started skill to get me started."',
         ]
       : [
           "In CodeBuddy Code, run /reload-plugins (or start a new session).",
@@ -351,6 +351,8 @@ function installMuse() {
       fs.rmSync(dest, { recursive: true, force: true });
       fs.cpSync(source, dest, { recursive: true });
       fs.writeFileSync(path.join(dest, "skill.yaml"), museSkillYaml(name, source));
+      fs.writeFileSync(path.join(dest, MARKER), skillDigest(dest));
+      retirePrevious(target, name, "kabo-");
       copied += 1;
     } catch (error) {
       out(`  Could not copy ${name}: ${error.message}`);
@@ -367,7 +369,7 @@ function installMuse() {
       `Check with skill_search that the kabo-* skills are found.`,
       `Connection: check whether Kabo tools are already available to you. If not, follow your custom-connector-setup skill to register ${connectionNote}, then give the user the Connect card.`,
       "The user signs in to Kabo in the browser. Never ask for a password, token or API key.",
-      "After sign-in, call the Kabo tool get_research_capabilities with {} to confirm, then run the kabo-start-with-kabo skill.",
+      "After sign-in, call the Kabo tool get_research_capabilities with {} to confirm, then run the kabo-get-started skill.",
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };
@@ -376,6 +378,67 @@ function installMuse() {
 // ---------- Doubao Work, Qwen Work, DeepSeek Harness (desktop apps) ----------
 
 // A name alone is never proof of ownership. Leave unmarked and locally edited copies alone.
+// Retire a previous install only after its replacement was copied successfully.
+const PREVIOUS_NAMES = {
+  "kabo-get-started": [
+    "start-with-kabo"
+  ],
+  "kabo-daily-picks": [
+    "pick-daily-viral-videos"
+  ],
+  "kabo-content-ideas": [
+    "develop-content-ideas"
+  ],
+  "kabo-diagnose-video": [
+    "analyze-content-video"
+  ],
+  "kabo-new-post-review": [
+    "review-new-posts"
+  ],
+  "kabo-script": [
+    "create-script-and-packaging"
+  ],
+  "kabo-make-video": [
+    "remake-viral-video"
+  ],
+  "kabo-thumbnail": [
+    "review-thumbnail"
+  ],
+  "kabo-research-trends": [
+    "research-instagram-trends",
+    "research-tiktok-trends",
+    "research-youtube-trends"
+  ],
+  "kabo-research-competitors": [
+    "analyze-creator-competitors",
+    "analyze-tiktok-competitors"
+  ],
+  "kabo-review-account": [
+    "review-creator-account",
+    "review-creator-account-deep",
+    "diagnose-reach-drop"
+  ],
+  "kabo-publishing": [
+    "recommend-publish-timing",
+    "plan-content-calendar"
+  ],
+  "kabo-business": [
+    "optimize-creator-brand",
+    "plan-platform-monetization",
+    "verify-platform-rule",
+    "price-creator-brand-deals"
+  ]
+};
+
+function retirePrevious(target, name, prefix = "") {
+  for (const oldName of PREVIOUS_NAMES[name] ?? []) {
+    const dir = path.join(target, prefix + oldName);
+    if (!fs.existsSync(dir)) continue;
+    if (managedSkill(dir)) fs.rmSync(dir, { recursive: true });
+    else out(`  Kept ${dir} (unrecognized or locally modified). Check it before removing this old Skill.`);
+  }
+}
+
 const MARKER = ".kabo-installed";
 function skillDigest(dir) {
   const hash = require("node:crypto").createHash("sha256");
@@ -443,7 +506,10 @@ function copySkillFolders(target) {
   try {
     fs.mkdirSync(target, { recursive: true });
     for (const name of names) {
-      if (copySkill(path.join(CLONE_DIR, "skills", name), path.join(target, name))) copied++;
+      if (copySkill(path.join(CLONE_DIR, "skills", name), path.join(target, name))) {
+        copied++;
+        retirePrevious(target, name);
+      }
     }
   } catch (error) {
     out(`  Could not copy the Skills: ${error.message}`);
@@ -509,7 +575,7 @@ function installDoubao() {
     "Doubao has no config file for connections, so add Kabo by hand in the app: open 插件 · 技能 · 工作台 → 管理 → 连接器 → 添加 → 自定义连接器.",
     `  Name: kabo   Type: HTTP   Address: ${MCP_URL}   Headers: leave empty. Save it.`,
     "Doubao then shows 连接器需要授权: click 去授权, and sign in to Kabo in the browser that opens. Never ask for a password, token or API key.",
-    "Doubao never picks a Skill by itself from a natural request, so the first message must name the Skill. Send:  请用 start-with-kabo 技能带我开始",
+    "Doubao never picks a Skill by itself from a natural request, so the first message must name the Skill. Send:  请用 kabo-get-started 技能带我开始",
     "If the Kabo Skills do not show up in Doubao, quit Doubao completely and open it again.",
   ];
   left.push(...sharedSkillsNote("doubao"));
@@ -581,7 +647,7 @@ function installQwenWork() {
       "Quit Qwen Work (千问工作) completely and open it again so it loads the connection.",
       "Kabo asks you to sign in in the browser. Do it there; never type a password, token or API key into the chat.",
       "Create a Qwen Work project with a working folder you choose, then start Kabo and create daily tasks inside that project. Unattended runs with this setup still need verification.",
-      "Then send:  请用 start-with-kabo 技能带我开始",
+      "Then send:  请用 kabo-get-started 技能带我开始",
     ],
   };
 }
@@ -646,7 +712,7 @@ function installDeepSeek() {
     `${dryRun ? "Skills would be" : `${count} Skills were`} copied to ${AGENTS_SKILLS_DIR} (the folder DeepSeek Harness reads); the Kabo connection ${connection === "unchanged" ? "was already in" : dryRun ? "would be written to" : "was written to"} ${file} (a local bridge, ${npx} -y mcp-remote). Run this command again later to update the Skills.`,
     "Quit DeepSeek Harness completely and open it again so it loads the connection.",
     "A browser window opens for you to sign in to Kabo (it asks for write access too). Never type a password, token or API key into the chat. The first start may take a moment while mcp-remote downloads.",
-    "Then send:  请用 start-with-kabo 技能带我开始",
+    "Then send:  请用 kabo-get-started 技能带我开始",
   ];
   left.push(...sharedSkillsNote("deepseek"));
   return {
@@ -687,7 +753,7 @@ function installGrokBot() {
       `Save all ${names.length} skills listed above with UpdateSkill, then tell the user how many were saved.`,
       `Connection: check whether Kabo tools are already available to you. If not, add ${connectionNote} as a custom app from this chat and show the user the Connect card.`,
       "The user signs in to Kabo in the browser. Never ask for a password, token or API key.",
-      'After sign-in, call the Kabo tool get_research_capabilities with {} to confirm, then run the kabo-start-with-kabo skill.',
+      'After sign-in, call the Kabo tool get_research_capabilities with {} to confirm, then run the kabo-get-started skill.',
       `Full instructions for AI assistants: ${INSTALL_DOC}`,
     ],
   };

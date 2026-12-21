@@ -7,7 +7,7 @@ import test from "node:test";
 import { packageFiles, checkPackage } from "./package-check.mjs";
 import { deterministicZip, validatePackage } from "./openai-plugin-package.mjs";
 
-const ids = ["analyze-content-video", "review-creator-account", "review-creator-account-deep", "create-script-and-packaging", "develop-content-ideas", "research-instagram-trends", "research-tiktok-trends", "research-youtube-trends", "analyze-creator-competitors", "analyze-tiktok-competitors", "remake-viral-video", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "start-with-kabo", "pick-daily-viral-videos", "review-new-posts", "review-thumbnail"];
+const ids = ["kabo-diagnose-video", "review-creator-account", "review-creator-account-deep", "kabo-script", "kabo-content-ideas", "research-instagram-trends", "research-tiktok-trends", "research-youtube-trends", "analyze-creator-competitors", "analyze-tiktok-competitors", "kabo-make-video", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "kabo-get-started", "kabo-daily-picks", "kabo-new-post-review", "kabo-thumbnail"];
 
 async function installed(t) {
   const temp = await mkdtemp(path.join(os.tmpdir(), "kabo-static-installed-"));
@@ -85,7 +85,7 @@ test("the MIT license ships with the package and both manifests declare it consi
 
 test("each Skill carries a license consistent with the plugin manifest, for standalone skills CLI installs", async () => {
   const original = await packageFiles();
-  const filename = "skills/develop-content-ideas/SKILL.md";
+  const filename = "skills/kabo-content-ideas/SKILL.md";
   for (const to of ["license: Apache-2.0\n", ""]) {
     const changed = original.map(file => file.name === filename ? { ...file, bytes: Buffer.from(String(file.bytes).replace("license: MIT\n", to)) } : file);
     assert.throws(() => validatePackage(changed), /license/);
@@ -136,10 +136,10 @@ test("drivers in the real ZIP download no program and hand off to public tools e
 });
 
 // The planned frame count is the requested amount: if the provider returns one frame fewer (120 requested, 119 records), state it as is in data_note; reject only if it returns more than planned.
-// The brief's section 3 lists every citable reference with its value; no shipped text of analyze-content-video may
+// The brief's section 3 lists every citable reference with its value; no shipped text of kabo-diagnose-video may
 // send the model to read the evidence or its reference index, which only the reference check reads.
 test("ACV text never tells the model to read the evidence files; section 3 of the brief carries every citable value", async () => {
-  const dir = path.join(import.meta.dirname, "..", "skills", "analyze-content-video");
+  const dir = path.join(import.meta.dirname, "..", "skills", "kabo-diagnose-video");
   const names = ["SKILL.md", "references/analysis-brief.md", "references/diagnosis-rules.md", "references/diagnosis-runtime.md",
     "references/local-file.md", "references/craft-teardown.md"];
   const texts = await Promise.all(names.map(async (name) => [name, await readFile(path.join(dir, name), "utf8")]));
@@ -172,7 +172,7 @@ for count in (119, 120, 121):
         out[count] = "ERROR " + str(error)
 print(json.dumps(out))
 `;
-  const scripts = path.join(import.meta.dirname, "..", "skills", "analyze-content-video", "scripts");
+  const scripts = path.join(import.meta.dirname, "..", "skills", "kabo-diagnose-video", "scripts");
   const out = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, scripts], { encoding: "utf8" }));
   assert.match(out[119], /^YouTube video; 119 extracted frames of 120 requested;/);
   assert.match(out[120], /^YouTube video; 120 extracted frames;/);
@@ -220,7 +220,7 @@ out["replay"] = {"zh view, older English line": note_matches(english_line, evide
                  "en view, pre-1.0.32 English line": note_matches(english_line[:-1] + "; viewing unverified.", evidence, analysis, en)}
 print(json.dumps(out, ensure_ascii=False))
 `;
-  const scripts = path.join(import.meta.dirname, "..", "skills", "analyze-content-video", "scripts");
+  const scripts = path.join(import.meta.dirname, "..", "skills", "kabo-diagnose-video", "scripts");
   const out = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, scripts], { encoding: "utf8" }));
   // Stop writing "viewing unverified / 画面查看未核实" (Chinese for "visual review unverified"): the frames reached the model and the report cites them one by one, yet creators read it as "the visuals were never viewed".
   const english = "YouTube video; 14 extracted frames; 2 cited frame refs; platform captions (108 cues); owner metrics unavailable.";
@@ -272,7 +272,7 @@ print(json.dumps({
     "identifier": figure_errors({"cards": [{"why_for_you": "5B people"}]}, source_values({"id": "7a9b2edb-d958-495d-5b2e-281111e5db11", "sha": "c5b3ff"})),
 }))
 `;
-  const scripts = path.join(import.meta.dirname, "..", "skills", "analyze-content-video", "scripts");
+  const scripts = path.join(import.meta.dirname, "..", "skills", "kabo-diagnose-video", "scripts");
   const out = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, scripts], { encoding: "utf8" }));
   assert.deepEqual(out.grounded, []);
   assert.equal(out.bare.length, 1);
@@ -304,7 +304,7 @@ print(json.dumps({
     "figure_after": figure_errors({"cards": [{"why_for_you": "0:07.8667: 3.5x more likes"}]}, values),
 }))
 `;
-  const scripts = path.join(import.meta.dirname, "..", "skills", "analyze-content-video", "scripts");
+  const scripts = path.join(import.meta.dirname, "..", "skills", "kabo-diagnose-video", "scripts");
   const out = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, scripts], { encoding: "utf8" }));
   assert.deepEqual(out.fraction, []);
   assert.equal(out.figure_after.length, 1);
@@ -326,7 +326,7 @@ print(json.dumps({t: errs(t) for t in [
     "2000 万", "1900 万", "1.9千万", "18.2M", "3 倍", "100 次"]}, ensure_ascii=False))
 print(json.dumps(len(figure_errors({"summary": "跑了 5千米"}, source_values({"distance_km": 5})))))
 `;
-  const scripts = path.join(import.meta.dirname, "..", "skills", "analyze-content-video", "scripts");
+  const scripts = path.join(import.meta.dirname, "..", "skills", "kabo-diagnose-video", "scripts");
   const [line, unitLine] = execFileSync("python3", ["-I", "-B", "-c", probe, scripts], { encoding: "utf8" }).trim().split("\n");
   const out = JSON.parse(line);
   assert.equal(JSON.parse(unitLine), 0, "千米 is a unit, not a scale");

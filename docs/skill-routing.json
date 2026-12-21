@@ -1,0 +1,134 @@
+{
+  "kabo-get-started": {
+    "from": [
+      "start-with-kabo"
+    ],
+    "description": "Onboard new Kabo creators. Link a public Instagram, TikTok or YouTube account, review recent posts, confirm and save 2-4 content pillars, show today's picks and offer daily jobs. Excludes full account reviews."
+  },
+  "kabo-daily-picks": {
+    "from": [
+      "pick-daily-viral-videos"
+    ],
+    "description": "Pick today's three viral videos from Kabo's daily list for a linked creator. Explain public view ranks and next steps. Suitable for schedules. Link an account with kabo-get-started first."
+  },
+  "kabo-content-ideas": {
+    "from": [
+      "develop-content-ideas"
+    ],
+    "description": "Suggest selectable content ideas, candidate titles and hooks from a topic, comments, creator research or an earlier example. Use for next topics and variations before drafting a specific post."
+  },
+  "kabo-diagnose-video": {
+    "from": [
+      "analyze-content-video"
+    ],
+    "description": "Explain what a video is about or says, diagnose one post or local cut, review hooks, editing and sound, break down production steps, or export TXT/SRT subtitles, cover and tags."
+  },
+  "kabo-new-post-review": {
+    "from": [
+      "review-new-posts"
+    ],
+    "description": "Review posts after 24 hours against the creator's earlier posts at the same age. Recap followers, seven-day views and pillars using public data. Builds a library on first run. Supports daily schedules."
+  },
+  "kabo-script": {
+    "from": [
+      "create-script-and-packaging"
+    ],
+    "description": "Draft a specific Reel, script, sequel, carousel, caption, cover or shot plan from a topic or example. Not for a reference video to be remade with changes as a video, idea lists or comparisons."
+  },
+  "kabo-make-video": {
+    "from": [
+      "remake-viral-video"
+    ],
+    "description": "Make or edit a finished MP4 from a reference, script or plan. A reference video plus a change to its story, dialogue, lines, voice or look means make that video, not a script. Not when only a written script is wanted, or for breaking down a video or reviewing an account."
+  },
+  "kabo-thumbnail": {
+    "from": [
+      "review-thumbnail"
+    ],
+    "description": "Compare one to three uploaded thumbnails and optional titles with ten checks. Give reasons, fixes and a preferred candidate when justified."
+  },
+  "research-instagram-trends": {
+    "from": [
+      "research-instagram-trends"
+    ],
+    "description": "Find hot Instagram Reels, niche patterns, rising creators and outliers, including the past week. Use when Instagram is named. If the request omits a platform or names several, ask the user to choose platforms and a report mode before any data call."
+  },
+  "research-tiktok-trends": {
+    "from": [
+      "research-tiktok-trends"
+    ],
+    "description": "Research TikTok trends, viral videos, rising search terms, content gaps and daily sounds. Use when TikTok is named. If the request omits a platform or names several, ask the user to choose platforms and a report mode before any data call."
+  },
+  "research-youtube-trends": {
+    "from": [
+      "research-youtube-trends"
+    ],
+    "description": "Research YouTube hits, trends, creators and outliers by niche or video. Use when YouTube is named. If the request omits a platform or names several, ask the user to choose platforms and a report mode before any data call."
+  },
+  "analyze-creator-competitors": {
+    "from": [
+      "analyze-creator-competitors"
+    ],
+    "description": "Find and compare Instagram or YouTube competitors by niche, creator, product or seed post. Identify positioning gaps, common hooks and outliers. Route draft and idea requests separately."
+  },
+  "analyze-tiktok-competitors": {
+    "from": [
+      "analyze-tiktok-competitors"
+    ],
+    "description": "Find and compare TikTok competitors by niche or account. Separate peers from adjacent accounts, sample recent videos and identify repeated hooks, outliers and gaps beyond one account."
+  },
+  "review-creator-account": {
+    "from": [
+      "review-creator-account"
+    ],
+    "description": "Review Instagram, TikTok or YouTube accounts, follower losses, sales, inquiries and conversions. Forecast followers, views, likes and probabilities, including single-post and period follow-ups."
+  },
+  "review-creator-account-deep": {
+    "from": [
+      "review-creator-account-deep"
+    ],
+    "description": "Deep-review a public Instagram, TikTok or YouTube account by watching selected videos with frames and transcripts. Reuse prior account analysis where possible. Recommend changes for the next shoot."
+  },
+  "diagnose-reach-drop": {
+    "from": [
+      "diagnose-reach-drop"
+    ],
+    "description": "Diagnose reach drops, stalls, traffic shifts or audience mismatch on Instagram, TikTok or YouTube. Route follower loss to account review and policy questions to rule verification."
+  },
+  "recommend-publish-timing": {
+    "from": [
+      "recommend-publish-timing"
+    ],
+    "description": "Find a creator's best publishing days and times from their own history. Report only the precision their data supports."
+  },
+  "plan-content-calendar": {
+    "from": [
+      "plan-content-calendar"
+    ],
+    "description": "Schedule selected content over up to 91 days, choose a post for a specific slot, export CSV/ICS or prepare reminders. Requires existing ideas and timing evidence. Does not publish."
+  },
+  "optimize-creator-brand": {
+    "from": [
+      "optimize-creator-brand"
+    ],
+    "description": "Create YouTube names, Instagram or TikTok bios, usernames, brand strategy, visual specs and media kits. Cite official size rules. Use pricing for rate cards."
+  },
+  "plan-platform-monetization": {
+    "from": [
+      "plan-platform-monetization"
+    ],
+    "description": "Check official YouTube, Instagram or TikTok earnings programs, thresholds and eligibility gaps from a profile or figures. Estimate scenarios from given rates. Excludes sponsorship pricing."
+  },
+  "verify-platform-rule": {
+    "from": [
+      "verify-platform-rule"
+    ],
+    "description": "Verify platform rules, rumors, threshold changes, features and settings on official pages with dated quotes and URLs. Route eligibility to monetization and account performance to reviews."
+  },
+  "price-creator-brand-deals": {
+    "from": [
+      "price-creator-brand-deals"
+    ],
+    "description": "Price a sponsorship or UGC brief by deliverable, usage, exclusivity, term and revisions. Compare benchmark ranges and draft a counteroffer. Excludes platform ad revenue."
+  }
+}

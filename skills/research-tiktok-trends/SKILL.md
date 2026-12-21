@@ -222,5 +222,5 @@ cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill di
   numbers, titles, sound names or links.
 
 When the user's next step is outside this Skill, name the Skill that fits — for example
-`review-creator-account`, `develop-content-ideas` or `create-script-and-packaging` — without
+`review-creator-account`, `kabo-content-ideas` or `kabo-script` — without
 running it.

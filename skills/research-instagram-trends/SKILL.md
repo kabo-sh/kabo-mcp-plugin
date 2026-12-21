@@ -223,5 +223,5 @@ against the validated structured Report; skip it otherwise.
   from the structured Report.
 
 When the user's next step is outside this Skill, name the Skill that fits — for example
-`review-creator-account`, `analyze-creator-competitors`, `develop-content-ideas` or
-`create-script-and-packaging` — without running it.
+`review-creator-account`, `analyze-creator-competitors`, `kabo-content-ideas` or
+`kabo-script` — without running it.

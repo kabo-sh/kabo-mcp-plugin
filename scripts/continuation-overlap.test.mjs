@@ -6,7 +6,7 @@ test("the continuation check rejects replays but allows short recaps and new pro
   const output = execFileSync("python3", ["-B", "-c", `
 import importlib.util
 from pathlib import Path
-spec = importlib.util.spec_from_file_location("overlap", Path("skills/create-script-and-packaging/scripts/check_continuation_overlap.py"))
+spec = importlib.util.spec_from_file_location("overlap", Path("skills/kabo-script/scripts/check_continuation_overlap.py"))
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 source = """The courier reached the island before sunset and carried the sealed box up the narrow path.
@@ -41,7 +41,7 @@ test("copies of unspaced text are not counted as a few words, and Unicode-equiva
 import importlib.util
 import unicodedata
 from pathlib import Path
-spec = importlib.util.spec_from_file_location("overlap", Path("skills/create-script-and-packaging/scripts/check_continuation_overlap.py"))
+spec = importlib.util.spec_from_file_location("overlap", Path("skills/kabo-script/scripts/check_continuation_overlap.py"))
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 source = "清晨信使穿过森林来到海边的小村庄。他把密封的信交给守门人，却发现信封里面只有一张画着灯塔的地图。守门人带他走上旧楼梯，在最高一层打开木箱，取出一把生锈的钥匙。窗外突然响起钟声，两个人看到远处的船正在缓缓离开码头。"
@@ -69,7 +69,7 @@ test("combining marks are not lost, and short matches do not trigger the later r
   const output = execFileSync("python3", ["-B", "-c", `
 import importlib.util
 from pathlib import Path
-spec = importlib.util.spec_from_file_location("overlap", Path("skills/create-script-and-packaging/scripts/check_continuation_overlap.py"))
+spec = importlib.util.spec_from_file_location("overlap", Path("skills/kabo-script/scripts/check_continuation_overlap.py"))
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 assert m.check_overlap("काला " * 80, "किला " * 80)["status"] == "no_large_literal_replay"

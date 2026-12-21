@@ -1,4 +1,4 @@
-// The overview frame plan (analyze-content-video/scripts/acv_timing.py) is one rule on two machines: the connector's
+// The overview frame plan (kabo-diagnose-video/scripts/acv_timing.py) is one rule on two machines: the connector's
 // extract_keyframes with `overview: true` and the local extractor must pick the same seconds for the same inputs.
 // scripts/fixtures/acv-overview-parity.json holds the shared golden vectors (luma grids and their change units;
 // durations, budgets, cuts, windows and per-second units with the frames each side must pick). The connector's test

@@ -1,4 +1,4 @@
-"""Golden vectors for the overview frame plan, shared with the server (analyze-content-video/scripts/acv_timing.py).
+"""Golden vectors for the overview frame plan, shared with the server (kabo-diagnose-video/scripts/acv_timing.py).
 
 The connector (kabo packages/creator/src/adapters/connectors/public-video-media.ts, `overview: true`) and the local
 extractor (extract_local_frames.py) must pick the same seconds for the same inputs. The inputs that differ between
@@ -27,7 +27,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "skills" / "analyze-content-video" / "scripts"))
+sys.path.insert(0, str(ROOT / "skills" / "kabo-diagnose-video" / "scripts"))
 import acv_timing  # noqa: E402
 import extract_local_frames  # noqa: E402
 

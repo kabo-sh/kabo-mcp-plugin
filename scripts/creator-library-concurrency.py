@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPTS = [ROOT / "skills" / name / "scripts/creator_library.py" for name in
-           ("start-with-kabo", "pick-daily-viral-videos", "review-new-posts")]
+           ("kabo-get-started", "kabo-daily-picks", "kabo-new-post-review")]
 LOAD = """
 import importlib.util, sys, time
 spec = importlib.util.spec_from_file_location('library', sys.argv[1])

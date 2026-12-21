@@ -17,7 +17,7 @@ test("a review retains the printed download arguments and final report pointer",
 });
 
 test("comment-based ideas check tool availability and keep the staged workflow reachable", () => {
-  const skill = "develop-content-ideas";
+  const skill = "kabo-content-ideas";
   const entry = document(skill);
   assert.match(entry, /references\/comment-evidence\.md.*Check `get_research_capabilities` once/);
   assert.match(document(skill, "references/comment-evidence.md"), /youtube_list_comments/);

@@ -233,4 +233,4 @@ cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill di
 It selects the semantic fields present in `patterns[]` and supported gaps from the validated
 Report; it invokes no model and passes no overview, IDs, URLs, evidence graphs, confidence,
 freshness or status. Idea generation must never parse Creator-facing Markdown. Suggest
-`develop-content-ideas` by name as the next step; do not run it from this skill.
+`kabo-content-ideas` by name as the next step; do not run it from this skill.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { offendingLines } from "./pr-language-check.mjs";
 
 test("English prose passes", () => {
-  assert.deepEqual(offendingLines("fix(remake-viral-video): trim the reference before upload\n\nSee #12."), []);
+  assert.deepEqual(offendingLines("fix(kabo-make-video): trim the reference before upload\n\nSee #12."), []);
 });
 
 test("Chinese, Japanese and Korean prose fails", () => {
