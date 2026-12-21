@@ -18,7 +18,9 @@ REQUEST = {"ask": "Find video editing examples from the past week",
 
 
 def module(platform, name):
-    path = ROOT / f"skills/research-{platform}-trends/scripts/{name}.py"
+    path = ROOT / f"skills/kabo-research-trends/scripts/research-{platform}-trends/{name}.py"
+    if not path.exists():
+        path = path.parent.parent / f"{name}.py"
     spec = importlib.util.spec_from_file_location(name, path)
     loaded = importlib.util.module_from_spec(spec)
     sys.modules[name] = loaded
@@ -170,13 +172,13 @@ class TopicGateTests(unittest.TestCase):
         self.assertEqual(json.loads("".join(gate.pages(projected))), projected["items"])
         for page in gate.pages(projected):
             self.assertLessEqual(len(json.dumps(page, ensure_ascii=False)[1:-1].encode()), gate.PAGE_BYTES)
-        scripts = ROOT / "skills/research-instagram-trends/scripts"
+        scripts = ROOT / "skills/kabo-research-trends/scripts/research-instagram-trends"
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             for name, value in (("input.json", source), ("request.json", REQUEST)):
                 (work / name).write_text(json.dumps(value))
             def run(name, *args):
-                result = subprocess.run([sys.executable, "-B", str(scripts / name), *args], cwd=work,
+                result = subprocess.run([sys.executable, "-B", str((scripts if (scripts / name).exists() else scripts.parent) / name), *args], cwd=work,
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 return json.loads(result.stdout)

@@ -1,0 +1,1071 @@
+#!/usr/bin/env python3
+"""Run everything between two judgments of a TikTok trend scan, so the model only judges.
+
+A TikTok video-trend scan needs the model for three decisions: the frozen Request with its query
+plan (and the search region), the relevance Gate scores, and the synthesis. Everything between them
+is mechanical. Measured 2026-09-18 on two runs of this skill, that plumbing took 25 and 30 model
+requests (307 s and 340 s): a catalog read, one request per search, date arithmetic for the ranked
+board, a hand-copied `--params` for every placement, one request per history batch.
+
+Each stage below starts right after one judgment and stops right before the next one: it makes the
+connector calls the judgment implies, places each response at the same position the manual
+workflow placed it, writes the same request provenance the manual `--record-request --params`
+wrote, runs the same deterministic scripts with the same arguments, and prints exactly what the
+next judgment reads.
+
+    start    [--video URL | --profile F] run directory; Request + plan schemas; source video
+                                         (get_video_by_share_url) -> its caption and author; or the
+                                         Creator's saved account profile -> its signature content
+    discover [--policy P [--since --until]] [--region R] [--without-include] [--question-file -]
+                                         attach the profile -> freeze + validate -> one
+                                         collect_tiktok_video_candidates call: every intent x both
+                                         sorts and the D-1 board (D-2 when D-1 came back empty) ->
+                                         envelopes + provenance by group -> candidate set (->
+                                         eligible candidates, with a profile) -> Gate table
+    rank                                 Gate -> ranking input -> one collect_account_history call for
+                                         the shortlisted authors -> enrichment -> Snapshot ->
+                                         Analyze -> Analysis + synthesis schema
+    report                               Compose -> Validate -> Render -> creator-report.md
+
+Each fetch between two judgments is one backend call (kabo-composite-fetch.v1). Its result carries
+every single call the backend made, each tagged with its group (`intent-<i>-sort-<s>`,
+`top-<date>`, `acct-<i>`), and `static_host.py fetch` stores each as its own evidence file; the
+stage places each response under the run key of the intent, sort, board day or account its group
+names, so every script after it reads exactly what it read when the model made each call itself.
+
+The stages never make connector calls themselves (connector_driver.py): a stage prints the calls
+for the model to make as named public MCP tools and stops, and the same stage run again with
+`--placed` places those responses from this run's staged copies. With a profile attached the
+searches carry `include`; when Kabo refuses a call only for it, the same stage run with
+`--without-include` hands those calls over once more without it (attach_creator_profile.py).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+
+import connector_driver as cd  # noqa: E402
+import build_relevance_gate as gate_builder  # authored score validation, never semantic scoring
+from persist_envelope import unwrap_envelope, write_json_atomic  # noqa: E402
+
+
+def _own(name: str):
+    # The profile intake is the same bytes in every trend package; still load this package's own copy
+    # by path, never another package's sys.modules entry.
+    path = cd.script_path(name + ".py")
+    spec = importlib.util.spec_from_file_location(f"{path.parent.parent.name}:{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+intake = _own("attach_creator_profile")
+
+PLATFORM = "tiktok"
+DISCOVERY = "tiktok-discovery"
+REQUEST = "trend-research-request.json"
+PLAN = "tiktok-trend-query-plan.json"
+SOURCE_VIDEO = "source-video.json"
+# Fixed projection of lookup_tiktok_video for the source video data, independent of which route answered.
+VIDEO_PROJECTION = "kabo.tiktok_video.v1"
+ENVELOPES = "discovery-envelopes.json"
+PROVENANCE = "discovery-requests.json"
+CANDIDATES = "tiktok-trend-candidate-set.json"
+# With the Creator's account profile attached, every step after discovery reads this subset instead.
+ELIGIBLE = "tiktok-trend-candidate-set-eligible.json"
+PROFILE_SOURCE = intake.PROFILE_SOURCE
+# What a search asks for on top of its rows when a profile is attached: language, hashtags,
+# duration, ad flag, sound and the platform's own description, for eligibility and the Gate.
+SEARCH_INCLUDE = ["content_signals"]
+GATE_INPUT = "trend-relevance-gate-input.json"
+GATE_SCORES = "trend-relevance-gate.tsv"
+GATE = "trend-relevance-gate.json"
+RANKING = "tiktok-trend-ranking-input.json"
+HISTORIES = "account-history-envelopes.json"
+ENRICHMENT_RESPONSE = "tiktok-trend-enrichment-01.json"
+ENRICHMENT = "tiktok-trend-enrichment.json"
+# With the Creator's account profile attached: the seats each signature content item holds.
+ALLOCATION = "signature-content-allocation.json"
+SNAPSHOT = "public-content-snapshot.json"
+ANALYSIS = "public-content-analysis.json"
+SYNTHESIS = "trend-research-synthesis.json"
+REPORT = "trend-research-report.json"
+CREATOR_REPORT = "creator-report.md"
+# The user's exact words are stored verbatim in the run; use them to check locale.named_in_ask when
+# freezing the Request.
+QUESTION = Path("analysis") / "original-question.txt"
+
+POLICIES = ("default_1y", "recent_90d", "user_named_span")
+# The discovery collection and the shortlisted authors' histories each run as one backend call
+# (kabo-composite-fetch.v1); static_host.py splits each result into one evidence file per call.
+COLLECT_CANDIDATES = "collect_tiktok_video_candidates"
+COLLECT_HISTORY = "collect_account_history"
+# search_videos: one call per intent and sort, 30 results each. sort_type 0 is relevance, 1 most liked.
+SORTS = ((0, "relevance"), (1, "most-liked"))
+SEARCH_COUNT = 30
+# list_top_contents: the daily regional board (period_dimension 3, its full 100 rows), dated by the
+# start (00:00 UTC) of the day it covers; the backend sends exactly that form.
+DAY = 86400
+# list_account_posts: each shortlisted author's latest 30 posts.
+HISTORY_LIMIT = 30
+BOARD_KEYS = ("ranked-board-d1", "ranked-board-d2")
+# Fields of the source video that the Request is not written from.
+SOURCE_SKIP = {"thumbnail_url"}
+# The two shapes of a TikTok video address sent to lookup_tiktok_video: the canonical page, or a
+# vm./vt. short link — with no query string, fragment or other path (the server drops those too).
+TIKTOK_VIDEO = re.compile(r"^(?:https?://)?(?:www\.|m\.)?tiktok\.com/(@[A-Za-z0-9._]{1,64})/video/([0-9]{8,25})(?:[/?#].*)?$",
+                          re.IGNORECASE)
+TIKTOK_SHORT = re.compile(r"^(?:https?://)?(v[mt])\.tiktok\.com/([A-Za-z0-9]{5,16})(?:[/?#].*)?$", re.IGNORECASE)
+
+
+def _validator(name: str):
+    # A module of the same name may differ in bytes across trend packages; do not reuse the copy another
+    # package left in sys.modules.
+    path = cd.script_path(name + ".py")
+    spec = importlib.util.spec_from_file_location(f"{path.parent.parent.name}:{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+window_rules = _validator("freeze_request_window")
+
+
+def say(text: str = "") -> None:
+    cd.say(text)
+
+
+def round_key(calls: list[dict[str, Any]]) -> str:
+    """The key connector_driver.fetch_round records a round under."""
+    return hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def file_sha(path: str | Path) -> str | None:
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def need(*names: str) -> None:
+    missing = [name for name in names if not Path(name).is_file()]
+    if missing:
+        raise cd.StageError(f"{', '.join(missing)} not found in {Path.cwd()}; run drive.py from the run directory "
+                            "after writing it")
+
+
+def need_authored(*names: str) -> bool:
+    """Model-authored discovery inputs not written yet: one correction inside the open reserved run.
+
+    Discovery freezes its window from these files before its first call, so with no frozen window it
+    has fetched nothing; outside a reserved run, after a freeze, or a second time, the
+    original stop stands.
+    """
+    missing = [name for name in names if not Path(name).is_file()]
+    if not missing:
+        return False
+    try:
+        receipt = json.loads(Path("run-manifest.json").read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        receipt = {}
+    state = cd.state()
+    # A static run has no run-manifest.json; use the .static-run.json written by static_host.py init as the
+    # reservation credential.
+    reserved = receipt.get("status") == "running" or Path(".static-run.json").is_file()
+    if (not reserved or cd.in_skill_directory(Path.cwd())
+            or state.get("missing_authored_inputs") or (state.get("frozen") or {}).get("sha")):
+        need(*names)
+    cd.save_state(missing_authored_inputs=missing)
+    cd.say(json.dumps({"status": "needs_correction", "reason": "missing_authored_input", "missing": missing,
+                       "run_id": cd.run_id(), "corrections_remaining": 0,
+                       "next_stage": {"script": "scripts/research-tiktok-trends/drive.py", "arguments": sys.argv[1:]},
+                       "instruction": "Write the named files in this run directory with the host's normal file-writing "
+                                      "tool, then repeat this same non-final stage in this same "
+                                      "open run. Discovery has fetched nothing yet. Do not replace the run."}, ensure_ascii=False))
+    return True
+
+
+def _locale_correction(args: argparse.Namespace, originals: dict[str, bytes], error: str) -> bool:
+    """The author's one-time correction of the input (same convention as the YouTube / Instagram discovery input corrections), only before any fetch.
+
+    TikTok had no such correction channel before; this one serves only the locale check: keep the original bytes on file, and stop if the second attempt is still wrong.
+    """
+    state = cd.state()
+    try:
+        receipt = json.loads(Path("run-manifest.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        receipt = {}  # Old hosts may have no wrapper manifest; other I/O errors are still fatal
+    if receipt and receipt.get("status") != "running":
+        raise cd.StageError("discovery input correction requires this same open run")
+    if state.get("discovery") or Path(ENVELOPES).exists():
+        raise cd.StageError(f"discovery inputs are frozen after data work began: {error}")
+    previous = list(state.get("discovery_input_errors") or [])
+    directory = Path("analysis") / "discovery-input-errors" / f"attempt-{len(previous) + 1:02d}"
+    directory.mkdir(parents=True, exist_ok=False)
+    hashes = {}
+    for name, raw in originals.items():
+        with (directory / name).open("xb") as stream:
+            stream.write(raw)
+        hashes[name] = hashlib.sha256(raw).hexdigest()
+    with (directory / "error.json").open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps({"error": error, "input_sha256": hashes}, ensure_ascii=False, indent=2) + "\n")
+    cd.save_state(discovery_input_errors=[*previous, str(directory)])
+    if previous:
+        raise cd.StageError(f"discovery input remains invalid after its one allowed correction: {error}")
+    next_arguments = ["discover"]
+    for key in ("policy", "since", "until", "region"):
+        value = getattr(args, key, None)
+        if value is not None:
+            next_arguments.extend(["--" + key, str(value)])
+    say(json.dumps({"status": "needs_correction", "reason": "invalid_discovery_input",
+                    "errors": [error], "original_input_record": str(directory),
+                    "corrections_remaining": 1, "run_id": cd.run_id(),
+                    "next_stage": {"script": "scripts/research-tiktok-trends/drive.py", "arguments": next_arguments},
+                    "instruction": "Correct only these authored inputs and repeat the documented non-final discover stage in this same open run with its required window arguments. No data was fetched. Do not replace the run, broaden its window or repeat completed calls. A second invalid input is fatal."}, ensure_ascii=False))
+    return False
+
+
+def standard_input(wait: bool) -> str:
+    """What standard input holds: all of it when `wait`, else only what is already there."""
+    stream = sys.stdin
+    if stream is None or stream.isatty():
+        return ""  # A terminal missing its heredoc must never wait
+    if not wait:
+        try:
+            import select
+
+            ready, _, _ = select.select([stream], [], [], 0)
+        except (OSError, ValueError, TypeError, AttributeError):
+            ready = [stream]  # Reading an in-memory stream (tests) does not block
+        if not ready:
+            return ""
+    return stream.read().rstrip("\r\n")
+
+
+def original_question(args: argparse.Namespace) -> str | None:
+    """The user's exact words: the one given by this call's `--question-file` wins, otherwise the one already stored in this run; returns None when there is neither (old callers).
+
+    Same convention as review-creator-account `fetch --question-file`: `-` reads from stdin (the heredoc of the same command),
+    otherwise read the file. The trailing newline of a heredoc is not typed by the user, so strip it.
+    """
+    source = getattr(args, "question_file", None)
+    source = source if isinstance(source, str) else None  # Old callers that invoke the stage function directly do not have this parameter
+    given = ""
+    if source == "-":
+        given = standard_input(wait=not getattr(args, "placed", False))
+    elif source:
+        given = Path(source).read_text(encoding="utf-8").rstrip("\r\n")
+    stored = QUESTION.read_text(encoding="utf-8").rstrip("\r\n") if QUESTION.is_file() else None
+    if not given.strip():
+        return stored
+    if stored is not None and stored != given:
+        raise cd.StageError(f"this run already holds a different original ask ({QUESTION}); a different request "
+                            "starts in a new run")
+    if stored is None:
+        QUESTION.parent.mkdir(parents=True, exist_ok=True)
+        QUESTION.write_text(given + "\n", encoding="utf-8")
+    return given
+
+
+def _locale_preflight(args: argparse.Namespace, originals: dict[str, bytes]) -> bool:
+    """When region / language is non-empty, `locale.named_in_ask` must come verbatim from the user's exact words; otherwise ask for one correction before any fetch.
+
+    10-29 plugins K2: a Chinese-language question that named no market still got language=zh-CN from the model, which skewed the search toward Chinese. After the check passes, the quote
+    moves from the Request to state: the downstream Report's scope.locale has only the region/language fields, and the rest of the Request bytes are unchanged.
+    When the host did not supply the exact words (old callers), keep the previous behavior and print only a warning line.
+    """
+    question = original_question(args)
+    request = cd.load(REQUEST)
+    locale = request.get("locale") if isinstance(request, dict) else None
+    if not isinstance(locale, dict):
+        return True  # The Request's own shape validation will point it out
+    if question is None:
+        say("[drive] warning: no --question-file was given, so locale.region / locale.language were not "
+            "checked against the user's ask")
+    key = [locale.get("region"), locale.get("language")]
+    error = window_rules.locale_named_error(request, question)
+    checked = cd.state().get("locale_named_in_ask") or {}
+    if error and "named_in_ask" not in locale and checked.get("locale") == key:
+        error = None  # This locale was already checked in this run and the quote moved into state (rerun / --placed)
+    if error:
+        return _locale_correction(args, originals, error)
+    if question is not None and any(key):
+        cd.save_state(locale_named_in_ask={"locale": key, "quote": locale.get("named_in_ask", checked.get("quote"))})
+    if "named_in_ask" in locale:
+        locale.pop("named_in_ask")
+        Path(REQUEST).write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return True
+
+
+def fresh_bundle(bundles: tuple[str, ...], calls: list[dict[str, Any]]) -> None:
+    """Start this collection's bundles, keeping an earlier collection's as audit copies.
+
+    A stage run again for different calls (a rewritten plan or Gate) must not mix the earlier
+    collection's responses into this one. The earlier bundle stays in the run directory under another
+    name, so the placement scripts still count its responses as taken and never place them again.
+    A placement retried for the same collection keeps its bundle: its filled slots are rewritten in place.
+    """
+    key = round_key(calls)
+    owners = dict(cd.state().get("bundles") or {})
+    for bundle in bundles:
+        path = Path(bundle)
+        if owners.get(bundle) != key and path.exists():
+            stem = path.name[: -len(".json")]
+            number = 1
+            while (path.parent / f"{stem}.previous-{number}.json").exists():
+                number += 1
+            path.rename(path.parent / f"{stem}.previous-{number}.json")
+        owners[bundle] = key
+    cd.save_state(bundles=owners)
+
+
+def composite_record(tool: str, wanted: Callable[[dict[str, Any]], bool]) -> dict[str, Any] | None:
+    """The newest staged record of this composite tool that answers the call this stage made.
+
+    `static_host.py fetch` / `stage` split a composite result into one evidence file per backend call
+    plus this record (summary, coverage, limitations, calls with their groups and evidence paths).
+    `wanted` checks the record's summary against what was asked, so an earlier collection of the same
+    tool in this run (a rewritten plan) is never taken for this one.
+    """
+    import static_host
+    try:
+        records = static_host.composite_records(tool)
+    except ValueError as error:
+        raise cd.StageError(str(error)) from error
+    for record in reversed(records):
+        if wanted(record):
+            return record
+    return None
+
+
+def composite_calls(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Each backend call of a composite record by its group (the last one of a group), with its
+    envelope as staged and the parameters the backend sent."""
+    calls: dict[str, dict[str, Any]] = {}
+    for call in record.get("calls") or []:
+        path = Path(str(call.get("path") or ""))
+        try:
+            envelope = unwrap_envelope(path.read_text(encoding="utf-8"))
+            meta = json.loads(path.with_suffix(".meta").read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            envelope, meta = None, {}
+        if envelope is None:
+            raise cd.StageError(f"the staged evidence of {record.get('tool')} call {call.get('index')} "
+                                f"({call.get('group')}) is missing or unreadable: {path}")
+        parameters = meta.get("composite_parameters") if isinstance(meta, dict) else None
+        calls[str(call.get("group"))] = {"envelope": envelope,
+                                         "parameters": parameters if isinstance(parameters, dict) else {}}
+    return calls
+
+
+def say_limitations(record: dict[str, Any]) -> None:
+    for line in record.get("limitations") or []:
+        say(f"[drive] {record.get('tool')}: {str(line)[:300]}")
+
+
+# --------------------------------------------------------------------------- start
+
+
+def projected_source_video(data: dict[str, Any]) -> dict[str, Any] | None:
+    """What the Request is written from, read from lookup_tiktok_video's fixed projection."""
+    # null means unavailable: omit it and list it under unavailable, never treat it as 0. thumbnail_url is a
+    # CDN link that expires, so, as on the old
+    # path, it is not printed; the projection has no playback address anyway. When the fallback route answers,
+    # state the route, since the counts may come from another data source.
+    video = data.get("video")
+    if not isinstance(video, dict):
+        return None
+    author = video.get("author") if isinstance(video.get("author"), dict) else {}
+    metrics = video.get("metrics") if isinstance(video.get("metrics"), dict) else {}
+    sound = video.get("sound") if isinstance(video.get("sound"), dict) else {}
+    source = data.get("source") if isinstance(data.get("source"), dict) else {}
+    fields: dict[str, Any] = {
+        "id": video.get("id"),
+        "url": video.get("url"),
+        "caption": video.get("caption"),
+        "published_at": video.get("published_at"),
+        "author": {key: author.get(key) for key in ("handle", "nickname", "followers") if author.get(key) is not None},
+        "metrics": {key: metrics.get(key) for key in ("views", "likes", "comments", "shares") if metrics.get(key) is not None},
+        "duration_s": video.get("duration_s"),
+        "sound": {key: sound.get(key) for key in ("title", "author", "is_original") if sound.get(key) is not None},
+        "route": source.get("route") if source.get("route") == "fallback" else None,
+        "unavailable": [name for name in data.get("unavailable_fields") or [] if isinstance(name, str)],
+    }
+    return {key: value for key, value in fields.items() if value not in (None, "", [], {})}
+
+
+def print_source_video() -> None:
+    envelope = cd.load(SOURCE_VIDEO)
+    data = envelope.get("data") if isinstance(envelope.get("data"), dict) else {}
+    # The projection coexists with the old get_video_by_share_url as returned (snapshots of old runs): branch
+    # on data.projection when reading.
+    projected = data.get("projection") == VIDEO_PROJECTION
+    item = data.get("video" if projected else "item")
+    item = item if isinstance(item, dict) else None
+    if envelope.get("status") not in cd.USABLE_STATUSES or not item:
+        # A null video in the projection means private, deleted, or an image post; the server explains this in
+        # limitations.
+        why = (envelope.get("limitations") or [None])[0] if projected and envelope.get("status") in cd.USABLE_STATUSES else None
+        say(f"source video: not resolved (status={envelope.get('status')}; "
+            f"{str(why or envelope.get('error') or envelope.get('summary') or '')[:200]})")
+        return
+    if projected:
+        say("source video (the Creator is its author; creator_profile.handle comes from author.handle here): "
+            + json.dumps(projected_source_video(data), ensure_ascii=False))
+        return
+    shown = {key: value for key, value in item.items() if key not in SOURCE_SKIP}
+    say("source video (the Creator is its author; creator_profile.handle comes from creator_handle here): "
+        + json.dumps(shown, ensure_ascii=False))
+
+
+def share_url_of(value: str) -> str:
+    """The user's TikTok link in the form the host accepts, or as given (less its query) when it is neither.
+
+    Shared links carry tracking queries (`?is_from_webapp=1&sender_device=pc`, `?_r=1&_t=…`) that the
+    host's allowlist refuses, which turned every source-video read into a hand-over.
+    """
+    text = value.strip()
+    match = TIKTOK_VIDEO.match(text)
+    if match:
+        return f"https://www.tiktok.com/{match.group(1)}/video/{match.group(2)}"
+    match = TIKTOK_SHORT.match(text)
+    if match:
+        return f"https://{match.group(1).lower()}.tiktok.com/{match.group(2)}/"
+    return re.split(r"[?#]", text, 1)[0]
+
+
+def source_call(video: str) -> dict[str, Any]:
+    return cd.run_call(DISCOVERY, "get_video_by_share_url", {"share_url": video})
+
+
+def place_source() -> None:
+    # The lookup_tiktok_video envelope records the route that actually answered: get_video_by_share_url for a
+    # short link, tiktok-discovery/get_video when the link carries an id,
+    # and tiktok-search/get_video on fallback. This Skill has no other video-fetch operation,
+    # so place by the short-link operation name first, then by get_video (any connector).
+    def by_content() -> None:
+        try:
+            cd.script("persist_envelope.py", "--operation", "get_video_by_share_url", "--any-status", "--dest", SOURCE_VIDEO)
+        except cd.StageError:
+            cd.script("persist_envelope.py", "--operation", "get_video", "--any-status", "--dest", SOURCE_VIDEO)
+
+    cd.place_record("get_video_by_share_url", SOURCE_VIDEO, by_content)
+
+
+def read_profile_argument(args: argparse.Namespace) -> bytes | None:
+    """The profile file's bytes, checked before a run directory is reserved for it."""
+    given = getattr(args, "profile", None)
+    if not isinstance(given, str) or not given.strip():
+        return None
+    if isinstance(getattr(args, "video", None), str) and args.video.strip():
+        raise cd.StageError("--profile and --video are two different starts: a supplied video names its own author as "
+                            "the Creator, the profile names the account it was read for. Pass one of them")
+    path = Path(given).expanduser().resolve()
+    try:
+        raw = path.read_bytes()
+        intake.read_profile(json.loads(raw.decode("utf-8")))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, intake.ProfileError) as error:
+        raise cd.StageError(f"the profile file {given} cannot be used: {error}") from error
+    return raw
+
+
+def place_profile(raw: bytes | None) -> None:
+    if raw is None:
+        return
+    placed = Path(PROFILE_SOURCE)
+    # The user may have changed the profile midway through this round. The frozen Request already carries
+    # fields from the old profile, and swapping the file would make the two halves of the same round
+    # use different bases, so stop when the bytes differ and have the model open a new run; rerunning start
+    # with the same file works as usual.
+    if placed.is_file() and placed.read_bytes() != raw:
+        raise cd.StageError("the profile file differs from the one this run started with: the profile changed during "
+                            "the run. Start a new run with the new file")
+    placed.write_bytes(raw)
+    for line in intake.describe(json.loads(raw.decode("utf-8")), PLATFORM):
+        say(line)
+
+
+def stage_start(args: argparse.Namespace) -> None:
+    profile = read_profile_argument(args)
+    cd.reserve_run_directory(args.placed, args=args)
+    cd.show_schema("trend-research-request.schema.json", "tiktok-trend-query-plan.schema.json")
+    place_profile(profile)
+    video = share_url_of(str(args.video or ""))
+    if not video:
+        return
+    calls = [source_call(video)]
+    try:
+        cd.fetch_round(calls, args, place_source)
+    except SystemExit as handover:
+        if handover.code == 0:
+            # A result delivered by download carries no data, so the model cannot read the title and author from the
+            # call result: after fetch, run
+            # start --placed once more and let the script print them. If start is not rerun, `discover` places this
+            # answer as before.
+            cd.save_state(source_pending=calls)
+            say("That call's result is the source video. Fetch (or stage) it, then run this same start command again "
+                "with --placed added: it places the response and prints the caption, author.handle and public "
+                "numbers to write the Request from.")
+        raise
+    cd.save_state(source_pending=None)
+    if Path(SOURCE_VIDEO).exists():
+        print_source_video()
+
+
+def place_pending_source() -> None:
+    """Place a source-video response the model made after `start` handed the call over."""
+    pending = cd.state().get("source_pending")
+    if not pending or Path(SOURCE_VIDEO).exists():
+        return
+    try:
+        place_source()
+        say(f"[drive] placed the source-video response as {SOURCE_VIDEO}")
+        done = list(cd.state().get("rounds") or [])
+        cd.save_state(rounds=[*done, round_key(pending)])
+    except cd.StageError as error:
+        say(f"[drive] no source-video response to place ({str(error).splitlines()[-1][:200]}); going on without "
+            f"{SOURCE_VIDEO}")
+    cd.save_state(source_pending=None)
+
+
+# --------------------------------------------------------------------------- discover
+
+
+def freeze(args: argparse.Namespace) -> None:
+    """Freeze the Request window once; a run again (a rewritten plan, --placed) keeps it.
+
+    The window is derived from the time of freezing, so freezing again on every run would move it and
+    make the same plan a different collection.
+    """
+    policy_args = [args.policy, args.since or "", args.until or ""] if args.policy else None
+    frozen = cd.state().get("frozen") or {}
+    same_policy = policy_args is None or policy_args == frozen.get("args")
+    if frozen.get("sha") and same_policy:
+        if frozen["sha"] == file_sha(REQUEST):
+            return
+        # The Request written out again (a heredoc chained before a rerun, or a corrected field) under
+        # the same policy: keep the window frozen the first time rather than deriving a later one.
+        request = cd.load(REQUEST)
+        if not isinstance(request, dict):
+            raise cd.StageError(f"{REQUEST} must hold the Request object")
+        for field in ("window", "window_policy"):
+            if field in frozen.get("window", {}):
+                request[field] = frozen["window"][field]
+            else:
+                request.pop(field, None)
+        Path(REQUEST).write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        cd.save_state(frozen={**frozen, "sha": file_sha(REQUEST)})
+        say(f"[drive] kept the window frozen earlier: {json.dumps(frozen['window'].get('window'))}")
+        return
+    if policy_args is None:
+        raise cd.StageError(f"{REQUEST} is not frozen yet: run discover with --policy <{'|'.join(POLICIES)}> "
+                            "(and --since/--until for user_named_span)")
+    extra = [*(["--since", args.since] if args.since else []), *(["--until", args.until] if args.until else [])]
+    cd.script("freeze_request_window.py", "--request", REQUEST, "--policy", args.policy, *extra, show=True)
+    request = cd.load(REQUEST)
+    cd.save_state(frozen={"sha": file_sha(REQUEST), "args": policy_args,
+                          "window": {f: request[f] for f in ("window", "window_policy") if f in request}})
+
+
+
+def drop_blank(path: str, keys: tuple[str, ...]) -> None:
+    """An empty mechanical field carries nothing the model decided; treat it as left out."""
+    target = Path(path)
+    if not target.is_file():
+        return
+    document = cd.load(target)
+    if not isinstance(document, dict):
+        return  # the shape check that reads it says so
+    blank = [key for key in keys if key in document and document[key] in ("", None)]
+    if blank:
+        for key in blank:
+            del document[key]
+        target.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def complete_request_and_plan(plan_schema: str) -> None:
+    """Fill the Request's and plan's mechanical fields the model left out (never one it wrote)."""
+    for name in (REQUEST, PLAN):
+        drop_blank(name, ("schema_version", "request_id"))
+    request = cd.complete_artifact(REQUEST, {"schema_version": "trend-research-request.v3", "request_id": cd.run_id()})
+    cd.complete_artifact(PLAN, {"schema_version": plan_schema, "request_id": request.get("request_id")}, intent_ids=True)
+
+
+def attach_profile() -> bool:
+    """Copy the saved account profile's fields into the Request; whether any profile field is attached.
+
+    Signature content may be missing while the topics the Creator excluded are not; the plan check,
+    the `include` fields and the eligibility filter follow any field, the seats only signature content.
+
+    Runs before the window is frozen, so the frozen Request already carries them and a rerun finds
+    nothing to change. Without a profile file it only removes profile fields written by hand.
+    """
+    source = Path(PROFILE_SOURCE)
+    try:
+        report = intake.attach_file(Path(REQUEST), source if source.is_file() else None, PLATFORM)
+    except intake.ProfileError as error:
+        raise cd.StageError(str(error)) from error
+    if report.get("dropped"):
+        say(f"[drive] removed {', '.join(report['dropped'])} from creator_profile: those fields come only from a "
+            "supplied profile file")
+    if source.is_file():
+        say(f"[drive] creator profile: {json.dumps(report, ensure_ascii=False)}")
+    return intake.profile_fields_attached(cd.load(REQUEST))
+
+
+def candidates_file() -> str:
+    """The candidate set every step after discovery reads: the eligible subset when a profile made one."""
+    return ELIGIBLE if Path(ELIGIBLE).is_file() else CANDIDATES
+
+
+def search_region(request: dict[str, Any], given: str | None) -> str | None:
+    """The one region every call carries: the Request's, else the one the model named, else the
+    market the Creator set in the saved profile, else none.
+
+    Copied as written, never inferred: the region decides what the searches return. The market is
+    the last default only: the ask's own region and `--region` come first, and it never enters
+    `locale.region`, which the Gate scores against.
+    """
+    locale = request.get("locale") if isinstance(request.get("locale"), dict) else {}
+    frozen = locale.get("region")
+    frozen = frozen.strip() if isinstance(frozen, str) and frozen.strip() else None
+    named = str(given).strip() if given and str(given).strip() else None
+    if frozen and named and named != frozen:
+        raise cd.StageError(f"--region {named} conflicts with the Request's locale.region {frozen}; every call uses "
+                            "the Request region, so drop --region or correct the Request")
+    creator = request.get("creator_profile") if isinstance(request.get("creator_profile"), dict) else {}
+    market = creator.get("market_region")
+    market = market if isinstance(market, str) and intake.REGION.match(market) else None
+    return frozen or named or market
+
+
+def discovery_settings(request: dict[str, Any], plan: dict[str, Any], region: str | None) -> dict[str, Any]:
+    """publish_time and the board day, fixed the first time this collection runs.
+
+    Both depend on the clock. A stage run again later (after a hand-over, past midnight UTC) must send
+    the same calls, or it would be a new collection instead of the one already made.
+    """
+    inputs = json.dumps([[i.get("search_query") for i in plan.get("intents") or []], region,
+                         request.get("window")], sort_keys=True, ensure_ascii=False)
+    saved = cd.state().get("discovery") or {}
+    if saved.get("inputs") == inputs:
+        return saved
+    resolved = json.loads(cd.script("resolve_search_publish_time.py", "--request", REQUEST))
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    settings = {"inputs": inputs, "publish_time": resolved["publish_time"],
+                "reaches_since": resolved.get("reaches_since"), "days_back": resolved.get("days_back"),
+                "board_d1": int((today - timedelta(days=1)).timestamp())}
+    cd.save_state(discovery=settings)
+    return settings
+
+
+def search_key(number: int, route: str) -> str:
+    """Numbered rather than named after the intent; the candidate builder reads the route from the
+    request provenance, never from the key."""
+    return f"intent-{number}-{route}"
+
+
+def board_day(stamp: int) -> str:
+    return datetime.fromtimestamp(stamp, timezone.utc).date().isoformat()
+
+
+def discovery_call(keywords: list[str], publish_time: int, region: str | None, d1: int,
+                   profiled: bool) -> dict[str, Any]:
+    """The whole collection as one backend call: every intent × both sorts, and the D-1 board with
+    one day of fallback (D-2 only when the completed D-1 board is empty)."""
+    arguments: dict[str, Any] = {
+        "intents": [{"keyword": keyword, "publish_time": publish_time} for keyword in keywords],
+        "sorts": [sort_type for sort_type, _ in SORTS],
+        "count": SEARCH_COUNT,
+    }
+    if region is not None:
+        arguments["region"] = region
+    if profiled:
+        arguments["include"] = list(SEARCH_INCLUDE)
+    arguments["top_contents"] = {"date": board_day(d1), "fallback_days": 1}
+    return {"tool": COLLECT_CANDIDATES, "arguments": arguments}
+
+
+def place_discovery(keywords: list[str], d1: int) -> None:
+    """Place every backend call of the collection under its run key, and its request provenance.
+
+    The composite names each call's group (`intent-<i>-sort-<s>`, `top-<date>`), so each response
+    lands under the intent and sort it answered, in the order the manual workflow placed them; the
+    provenance is the parameters the backend actually sent.
+    """
+    expected = [[keyword, sort_type] for keyword in keywords for sort_type, _ in SORTS]
+
+    def wanted(record: dict[str, Any]) -> bool:
+        searches = (record.get("summary") or {}).get("searches") or []
+        return [[row.get("keyword"), row.get("sort_type")] for row in searches if isinstance(row, dict)] == expected
+
+    record = composite_record(COLLECT_CANDIDATES, wanted)
+    if record is None:
+        raise cd.StageError(f"no staged {COLLECT_CANDIDATES} result answers this collection; fetch (or stage) the "
+                            "result of the call it handed over, then run discover again with --placed")
+    say(f"[drive] {COLLECT_CANDIDATES}: status={record.get('status')}")
+    say_limitations(record)
+    calls = composite_calls(record)
+    slots: list[tuple[str, str]] = []
+    for number, keyword in enumerate(keywords):
+        for sort_type, route in SORTS:
+            slots.append((search_key(number + 1, route), f"intent-{number}-sort-{sort_type}"))
+    slots.append((BOARD_KEYS[0], f"top-{board_day(d1)}"))
+    if f"top-{board_day(d1 - DAY)}" in calls:
+        slots.append((BOARD_KEYS[1], f"top-{board_day(d1 - DAY)}"))
+        say("[drive] the D-1 board came back empty; the D-2 board was asked once")
+    missing = [group for _, group in slots if group not in calls]
+    if missing:
+        raise cd.StageError(f"{COLLECT_CANDIDATES} returned no response for {', '.join(missing)} "
+                            f"({'; '.join(map(str, record.get('limitations') or [])) or 'no reason given'}); "
+                            "the trend scan cannot be completed")
+    envelopes: dict[str, Any] = {}
+    provenance: dict[str, Any] = {}
+    for key, group in slots:
+        envelope, parameters = calls[group]["envelope"], calls[group]["parameters"]
+        envelopes[key] = envelope
+        provenance[key] = {"connector_id": envelope.get("connector_id"), "operation": envelope.get("operation"),
+                           "request_id": envelope.get("request_id"), "params": parameters}
+        say(f"[drive] {key} placed from {group} request_id={envelope.get('request_id') or '(none)'} "
+            f"status={envelope.get('status')}")
+    write_json_atomic(Path(ENVELOPES), {"runs": envelopes})
+    write_json_atomic(Path(PROVENANCE), {"runs": provenance})
+
+
+def stage_discover(args: argparse.Namespace) -> None:
+    if need_authored(REQUEST, PLAN):
+        return
+    originals = {name: Path(name).read_bytes() for name in (REQUEST, PLAN)}
+    complete_request_and_plan("tiktok-trend-query-plan.v1")
+    if not _locale_preflight(args, originals):
+        return
+    place_pending_source()
+    profiled = attach_profile()
+    freeze(args)
+    cd.script("validate_tiktok_query_plan.py", PLAN, *(("--request", REQUEST) if profiled else ()), show=True)
+    request, plan = cd.load(REQUEST), cd.load(PLAN)
+    region = search_region(request, args.region)
+    settings = discovery_settings(request, plan, region)
+    publish_time = settings["publish_time"]
+    say(f"[drive] resolve_search_publish_time: publish_time={publish_time}, reaches_since="
+        f"{json.dumps(settings.get('reaches_since'))}; region={region or '(none)'}")
+    if settings.get("reaches_since") is False:
+        say("[drive] publish_time does not reach back to the window's start: the collection's coverage is "
+            "incomplete; keep that in data_gaps")
+    keywords = [str(intent["search_query"]) for intent in plan["intents"]]
+    d1 = int(settings["board_d1"])
+    say(f"[drive] ranked board D-1: {board_day(d1)} (period_end_timestamp {d1})")
+    calls = [discovery_call(keywords, publish_time, region, d1, profiled)]
+
+    def place() -> None:
+        fresh_bundle((ENVELOPES, PROVENANCE), calls)
+        place_discovery(keywords, d1)
+
+    with intake.include_fallback(cd, args):
+        cd.fetch_round(calls, args, place)
+
+    cd.script("build_tiktok_candidate_set.py", "--request", REQUEST, "--envelopes", ENVELOPES,
+              "--requests", PROVENANCE, "--output", CANDIDATES, show=True)
+    if profiled:
+        cd.script("filter_candidate_eligibility.py", "--request", REQUEST, "--candidates", CANDIDATES,
+                  "--output", ELIGIBLE, "--platform", PLATFORM, show=True)
+    else:
+        Path(ELIGIBLE).unlink(missing_ok=True)
+    cd.script("project_relevance_gate_input.py", "--request", REQUEST, "--candidates", candidates_file(),
+              "--output", GATE_INPUT, "--table", show=True)
+    cd.say(json.dumps(gate_builder.stage_contract(cd.load(GATE_INPUT), GATE_SCORES, "rank", __file__), ensure_ascii=False))
+
+
+# --------------------------------------------------------------------------- rank
+
+
+def history_key(handle: str) -> str:
+    return handle.strip().lstrip("@").lower()
+
+
+def build_ranking_input(profiled: bool = False) -> dict[str, Any]:
+    """The shortlist for this Gate. Once account histories were fetched for it, the Gate is frozen."""
+    fresh = Path(".tiktok-trend-ranking-input.next.json")
+    fresh.unlink(missing_ok=True)
+    try:
+        say(cd.script("build_tiktok_ranking_input.py", "--request", REQUEST, "--candidates", candidates_file(),
+                      "--gate", GATE, *(("--signature-content",) if profiled else ()), "--output", str(fresh)).rstrip())
+        if Path(RANKING).exists() and fresh.read_bytes() == Path(RANKING).read_bytes():
+            return cd.load(RANKING)
+        # fresh_bundle records the history bundle once a history round has been placed.
+        if Path(RANKING).exists() and (cd.state().get("bundles") or {}).get(HISTORIES):
+            raise cd.StageError(f"the Gate changed after the account histories were already fetched for {RANKING}; "
+                                f"the Gate is frozen before account-history retrieval: restore {GATE_SCORES} to the "
+                                "scores it was built from")
+        fresh.replace(RANKING)
+    finally:
+        fresh.unlink(missing_ok=True)
+    return cd.load(RANKING)
+
+
+def history_call(handles: list[str], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Every shortlisted author's latest posts as one backend call (`limit` per account as listed).
+
+    TikTok has no profile read here, and an author whose account no longer resolves is a gap, not
+    a reason to look for another account.
+    """
+    limits = {int(row.get("limit") or HISTORY_LIMIT) for row in rows}
+    accounts: list[dict[str, Any]] = [{"handle": handle} for handle in handles]
+    history: dict[str, Any] = {}
+    if len(limits) == 1:
+        history["max_items"] = limits.pop()
+    else:
+        for account, row in zip(accounts, rows):
+            account["max_items"] = int(row.get("limit") or HISTORY_LIMIT)
+    return {"tool": COLLECT_HISTORY, "arguments": {"platform": PLATFORM, "accounts": accounts, "history": history,
+                                                   "profile": False, "on_identity_miss": "gap"}}
+
+
+def place_history_record(handles: list[str], keys: list[str]) -> None:
+    """Place each account's history under its own handle, from the group the backend fetched it in.
+
+    A history that did not come back (the whole call refused, or an account the backend could not
+    reach in time) leaves that account with absolute plays only.
+    """
+    def wanted(record: dict[str, Any]) -> bool:
+        accounts = [row for row in (record.get("summary") or {}).get("accounts") or []
+                    if isinstance(row, dict) and str(row.get("group") or "").startswith("acct-")]
+        return [history_key(str((row.get("input") or {}).get("handle") or "")) for row in accounts] == keys
+
+    record = composite_record(COLLECT_HISTORY, wanted)
+    runs: dict[str, Any] = {}
+    if record is not None:
+        say(f"[drive] {COLLECT_HISTORY}: status={record.get('status')}")
+        say_limitations(record)
+        calls = composite_calls(record)
+        for index, key in enumerate(keys):
+            found = calls.get(f"acct-{index}")
+            if found is not None:
+                runs[key] = found["envelope"]
+    missing = [handle for handle, key in zip(handles, keys) if key not in runs]
+    if missing:
+        say(f"[drive] no account history came back for: {', '.join(missing)}; those accounts keep absolute "
+            "plays only")
+    write_json_atomic(Path(HISTORIES), {"runs": runs})
+
+
+def stage_rank(args: argparse.Namespace) -> None:
+    need(REQUEST, candidates_file(), GATE_INPUT, GATE_SCORES)
+    current = cd.state()
+    history_round = current.get("history_round")
+    history_handed = bool(history_round) and history_round in (current.get("handed") or {})
+    if not gate_preflight([(GATE_INPUT, GATE_SCORES, GATE)], "rank",
+                          Path(ENRICHMENT_RESPONSE).exists() or bool((current.get("bundles") or {}).get(HISTORIES)) or history_handed):
+        return
+    cd.script("build_relevance_gate.py", "--input", GATE_INPUT, "--scores", GATE_SCORES, "--output", GATE, show=True)
+    # With a profile, the shortlist pre-allocates quota by main content, adds a baseline and shrink
+    # multiplier, and finalizes with the same quota function;
+    # without a profile, every command and parameter is the same as before.
+    profiled = intake.attached(cd.load(REQUEST))
+    ranking = build_ranking_input(profiled)
+    rows = [row for row in ranking.get("history_requests") or [] if isinstance(row, dict) and row.get("handle")]
+    handles = [str(row["handle"]) for row in rows]
+    keys = [history_key(handle) for handle in handles]
+    if not handles:
+        say("[drive] no candidate reached the shortlist, so there is no account history to retrieve")
+        if not Path(HISTORIES).exists():
+            write_json_atomic(Path(HISTORIES), {"runs": {}})
+    else:
+        # One backend call fetches every history, in the listed order (highest-ranked accounts first).
+        calls = [history_call(handles, rows)]
+
+        def place_histories() -> None:
+            fresh_bundle((HISTORIES,), calls)
+            place_history_record(handles, keys)
+
+        # `optional`: placement carries on without the histories that did not come back, which is
+        # what this stage promises: those accounts keep absolute plays only, and nothing retries them.
+        # Source/discovery handovers do not bind this Gate. Record this exact history round before
+        # fetch_round can hand it over, so the next rank cannot change scores while it is pending.
+        cd.save_state(history_round=round_key(calls))
+        cd.fetch_round(calls, args, place_histories, optional=True)
+    cd.script("build_tiktok_enrichment.py", "--ranking", RANKING, "--histories", HISTORIES,
+              *(("--shrink",) if profiled else ()), "--output", ENRICHMENT_RESPONSE)
+    cd.script("build_trend_workflow_snapshot.py", "--request", REQUEST, "--candidates", candidates_file(), "--gate", GATE,
+              "--enrichment", ENRICHMENT_RESPONSE, "--merged-enrichment-output", ENRICHMENT, "--output", SNAPSHOT)
+    if profiled:
+        say(cd.script("allocate_signature_content.py", "--platform", PLATFORM, "--request", REQUEST,
+                      "--gate", GATE, "--candidates", candidates_file(), "--enrichment", ENRICHMENT,
+                      "--output", ALLOCATION).rstrip())
+    cd.script("analyze_public_snapshot.py", SNAPSHOT, "--mode", "trend", "--request", REQUEST,
+              "--relevance-gate", GATE, "--trend-enrichment", ENRICHMENT,
+              *(("--allocation", ALLOCATION) if profiled else ()), "--output", ANALYSIS,
+              "--print-synthesis", show=True)
+    cd.script("prepare_hook_context.py", "--platform", "tiktok", "--purpose", "trends",
+              "--output", "hook-context.json", show=True)
+    cd.show_schema("trend-research-synthesis.schema.json")
+
+
+# --------------------------------------------------------------------------- report
+
+
+
+def report_id_of(request: dict[str, Any]) -> str | None:
+    """This run's own name, reused to name its report."""
+    request_id = request.get("request_id")
+    return f"{request_id}-report" if isinstance(request_id, str) and request_id else None
+
+def language_option(args: argparse.Namespace) -> tuple[str, ...]:
+    """The Creator's chat language for the report's closing basis sentence; none keeps English."""
+    language = getattr(args, "language", None)
+    return ("--language", language.strip()) if isinstance(language, str) and language.strip() else ()
+
+
+def reference_args() -> list[str]:
+    # Read only the candidates this run already has; the delivery fallback no longer triggers collection or
+    # rewrites the original Gate.
+    args = []
+    for flag, paths in (("--reference-candidates", [CANDIDATES]), ("--reference-gate", [GATE])):
+        for name in paths:
+            if Path(name).is_file():
+                args.extend([flag, name])
+    return args
+
+
+def restore(files: dict[str, bytes | None]) -> None:
+    """Put each file back to its bytes from before this stage, removing one the stage created."""
+    for name, raw in files.items():
+        path = Path(name)
+        if raw is None:
+            path.unlink(missing_ok=True)
+        elif not path.exists() or path.read_bytes() != raw:
+            path.write_bytes(raw)
+
+
+def report_correction(args: argparse.Namespace, authored: dict[str, bytes | None], error: Exception) -> None:
+    """One correction of the authored synthesis after Compose or Validate rejects it; never a fetch."""
+    try:
+        receipt = json.loads(Path("run-manifest.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        receipt = {}  # legacy source hosts may have no wrapper manifest; other I/O stays fatal
+    if receipt and receipt.get("status") != "running":
+        raise cd.StageError(f"synthesis correction requires this same open run: {error}")
+    state = cd.state()
+    previous = list(state.get("report_input_errors") or [])
+    if previous:
+        raise cd.StageError(f"the synthesis remains invalid after its one allowed correction: {error}")
+    directory = Path("analysis") / "report-input-errors" / f"attempt-{len(previous) + 1:02d}"
+    directory.mkdir(parents=True, exist_ok=False)
+    raw = authored.get(SYNTHESIS)
+    if raw is not None:
+        with (directory / SYNTHESIS).open("xb") as stream:
+            stream.write(raw)
+    diagnostic = {"error": str(error), "synthesis_sha256": hashlib.sha256(raw).hexdigest() if raw is not None else None}
+    with (directory / "error.json").open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(diagnostic, ensure_ascii=False, indent=2) + "\n")
+    cd.save_state(report_input_errors=[*previous, str(directory)])
+    cd.say(json.dumps({"status": "needs_correction", "reason": "invalid_synthesis",
+                       "errors": [str(error)], "original_input_record": str(directory),
+                       "corrections_remaining": 1, "run_id": cd.run_id(),
+                       "next_stage": {"script": "scripts/research-tiktok-trends/drive.py", "arguments": ["report", *language_option(args)]},
+                       "instruction": f"Correct only the fields of {SYNTHESIS} that these errors name, from the evidence already in this run, and repeat the report stage once in this same open run. No data was fetched and the run is unchanged. Do not refetch, replace the run or deliver an older report. A second rejection is fatal."}, ensure_ascii=False))
+
+
+def stage_report(args: argparse.Namespace) -> None:
+    need(REQUEST, SNAPSHOT, ANALYSIS, SYNTHESIS)
+    # The Request's own id and the synthesis schema are not the model's to retype (audit item 7):
+    # a Request written without request_id got the run's, which the synthesis must repeat.
+    # `report_id` joins them: it names this report, and this run already has a name. The model
+    # invented a slug for it every time and was sent back to write one whenever it forgot — twice
+    # out of two runs on 2026-09-20, each costing a whole round-trip to a field that carries no
+    # judgment. A slug the model does write is still kept.
+    request = cd.load(REQUEST)
+    authored = {name: Path(name).read_bytes() if Path(name).exists() else None for name in (SYNTHESIS, REPORT)}
+    cd.complete_artifact(SYNTHESIS, {"schema_version": "trend-research-synthesis.v3.3",
+                                     "request_id": request.get("request_id"),
+                                     "report_id": report_id_of(request)})
+    try:
+        cd.script("compose_report.py", "--request", REQUEST, "--snapshot", SNAPSHOT, "--analysis", ANALYSIS,
+                  "--synthesis", SYNTHESIS, "--output", REPORT, *reference_args())
+        cd.script("validate_output.py", REPORT, "--request", REQUEST, "--analysis", ANALYSIS, *reference_args())
+    except cd.StageError as error:
+        # Nothing is fetched here, so a synthesis that Compose or Validate rejects (a momentum claim
+        # from one snapshot, a ref outside the evidence) is the model's to fix. Putting the run back
+        # as it was and answering needs_correction keeps the run open for one corrected repeat
+        # instead of closing it with every fetched result (plugins, 2026-10-28).
+        restore(authored)
+        report_correction(args, authored, error)
+        return
+    cd.script("render_creator_report.py", REPORT, CREATOR_REPORT, *language_option(args))
+    report = Path(CREATOR_REPORT).resolve()
+    # Deliver by this path where the host can send a file as one block; its text follows unchanged.
+    say(f"creator_report: {report}")
+    say(report.read_text(encoding="utf-8").rstrip())
+    # Print the delivery instructions right after the report: in real runs the model often rewrote short
+    # replies into a summary.
+    say('Your reply is this report, even when the question was short: at most one short sentence of your own, then the report above complete and unchanged (translated only where the Skill says), then this creator_report line.')
+
+
+STAGES = {
+    "start": stage_start,
+    "discover": stage_discover,
+    "rank": stage_rank,
+    "report": stage_report,
+}
+
+
+def gate_preflight(specs: list[tuple[str, str, str]], stage: str, frozen: bool) -> bool:
+    try:
+        errors = gate_builder.preflight_scores(
+            specs, frozen=frozen,
+            frozen_message="the Gate changed after its account-history work was bound; the Gate is frozen before account-history retrieval: restore its original score lines")
+    except gate_builder.FrozenGateError as error:
+        raise cd.StageError(str(error)) from error
+    if not errors:
+        return True
+    contracts = [gate_builder.stage_contract(cd.load(input_file), scores_file, stage, __file__)
+                 for input_file, scores_file, _ in specs]
+    cd.say(json.dumps({"status": "needs_correction", "reason": "invalid_score_input", "errors": errors,
+                       "score_contracts": [row["gate_scoring"] for row in contracts],
+                       "next_stage": contracts[0]["next_stage"],
+                       "instruction": "Only correct the authored score lines in this same open run. No fetch or Gate write occurred; do not recollect or replace the run."}, ensure_ascii=False))
+    return False
+
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    sub = parser.add_subparsers(dest="stage", required=True)
+    start = sub.add_parser("start")
+    start.add_argument("--video", help="the source video's URL as the user gave it, when the ask supplies one")
+    start.add_argument("--profile", help="the Creator's saved account profile file, when the host supplies one")
+    discover = sub.add_parser("discover")
+    discover.add_argument("--policy", choices=POLICIES, help="the window policy the ask was classified as")
+    discover.add_argument("--since", help="user_named_span only: the span's start, kept exactly")
+    discover.add_argument("--until", help="user_named_span only: the span's end, kept exactly")
+    discover.add_argument("--question-file", help="- to read the user's original ask, verbatim, from standard input "
+                                                  "(a heredoc on the same command); or a file holding it")
+    discover.add_argument("--without-include", action="store_true",
+                          help="Kabo refused handed-over calls only for their `include` parameter: hand them over "
+                               "once more without it")
+    discover.add_argument("--region", help="the one search region every call carries, when the Request region is "
+                                           "unknown (null)")
+    for name in ("rank", "report"):
+        sub.add_parser(name)
+    sub.choices["report"].add_argument("--language", help="the Creator's chat language (BCP 47, such as zh-CN)")
+    for command in sub.choices.values():
+        command.add_argument("--placed", action="store_true",
+                             help="the connector calls were already made by hand; place their responses")
+    return cd.run_stage(STAGES, parser.parse_args(), first=("start",),
+                        model_files=(REQUEST, PLAN, GATE_SCORES, SYNTHESIS))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

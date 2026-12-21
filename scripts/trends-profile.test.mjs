@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -12,7 +13,7 @@ import Ajv from "ajv";
 // The fixtures first pass the pinned get_creator_profile outputSchema: if the contract changes after the artifact is re-pinned, this goes red first.
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = (skill) => path.join(root, "skills", skill, "scripts");
+const scripts = (skill) => scriptPath(skill);
 const tools = JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools;
 const pinned = new Map(tools.map((tool) => [tool.name, tool]));
 const fixture = async (platform) => JSON.parse(await readFile(path.join(root, "scripts/fixtures/creator-profile", `${platform}.json`), "utf8"));

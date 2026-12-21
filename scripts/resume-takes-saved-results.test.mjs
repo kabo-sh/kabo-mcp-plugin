@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 // Between handoff and resume only "call -> fill the result's number into the resume command" remains
 //   (docs/skills-spec.md KS8): the handoff gives each call a numbered slot,
 // and resume (--placed --id NN=<number>) itself fetches that download's bytes from Kabo by number, validates
@@ -148,7 +149,7 @@ async function drive(t, skill, spec) {
   t.after(() => rm(temp, { recursive: true, force: true }));
   const file = path.join(temp, "spec.json");
   await writeFile(file, JSON.stringify({ ...spec, workspace: temp }));
-  const output = execFileSync("python3", ["-I", "-B", "-c", HARNESS, path.join(root, "skills", skill, "scripts"), file],
+  const output = execFileSync("python3", ["-I", "-B", "-c", HARNESS, scriptPath(skill), file],
     { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   return JSON.parse(output.trim().split("\n").at(-1));
 }
@@ -239,7 +240,7 @@ for (const skill of Object.keys(DRIVERS)) {
   test(`${skill}: when two slots hand over the same id, resume names both slots and downloads nothing`, async (t) => {
     const temp = await mkdtemp(path.join(os.tmpdir(), "kabo-resume-dup-"));
     t.after(() => rm(temp, { recursive: true, force: true }));
-    const out = execFileSync("python3", ["-I", "-B", "-c", DUPLICATE, path.join(root, "skills", skill, "scripts"), temp,
+    const out = execFileSync("python3", ["-I", "-B", "-c", DUPLICATE, scriptPath(skill), temp,
       `${RESULT_ID}.json`], { encoding: "utf8" });
     assert.match(out, /^STOPPED slots 01 and 02 were given the same result id/m, out);
   });
@@ -274,7 +275,7 @@ def step(placed):
 print(json.dumps({"run": str(run), "handed": step(False), "resumed": step(True)}))
 `;
   const report = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", script,
-    path.join(root, "skills", "research-instagram-trends", "scripts"), temp], { encoding: "utf8" }).trim().split("\n").at(-1));
+    path.join(root, "skills", "kabo-research-trends", "scripts", "research-instagram-trends"), temp], { encoding: "utf8" }).trim().split("\n").at(-1));
   const file = path.join(report.run, "host-results", "01-enrich_instagram_shortlist.json");
   assert.ok(report.handed.includes(`  result 01  (fallback file, only if this result has no download url: ${file})`), report.handed);
   assert.match(report.handed, /call get_research_data_download only when the resume says an id expired/);

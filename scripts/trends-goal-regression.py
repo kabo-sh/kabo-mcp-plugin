@@ -17,7 +17,9 @@ PROFILE_FIXTURES = Path(__file__).resolve().parent / 'fixtures/creator-profile'
 
 
 def module(platform, script):
-    path = RUNTIME / f"research-{platform}-trends/scripts/{script}.py"
+    path = RUNTIME / f"kabo-research-trends/scripts/research-{platform}-trends/{script}.py"
+    if not path.exists():
+        path = path.parent.parent / path.name
     spec = importlib.util.spec_from_file_location(f"regression_{platform}_{script}", path)
     value = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(value)
@@ -136,7 +138,7 @@ class ReportSelectionTest(unittest.TestCase):
                     run = Path(tmp)
                     for name, value in (("snapshot", snapshot), ("request", req), ("gate", gate), ("allocation", seats)):
                         (run / f"{name}.json").write_text(json.dumps(value))
-                    command = [sys.executable, "-B", str(RUNTIME / f"research-{platform}-trends/scripts/analyze_public_snapshot.py"),
+                    command = [sys.executable, "-B", str(RUNTIME / f"kabo-research-trends/scripts/research-{platform}-trends/analyze_public_snapshot.py"),
                                "snapshot.json", "--mode", "trend", "--request", "request.json",
                                "--relevance-gate", "gate.json", "--output", "analysis.json", "--print-synthesis"]
                     if seats is not None:
@@ -262,7 +264,7 @@ class VideoDeliveryFallbackTest(unittest.TestCase):
     def test_driver_correction_keeps_candidates_and_then_delivers_references(self):
         for platform in ("instagram", "tiktok", "youtube"):
             with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
-                scripts = RUNTIME / f"research-{platform}-trends/scripts"
+                scripts = RUNTIME / f"kabo-research-trends/scripts/research-{platform}-trends"
                 made = subprocess.run([sys.executable, "-B", str(scripts / "static_host.py"),
                                        "init", "--workspace", tmp], text=True, capture_output=True)
                 self.assertEqual(0, made.returncode, made.stdout + made.stderr)

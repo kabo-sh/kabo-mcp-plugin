@@ -47,24 +47,6 @@
     ],
     "description": "Compare one to three uploaded thumbnails and optional titles with ten checks. Give reasons, fixes and a preferred candidate when justified."
   },
-  "research-instagram-trends": {
-    "from": [
-      "research-instagram-trends"
-    ],
-    "description": "Find hot Instagram Reels, niche patterns, rising creators and outliers, including the past week. Use when Instagram is named. If the request omits a platform or names several, ask the user to choose platforms and a report mode before any data call."
-  },
-  "research-tiktok-trends": {
-    "from": [
-      "research-tiktok-trends"
-    ],
-    "description": "Research TikTok trends, viral videos, rising search terms, content gaps and daily sounds. Use when TikTok is named. If the request omits a platform or names several, ask the user to choose platforms and a report mode before any data call."
-  },
-  "research-youtube-trends": {
-    "from": [
-      "research-youtube-trends"
-    ],
-    "description": "Research YouTube hits, trends, creators and outliers by niche or video. Use when YouTube is named. If the request omits a platform or names several, ask the user to choose platforms and a report mode before any data call."
-  },
   "analyze-creator-competitors": {
     "from": [
       "analyze-creator-competitors"
@@ -130,5 +112,13 @@
       "price-creator-brand-deals"
     ],
     "description": "Price a sponsorship or UGC brief by deliverable, usage, exclusivity, term and revisions. Compare benchmark ranges and draft a counteroffer. Excludes platform ad revenue."
+  },
+  "kabo-research-trends": {
+    "from": [
+      "research-instagram-trends",
+      "research-tiktok-trends",
+      "research-youtube-trends"
+    ],
+    "description": "Research trends, viral videos, rising creators, sounds and niche patterns on Instagram Reels, TikTok and YouTube. Use for TikTok trends, YouTube hits, single or cross-platform comparisons, and trend requests with no platform specified."
   }
 }

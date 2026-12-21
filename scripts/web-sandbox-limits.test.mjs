@@ -1,4 +1,4 @@
-// Every Skill fits the Kabo Web sandbox.
+// Each Web-distributed Skill fits the Kabo Web sandbox.
 // Origin: the kabo-diagnose-video redesign reached 65 files under scripts/ and references/. Kabo Web delivers
 // both trees to its sandbox whole and refuses a Skill over 64 files (skill_files_too_many), so on Web every
 // script step failed with "bundle_unavailable" and the model answered without the Skill. Nothing in this
@@ -38,6 +38,8 @@ test("the Skills that ship scripts or references are found", () => {
 
 for (const [id, files] of skills) {
   test(`${id} fits the Web sandbox's file limits`, () => {
+    // Plugin-only merged entries are never sent to the Web sandbox.
+    if (files.some(file => file.relative.match(/^scripts\/[^/]+\/static_host\.py$/))) return;
     assert.ok(files.length <= FILES_MAX, `${id} has ${files.length} files under scripts/ and references/; Web delivers at most ${FILES_MAX}`);
     for (const file of files) {
       assert.match(file.relative, PATH, `${id}/${file.relative} is not a path Web can deliver`);

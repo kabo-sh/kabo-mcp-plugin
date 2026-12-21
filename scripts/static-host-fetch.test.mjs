@@ -1,3 +1,4 @@
+import { scriptPath, modes } from "./skill-paths.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -76,12 +77,12 @@ print(json.dumps(report))
 // kabo-thumbnail reviews uploaded images and calls no Kabo data tool, so it ships no static_host.py runtime.
 // Every other Skill must still carry one.
 const IMAGE_ONLY_SKILLS = ["kabo-thumbnail"];
-const allSkills = (await readdir(path.join(root, "skills"))).sort();
+const allSkills = modes;
 for (const id of IMAGE_ONLY_SKILLS) assert.ok(allSkills.includes(id), `${id} is listed as image-only but is not a Skill`);
 const skills = allSkills.filter((id) => !IMAGE_ONLY_SKILLS.includes(id));
 const fetchSkills = [];
 for (const id of skills) {
-  const text = await readFile(path.join(root, "skills", id, "scripts/static_host.py"), "utf8");
+  const text = await readFile(scriptPath(id, "static_host.py"), "utf8");
   if (text.includes("def stage(")) fetchSkills.push(id);
 }
 
@@ -91,7 +92,7 @@ async function harness(t, skill, scenarios) {
   for (const scenario of scenarios) scenario.workspace = temp;
   const file = path.join(temp, "scenarios.json");
   await writeFile(file, JSON.stringify(scenarios));
-  const output = execFileSync("python3", ["-I", "-B", "-c", HARNESS, path.join(root, "skills", skill, "scripts/static_host.py"), file], {
+  const output = execFileSync("python3", ["-I", "-B", "-c", HARNESS, scriptPath(skill, "static_host.py"), file], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -495,7 +496,7 @@ test("the shared part of every static_host.py copy is identical verbatim; calls 
   const tools = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
   const shared = new Set();
   for (const id of fetchSkills) {
-    const text = await readFile(path.join(root, "skills", id, "scripts/static_host.py"), "utf8");
+    const text = await readFile(scriptPath(id, "static_host.py"), "utf8");
     shared.add(text.slice(text.indexOf("def evidence_id():")));
   }
   assert.equal(fetchSkills.length, 18);
@@ -521,7 +522,7 @@ print(json.dumps({"declared": sorted(set(tools.values()) | module["JOB_TOOLS"]),
 `;
   let handed = 0;
   for (const id of fetchSkills) {
-    const output = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills", id, "scripts/static_host.py")], { encoding: "utf8" }));
+    const output = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, scriptPath(id, "static_host.py")], { encoding: "utf8" }));
     for (const name of output.declared)
       assert.ok(tools.get(name)?.inputSchema?.properties?.delivery, `${id}: ${name} has no delivery input in the pinned tools/list`);
     for (const call of output.calls) {
@@ -717,7 +718,7 @@ test("re-sign tool get_research_data_download: after the download is validated, 
 // The nine copies are grouped by content, one test per kind of content: copies that are byte-identical behave identically, and any copy that diverges forms its own group and gets tested.
 const persistCopies = new Map();
 for (const id of skills) {
-  const text = await readFile(path.join(root, "skills", id, "scripts/persist_envelope.py"), "utf8").catch(() => null);
+  const text = await readFile(scriptPath(id, "persist_envelope.py"), "utf8").catch(() => null);
   if (text !== null) persistCopies.set(id, text);
 }
 const persistVariants = [...new Map([...persistCopies].map(([id, text]) => [sha256(text), { id, drained: text.includes("def drained_candidates(") }])).values()];
@@ -725,7 +726,7 @@ const persistVariants = [...new Map([...persistCopies].map(([id, text]) => [sha2
 async function persistRun(t, skill) {
   const temp = await mkdtemp(path.join(os.tmpdir(), "kabo-persist-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
-  const scripts = path.join(root, "skills", skill, "scripts");
+  const scripts = scriptPath(skill);
   const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
   delete env.KABO_STATIC_RUN_DIR;
   const run = execFileSync("python3", ["-B", path.join(scripts, "static_host.py"), "init", "--workspace", temp], { encoding: "utf8", env }).trim();
@@ -744,7 +745,7 @@ async function persistRun(t, skill) {
       await writeFile(path.join(run, relative), typeof value === "string" ? value : JSON.stringify(value));
     },
     persist(...args) {
-      const result = spawnSync("python3", ["-B", path.join(scripts, "persist_envelope.py"), ...args], {
+      const result = spawnSync("python3", ["-B", scriptPath(skill, "persist_envelope.py"), ...args], {
         cwd: run, encoding: "utf8", env: { ...env, KABO_STATIC_RUN_DIR: run },
       });
       return { exit: result.status, out: result.stdout + result.stderr };
@@ -764,7 +765,7 @@ const VIDEO_META = { connector_id: "youtube-public", operation: "get_video", del
 
 test("persist: raw tool results exported by the host and placed under snapshot/, host-results/, or the run directory root do not count as placed; already-placed ones are still deduplicated", async (t) => {
   assert.equal(persistCopies.size, 15);
-  assert.equal(persistVariants.length, 3);
+  assert.equal(persistVariants.length, 4);
   const raw = (full) => downloadResult({ result: withoutData(full) });
   const placements = [
     ["snapshot/tool-metadata-initial.json", raw],
@@ -852,8 +853,8 @@ test("persist --drained: a source record with the MCP wrapper still counts as pl
 
 test("stage: a result whose status is complete but has no data (a download result that lost its download and kept only the summary) is rejected, pointing back to fetch", async (t) => {
   let checked = 0;
-  for (const id of await readdir(path.join(root, "skills"))) {
-    const script = path.join(root, "skills", id, "scripts", "static_host.py");
+  for (const id of modes) {
+    const script = scriptPath(id, "static_host.py");
     const text = await readFile(script, "utf8").catch(() => "");
     if (!text.includes("completed status but no data")) continue;
     // The onboarding and daily-recommendation copies accept no fetched results (the data-operation allowlist is empty), so there is no data tool to try.
@@ -1110,7 +1111,7 @@ test("composite result: staging the same one again does not persist twice and th
   assert.equal(printed.record, path.join(again.run_dir, "snapshot/.host-evidence", record.name.replace(/\.meta$/, ".json")));
   assert.deepEqual(printed.calls.map((entry) => entry.evidence_id), calls.map(({ entry }) => entry.evidence_id));
 
-  const script = path.join(root, "skills", fixture.skill, "scripts/static_host.py");
+  const script = scriptPath(fixture.skill, "static_host.py");
   const read = execFileSync("python3", ["-I", "-B", "-c", String.raw`
 import json, runpy, sys
 host = runpy.run_path(sys.argv[1])
@@ -1132,7 +1133,7 @@ print(json.dumps(host["composite_records"]("render_official_pages")))
 test("the composite-result read and split section is identical verbatim across each Skill's static_host.py", async () => {
   const blocks = [];
   for (const id of fetchSkills) {
-    const text = await readFile(path.join(root, "skills", id, "scripts/static_host.py"), "utf8");
+    const text = await readFile(scriptPath(id, "static_host.py"), "utf8");
     const start = text.indexOf("# Composite fetch tool (kabo-composite-fetch.v1");
     const end = text.indexOf("# Idempotency key for deferred media tools");
     assert.ok(start > 0 && end > start, id);

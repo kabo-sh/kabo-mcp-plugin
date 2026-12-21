@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 // creator_library.py shared by kabo-get-started, kabo-daily-picks, and kabo-new-post-review: offline
 // tests, no network.
 // Covers: the three copies are identical; the profile and daily picks only read backend tool results
@@ -75,13 +76,13 @@ const profileResult = (items, { niche = "Short breakdowns of viral videos for sm
 });
 
 test("the three creator_library.py copies are identical verbatim; the snapshot assembly script of onboarding and review matches that of the account review; daily picks carry no data-fetch script", async () => {
-  const copies = new Set(await Promise.all(owners.map(id => readFile(path.join(root, "skills", id, "scripts/creator_library.py"), "utf8"))));
+  const copies = new Set(await Promise.all(owners.map(id => readFile(scriptPath(id, "creator_library.py"), "utf8"))));
   assert.equal(copies.size, 1);
   const reference = await readFile(path.join(root, "skills/review-creator-account/scripts/build_public_snapshot.py"), "utf8");
   // Onboarding reads posts locally again (1.0.40: pillars proposed locally); like the review, it carries the
   // snapshot assembly script and the fetch allowlist.
   for (const id of ["kabo-new-post-review", "kabo-get-started"])
-    assert.equal(await readFile(path.join(root, "skills", id, "scripts/build_public_snapshot.py"), "utf8"), reference, id);
+    assert.equal(await readFile(scriptPath(id, "build_public_snapshot.py"), "utf8"), reference, id);
   const probe = "import json, runpy, sys\nm = runpy.run_path(sys.argv[1])\nprint(json.dumps([sorted(m['CONNECTOR_TOOLS'].values()), sorted(m['HANDED_COMPOSITES'])]))";
   const startTables = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills/kabo-get-started/scripts/static_host.py")], options));
   assert.deepEqual(startTables[1], ["collect_account_history", "collect_video_media"]);
@@ -89,9 +90,9 @@ test("the three creator_library.py copies are identical verbatim; the snapshot a
   // The daily picks do not read post history: no snapshot assembly script, and static_host accepts no fetch
   // results either; it only creates the run directory.
   for (const id of ["kabo-daily-picks"]) {
-    await assert.rejects(access(path.join(root, "skills", id, "scripts/build_public_snapshot.py")));
+    await assert.rejects(access(scriptPath(id, "build_public_snapshot.py")));
     const probe = "import json, runpy, sys\nm = runpy.run_path(sys.argv[1])\nprint(json.dumps([sorted(m['CONNECTOR_TOOLS']), sorted(m['AGGREGATE_TOOLS']), sorted(m['HANDED_COMPOSITES'])]))";
-    const tables = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, path.join(root, "skills", id, "scripts/static_host.py")], options));
+    const tables = JSON.parse(execFileSync("python3", ["-I", "-B", "-c", probe, scriptPath(id, "static_host.py")], options));
     assert.deepEqual(tables, [[], [], []], id);
   }
 });

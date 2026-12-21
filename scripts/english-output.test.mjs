@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -8,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const han = /\p{Script=Han}/u;
-const script = (skill, name) => path.join(root, "skills", skill, "scripts", name);
+const script = (skill, name) => scriptPath(skill, name);
 const options = { encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout: 30_000 };
 const run = (...args) => execFileSync("python3", ["-I", "-B", ...args], options);
 async function workspace(t) {

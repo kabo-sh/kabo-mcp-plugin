@@ -13,7 +13,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "research-instagram-trends", "scripts");
+const scripts = path.join(root, "skills", "kabo-research-trends", "scripts", "research-instagram-trends");
 
 const HARNESS = String.raw`
 import json, os, sys

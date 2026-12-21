@@ -1,3 +1,4 @@
+import { scriptPath, modes } from "./skill-paths.mjs";
 // Two pieces of content shared by the slimmed-down Skills are distributed as copies (KS4.2): the whole of
 //   references/data-calls.md, and the handoff-and-resume section of
 // connector_driver.py (each call's storage file and one resume command, with resume itself doing fetch / stage
@@ -27,9 +28,9 @@ test("references/data-calls.md is identical across Skills", () => {
 
 for (const relative of ["scripts/short_window_topic_gate.py", "references/short-window-topic-gate.md",
   "scripts/render_short_window_report.py"]) {
-  test(`${relative} is identical across the three platform trend Skills`, () => {
+  test(`${relative} is shared by the three trend procedures`, () => {
     const found = copies(relative);
-    assert.equal(found.length, 3);
+    assert.deepEqual(found.map(copy => copy.skill), ["kabo-research-trends"]);
     for (const { skill, text } of found) assert.equal(text, found[0].text, skill);
   });
 }
@@ -40,7 +41,9 @@ test("the handoff block of connector_driver.py (resume_command and hand_over) is
     const end = text.indexOf("def fetch_or_hand_over(");
     return start >= 0 && end > start ? text.slice(start, end) : null;
   };
-  const found = copies("scripts/connector_driver.py").map(({ skill, text }) => ({ skill, block: block(text) }));
+  const found = modes.map(skill => ({ skill, file: scriptPath(skill, "connector_driver.py") }))
+    .filter(({ file }) => existsSync(file))
+    .map(({ skill, file }) => ({ skill, block: block(readFileSync(file, "utf8")) }));
   const withBlock = found.filter(({ block }) => block !== null);
   assert.ok(withBlock.length >= 2, "at least two copies of connector_driver.py with a handoff block");
   for (const { skill, block } of withBlock) assert.equal(block, withBlock[0].block, `${skill} differs from ${withBlock[0].skill}`);
