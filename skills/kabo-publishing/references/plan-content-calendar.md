@@ -1,12 +1,3 @@
----
-name: plan-content-calendar
-description: "Schedule selected content over up to 91 days, choose a post for a specific slot, export CSV/ICS or prepare reminders. Requires existing ideas and timing evidence. Does not publish."
-license: MIT
-compatibility: "Requires Python 3 and read and write access to a local workspace. Uses no Kabo data tools: every input is an artifact the creator or another Skill already produced in this workspace."
-metadata:
-  version: "0.1.30"
----
-
 # Plan Content Calendar
 
 Turn immutable upstream decisions into a deterministic, reviewable execution plan. `content-calendar.v1`
@@ -53,7 +44,7 @@ For those conversation routes, read `references/advice-and-proposals.md` first, 
   often the account actually posts, and it proposes no topic the account already published. Put the
   account's dated posts (date and title or caption) from those results in `posts.json` and the
   proposed topics in `plan.json`, then run
-  `python3 '<skill directory>/scripts/account_cadence.py' --posts posts.json --plan plan.json`
+  `python3 '<skill directory>/scripts/plan-content-calendar/account_cadence.py' --posts posts.json --plan plan.json`
   (no run directory is needed). Match the observed cadence (a daily poster gets about one post a day,
   not three a week) and say it comes from their history; replace every possible duplicate it lists
   unless the creator asked for a follow-up. When the frequency is unknown, ask once how often they post
@@ -74,7 +65,7 @@ the machine timezone or clock, and ask when an exact instant needs an unknown ti
 artifact-backed request:
 
 ```sh
-python3 '<skill directory>/scripts/static_host.py' init --workspace '<user-workspace>'
+python3 '<skill directory>/scripts/plan-content-calendar/static_host.py' init --workspace '<user-workspace>'
 ```
 
 It prints the run directory, `<run>` below. Copy every upstream artifact the calendar binds
@@ -93,14 +84,14 @@ artifacts or confirmations to pass it.
    from the files:
 
    ```sh
-   cd '<run>' && python3 '<skill directory>/scripts/calendar_ref.py' content-calendar-request.json
+   cd '<run>' && python3 '<skill directory>/scripts/plan-content-calendar/calendar_ref.py' content-calendar-request.json
    ```
 
 2. Validate the request, then build the raw calendar:
 
    ```sh
-   cd '<run>' && python3 '<skill directory>/scripts/validate_content_calendar.py' request content-calendar-request.json --run-root .
-   cd '<run>' && python3 '<skill directory>/scripts/build_content_calendar.py' content-calendar-request.json --run-root . --output content-calendar.raw.json
+   cd '<run>' && python3 '<skill directory>/scripts/plan-content-calendar/validate_content_calendar.py' request content-calendar-request.json --run-root .
+   cd '<run>' && python3 '<skill directory>/scripts/plan-content-calendar/build_content_calendar.py' content-calendar-request.json --run-root . --output content-calendar.raw.json
    ```
 
 3. Export CSV and ICS from that same JSON (this only writes local files and their hashes; it creates no
@@ -108,14 +99,14 @@ artifacts or confirmations to pass it.
    `content-calendar.raw.json` to `content-calendar.json` instead and continue:
 
    ```sh
-   cd '<run>' && python3 '<skill directory>/scripts/export_content_calendar.py' content-calendar.raw.json content-calendar-request.json --run-root . --csv content-calendar.csv --ics content-calendar.ics --output content-calendar.json
+   cd '<run>' && python3 '<skill directory>/scripts/plan-content-calendar/export_content_calendar.py' content-calendar.raw.json content-calendar-request.json --run-root . --csv content-calendar.csv --ics content-calendar.ics --output content-calendar.json
    ```
 
 4. Validate the final calendar and its projections, then render:
 
    ```sh
-   cd '<run>' && python3 '<skill directory>/scripts/validate_content_calendar.py' calendar content-calendar.json content-calendar-request.json --run-root .
-   cd '<run>' && python3 '<skill directory>/scripts/render_content_calendar.py' content-calendar.json content-calendar-request.json --run-root . --output content-calendar.md
+   cd '<run>' && python3 '<skill directory>/scripts/plan-content-calendar/validate_content_calendar.py' calendar content-calendar.json content-calendar-request.json --run-root .
+   cd '<run>' && python3 '<skill directory>/scripts/plan-content-calendar/render_content_calendar.py' content-calendar.json content-calendar-request.json --run-root . --output content-calendar.md
    ```
 
 Never skip the request validator, the deterministic replay check, the final validator or the

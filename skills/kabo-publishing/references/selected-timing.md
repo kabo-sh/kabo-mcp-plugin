@@ -23,10 +23,10 @@ With `analysis/intent.json`, `analysis/selected_idea.json` and the unchanged `an
 first command group is these four non-final steps, in this order:
 
 ```sh
-cd '<run directory>' && python3 '<skill directory>/scripts/build_publish_request.py' --intent analysis/intent.json --history analysis/publish_history.json --output analysis/publish_request.json --selected-idea analysis/selected_idea.json
-cd '<run directory>' && python3 '<skill directory>/scripts/compute_timing.py' analysis/publish_request.json analysis/publish_history.json --full --run-id <run_id> --generated-at <now> --output analysis/publish_recommendation.json
-cd '<run directory>' && python3 '<skill directory>/scripts/validate_publish_recommendation.py' analysis/publish_recommendation.json analysis/publish_history.json analysis/publish_request.json
-cd '<run directory>' && python3 '<skill directory>/scripts/build_publish_schedule.py' analysis/publish_recommendation.json --draft-ref <draft_ref> --now <now> --output analysis/publish_schedule.json
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/build_publish_request.py' --intent analysis/intent.json --history analysis/publish_history.json --output analysis/publish_request.json --selected-idea analysis/selected_idea.json
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/compute_timing.py' analysis/publish_request.json analysis/publish_history.json --full --run-id <run_id> --generated-at <now> --output analysis/publish_recommendation.json
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/validate_publish_recommendation.py' analysis/publish_recommendation.json analysis/publish_history.json analysis/publish_request.json
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/build_publish_schedule.py' analysis/publish_recommendation.json --draft-ref <draft_ref> --now <now> --output analysis/publish_schedule.json
 ```
 
 `<run_id>` is this run's id (the last segment of the run directory), `<draft_ref>` is the
@@ -36,7 +36,7 @@ not validate the final Schedule; when it proposed one, run that check before han
 calendar:
 
 ```sh
-cd '<run directory>' && python3 '<skill directory>/scripts/validate_publish_recommendation.py' analysis/publish_recommendation.json analysis/publish_history.json analysis/publish_request.json --schedule analysis/publish_schedule.json
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/validate_publish_recommendation.py' analysis/publish_recommendation.json analysis/publish_history.json analysis/publish_request.json --schedule analysis/publish_schedule.json
 ```
 
 Only a `recommended` outcome produces a proposed Schedule. For other outcomes validate without

@@ -15,7 +15,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "recommend-publish-timing", "scripts");
+const scripts = path.join(root, "skills", "kabo-publishing", "scripts", "recommend-publish-timing");
 
 function recommendation({ source = "creator_confirmed", start = "18:00", end = "19:00", resolution = "hour", winner = "06-09", outcome = "recommended" } = {}) {
   return {

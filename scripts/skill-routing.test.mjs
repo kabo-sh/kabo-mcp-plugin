@@ -73,3 +73,10 @@ test("merged procedures keep their original run declarations and resolve bundled
     }
   }
 });
+
+test("Publish this post now: explain the limit before offering planning", () => {
+  const entry = read("skills/kabo-publishing/SKILL.md");
+  assert.match(entry, /cannot post or send it/);
+  assert.match(entry, /wait for agreement/);
+  assert.match(entry, /timing-only question ends with timing advice/);
+});

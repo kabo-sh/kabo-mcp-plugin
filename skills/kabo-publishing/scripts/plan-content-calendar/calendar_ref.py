@@ -8,7 +8,7 @@ retyping them is where a Calendar Request went wrong before the validator ever s
 Write each ref's `path` and `schema_version` (an asset ref's `asset_id`, `path` and `media_type`),
 then:
 
-  python3 scripts/calendar_ref.py content-calendar-request.json [--run-root <run dir>]
+  python3 scripts/plan-content-calendar/calendar_ref.py content-calendar-request.json [--run-root <run dir>]
 
 Every ref in the Request gets `artifact_id` and `sha256` from its file; every asset ref gets
 `sha256`. A value that was already there and disagrees with the file is replaced and reported.

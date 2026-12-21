@@ -2,7 +2,7 @@
 
 Before writing the request, read the fields and referenced nested definitions needed for this request mode in `references/content-calendar-request.schema.json` and `references/upstream-selected-idea.v2.schema.json` together. Use the pipeline in `SKILL.md` for command syntax; inspect additional definitions only when needed to resolve a specific uncertainty.
 
-Write all refs relative to one isolated run directory. Every ref must include `path`, `artifact_id`, exact `schema_version`, and SHA-256. Absolute paths and `..` escapes are invalid. Write each ref's `path` and `schema_version` (an asset ref's `asset_id`, `path` and `media_type`), then run `cd '<run>' && python3 '<skill directory>/scripts/calendar_ref.py' content-calendar-request.json`: it reads every `artifact_id` and `sha256` from the files. Never type an id or a hash.
+Write all refs relative to one isolated run directory. Every ref must include `path`, `artifact_id`, exact `schema_version`, and SHA-256. Absolute paths and `..` escapes are invalid. Write each ref's `path` and `schema_version` (an asset ref's `asset_id`, `path` and `media_type`), then run `cd '<run>' && python3 '<skill directory>/scripts/plan-content-calendar/calendar_ref.py' content-calendar-request.json`: it reads every `artifact_id` and `sha256` from the files. Never type an id or a hash.
 
 For every `items[]` entry:
 

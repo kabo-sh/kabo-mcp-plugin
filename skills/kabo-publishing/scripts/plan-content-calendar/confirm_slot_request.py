@@ -7,7 +7,7 @@ confirmation fields, and it must pin both reviewed artifacts by id and SHA-256. 
 reproduce the whole pending Request by hand and type both hashes; one changed field or reordered
 array fails the validator, and a retyped hash pins nothing.
 
-  python3 scripts/confirm_slot_request.py --pending-request pending-request.json \\
+  python3 scripts/plan-content-calendar/confirm_slot_request.py --pending-request pending-request.json \\
     --proposal pending-calendar.json --request-id <new id> --created-at <host time> \\
     --confirmed-at <host time> --item-id <item the Creator confirmed> --output confirm-request.json
 

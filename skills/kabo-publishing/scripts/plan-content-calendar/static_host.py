@@ -11,14 +11,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-SKILL = Path(__file__).resolve().parent.parent
+SKILL = Path(__file__).resolve().parent
+SKILL_ROOT = SKILL.parents[1]
 # This Skill calls no /mcp-pub data tools and has no tool results to stage, so only init is kept;
 # the directory layout stays consistent with other Skills' init, making runs easy to recognise in the same workspace.
 
 
 def init(workspace):
     base = Path(workspace).resolve(strict=True) / ".kabo-runs"
-    if SKILL == base or SKILL in base.parents:
+    if SKILL_ROOT == base or SKILL_ROOT in base.parents:
         raise ValueError("Runs must be outside the installed Skill")
     base.mkdir(mode=0o700, exist_ok=True)
     name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + secrets.token_hex(6)

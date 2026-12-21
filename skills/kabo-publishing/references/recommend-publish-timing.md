@@ -1,14 +1,3 @@
----
-name: recommend-publish-timing
-description: "Find a creator's best publishing days and times from their own history. Report only the precision their data supports."
-license: MIT
-compatibility: "Requires the Kabo MCP server at https://kabo.sh/mcp-pub, Python 3, read and write access to a local workspace, and network access from scripts to kabo.sh and to the signed storage.googleapis.com download links that Kabo tool results return (without it, a host that can save a tool's complete result to a file). Kabo permission: data."
-allowed-tools: get_research_capabilities get_research_data_job get_research_data_download instagram_resolve_profile instagram_list_posts instagram_list_reels youtube_get_channel youtube_list_channel_uploads tiktok_list_account_posts start_skill_run
-metadata:
-  data_results: "staged"
-  preload: "references/answer-rules.md references/creator-result.md references/creator-view-authoring.md"
----
-
 # Recommend Publish Timing
 
 Answer from this creator's own posts, and answer with a time. "I cannot prove an effect" is not an
@@ -45,7 +34,7 @@ If Kabo is disconnected or returns an authentication error, stop immediately. Ne
 a second run for the same request, not even to recover an error.
 
 ```sh
-python3 '<skill directory>/scripts/static_host.py' init --workspace '<user-workspace>'
+python3 '<skill directory>/scripts/recommend-publish-timing/static_host.py' init --workspace '<user-workspace>'
 ```
 
 It prints the run directory. Every later command starts with `cd '<run directory>' &&`, and the ones
@@ -97,7 +86,7 @@ task carries, or call `get_research_capabilities` once per run. The data tools t
   fetched with `--input` in place of `--id`):
 
   ```sh
-  cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/static_host.py' fetch --tool <tool-name> --id=<result id>
+  cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/recommend-publish-timing/static_host.py' fetch --tool <tool-name> --id=<result id>
   ```
 
 - **Anything else** — no ready download, an expired link, a queued job, a refused result — follow
@@ -109,7 +98,7 @@ chained on one line. `connector_id` and `operation` are the fields inside the re
 `instagram-discovery` / `resolve_profile`, `instagram-discovery` / `list_reels`):
 
 ```sh
-cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/persist_many.py' --connector <connector_id> --operation <account operation> --dest snapshot/envelope-01.json --handle <verified handle> --any-status && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/persist_many.py' --connector <connector_id> --operation <history operation> --dest snapshot/envelope-02.json --dest snapshot/envelope-03.json --handle <verified handle> --handle <verified handle> --any-status
+cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/recommend-publish-timing/persist_many.py' --connector <connector_id> --operation <account operation> --dest snapshot/envelope-01.json --handle <verified handle> --any-status && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill directory>/scripts/recommend-publish-timing/persist_many.py' --connector <connector_id> --operation <history operation> --dest snapshot/envelope-02.json --dest snapshot/envelope-03.json --handle <verified handle> --handle <verified handle> --any-status
 ```
 
 One `--dest` per response, in fetch order, and one `--handle` per target. It copies the staged
@@ -136,7 +125,7 @@ command as one chain, without stopping between them to read output (where steps 
 intent, the staging, the placement and the compute command are one stage):
 
 ```sh
-cd '<run directory>' && python3 '<skill directory>/scripts/compute_publish_timing.py' --platform <platform> --window <window> --content-format <content_format> --account-ref <account_ref> --profile-envelope <profile_envelope> --run-id <run_id> --now <now> --draft-ref <draft_ref>
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/compute_publish_timing.py' --platform <platform> --window <window> --content-format <content_format> --account-ref <account_ref> --profile-envelope <profile_envelope> --run-id <run_id> --now <now> --draft-ref <draft_ref>
 ```
 
 It runs six steps in this order and prints each one's output under its name, stopping at the first
@@ -181,9 +170,9 @@ the engine. Then run the second command group, the same for both operations, in 
 one chain with that file (where steps run as a stage, the file and the three commands are one stage):
 
 ```sh
-cd '<run directory>' && python3 '<skill directory>/scripts/validate_creator_shape.py' analysis/creator-task-result.json analysis/publish_recommendation.json
-cd '<run directory>' && python3 '<skill directory>/scripts/render_timing_report.py' analysis/publish_recommendation.json report --result analysis/creator-task-result.json
-cd '<run directory>' && python3 '<skill directory>/scripts/validate_creator_report.py' report/PUBLISH_TIMING.md
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/validate_creator_shape.py' analysis/creator-task-result.json analysis/publish_recommendation.json
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/render_timing_report.py' analysis/publish_recommendation.json report --result analysis/creator-task-result.json
+cd '<run directory>' && python3 '<skill directory>/scripts/recommend-publish-timing/validate_creator_report.py' report/PUBLISH_TIMING.md
 ```
 
 The first two are non-final. `validate_creator_report.py` is the final step, and its deliverable

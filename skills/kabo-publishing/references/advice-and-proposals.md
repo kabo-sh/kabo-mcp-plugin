@@ -32,7 +32,7 @@ account, not from a default:
 - **Cadence.** Use how often the account actually posts. Write the dated posts from the results to
   `posts.json` (`{"as_of": "<creator's today>", "posts": [{"published_at": "YYYY-MM-DD", "title": "<title or caption>"}]}`)
   and the draft's topics to `plan.json` (`{"days": 30, "topics": ["…"]}`), then run
-  `python3 '<skill directory>/scripts/account_cadence.py' --posts posts.json --plan plan.json`.
+  `python3 '<skill directory>/scripts/plan-content-calendar/account_cadence.py' --posts posts.json --plan plan.json`.
   It returns posts per week over the last four weeks and the number of posts the window should hold.
   Plan that many and say the cadence follows their posting history. When it reports the cadence as
   unknown, ask once how often they post, or give the plan with the cadence labelled as an assumption.

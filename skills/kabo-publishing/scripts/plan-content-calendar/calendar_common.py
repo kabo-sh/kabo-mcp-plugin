@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-PACKAGE_ROOT = Path(__file__).resolve().parent.parent
+PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 REQUEST_SCHEMA = PACKAGE_ROOT / "references" / "content-calendar-request.schema.json"
 CALENDAR_SCHEMA = PACKAGE_ROOT / "references" / "content-calendar.schema.json"
 # Upstream contracts ship flat beside this Skill's own schemas, prefixed upstream-.
