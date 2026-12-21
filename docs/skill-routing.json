@@ -53,7 +53,7 @@
       "research-tiktok-trends",
       "research-youtube-trends"
     ],
-    "description": "Research trends, viral videos, rising creators, sounds and niche patterns on Instagram Reels, TikTok and YouTube. Use for TikTok trends, YouTube hits, single or cross-platform comparisons, and trend requests with no platform specified."
+    "description": "Research trends across platforms or on one channel. Find trending Instagram Reels, TikTok trends, YouTube hits, viral videos, rising creators, sounds and niche patterns. Use for trend requests with no platform specified and for separate or combined reports."
   },
   "kabo-research-competitors": {
     "from": [
@@ -75,7 +75,7 @@
       "recommend-publish-timing",
       "plan-content-calendar"
     ],
-    "description": "Find the best publishing days and times from account history, schedule selected content on a calendar, pick a post for a slot, export CSV/ICS or plan reminders. For requests to publish a post, explain the limit and offer planning only."
+    "description": "Find the best time to publish a post using account history and compare publishing days and times, schedule selected content on a calendar, pick a post for a slot, export CSV/ICS or plan reminders. For requests to publish a post, explain the limit and offer planning only."
   },
   "kabo-business": {
     "from": [

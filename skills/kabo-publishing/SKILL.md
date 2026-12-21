@@ -1,6 +1,6 @@
 ---
 name: kabo-publishing
-description: "Find the best publishing days and times from account history, schedule selected content on a calendar, pick a post for a slot, export CSV/ICS or plan reminders. For requests to publish a post, explain the limit and offer planning only."
+description: "Find the best time to publish a post using account history and compare publishing days and times, schedule selected content on a calendar, pick a post for a slot, export CSV/ICS or plan reminders. For requests to publish a post, explain the limit and offer planning only."
 license: MIT
 compatibility: "Requires Python 3 and a writable workspace. Data tools require the Kabo MCP server at https://kabo.sh/mcp-pub and access to kabo.sh and storage.googleapis.com or complete saved tool results. Kabo permission: data."
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download instagram_resolve_profile instagram_list_posts instagram_list_reels youtube_get_channel youtube_list_channel_uploads tiktok_list_account_posts start_skill_run
