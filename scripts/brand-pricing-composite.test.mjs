@@ -1,7 +1,7 @@
 import { scriptPath } from "./skill-paths.mjs";
 // optimize-creator-brand and price-creator-brand-deals have no driver: the model calls the composite fetch tool
 // (KS9) once directly, static_host.py retrieves by id and splits it to disk, and place_composite.py places the
-// files byte for byte into snapshot/ in call order. The two copies of place_composite.py are identical, and both
+// files byte for byte into snapshot/ in call order. Both modes share the placement script and
 // are run here; then each is wired to its own downstream (pricing's account facts, the brand pack's projection,
 // the visual spec placing pages by source_id), confirming the placed files are exactly the input the downstream
 // needs. No network: goes to disk through the stage fallback.
@@ -14,7 +14,6 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = (skill) => scriptPath(skill);
 const NOW = Math.floor(Date.now() / 1000);
 const DAY = 86400;
 const SKILLS = ["price-creator-brand-deals", "optimize-creator-brand"];
@@ -76,9 +75,8 @@ async function stage(skill, run, tool, result) {
   assert.equal(staged.code, 0, staged.out);
 }
 
-test("the two place_composite.py copies are identical", async () => {
-  const [a, b] = await Promise.all(SKILLS.map((skill) => readFile(scriptPath(skill, "place_composite.py"))));
-  assert.ok(a.equals(b));
+test("both modes use the shared placement script", async () => {
+  assert.equal(scriptPath(SKILLS[0], "place_composite.py"), scriptPath(SKILLS[1], "place_composite.py"));
 });
 
 for (const skill of SKILLS) {

@@ -61,7 +61,7 @@ the machine timezone or clock, and ask when an exact instant needs an unknown ti
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. Reserve exactly one run per
+`<skill directory>` is the folder holding the root `SKILL.md`. Reserve exactly one run per
 artifact-backed request:
 
 ```sh

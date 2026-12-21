@@ -30,7 +30,7 @@ If Kabo is disconnected or returns an authentication error, stop immediately. Ne
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. One run serves one request: never reserve
+`<skill directory>` is the folder holding the root `SKILL.md`. One run serves one request: never reserve
 a second run for the same request, not even to recover an error.
 
 ```sh

@@ -12,7 +12,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "verify-platform-rule", "scripts");
+const scripts = path.join(root, "skills", "kabo-business", "scripts", "verify-platform-rule");
 const SOURCES = ["instagram.originality", "instagram.reels_feature"];
 const FETCH = ["fetch", "--platform", "instagram", "--sources", ...SOURCES, "--language", "en"];
 

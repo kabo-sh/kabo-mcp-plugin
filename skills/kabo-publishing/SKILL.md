@@ -14,7 +14,7 @@ metadata:
 
 When supported, use a foreground sub-agent and wait for its final result. Otherwise follow the same procedure in the main thread.
 
-Choose the procedure before any data call. Follow only the selected procedure, including its input checks, tool requirements and stopping conditions. Resolve all paths beginning with `scripts/` or `references/` from this Skill's directory.
+Choose the procedure before any data call. Follow only the selected procedure, including its input checks, tool requirements and stopping conditions. Resolve all paths beginning with `scripts/` or `references/` from this Skill's directory. Section and step references in supporting files refer to the selected procedure. For a bare script filename, use the procedure's mode directory first, then the shared scripts directory.
 
 For an explicit request to publish, schedule a live post or send a reminder, explain that Kabo cannot post or send it. Offer a calendar, export or handoff and wait for agreement before substituting a planning task. A timing-only question ends with timing advice. Build a calendar only for a requested schedule with selected material. If both are requested, finish timing first and carry its evidence into planning.
 

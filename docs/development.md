@@ -19,44 +19,43 @@ INSTALL.md                      # Installation steps written for an AI assistant
 CHANGELOG.md                    # Version history
 ```
 
-The twenty-two Skills cover video analysis, standard and deep account reviews, scripts and packaging,
+The thirteen plugin Skills cover video analysis, standard and deep account reviews, scripts and packaging,
 content ideas, Instagram/TikTok/YouTube trends, creator/TikTok competitor research, reach-drop
 diagnosis, publish-timing recommendations, platform monetization plans, official platform rule checks,
-brand identity options and media kits, content calendars, brand-deal pricing, thumbnail reviews (`review-thumbnail`), and `remake-viral-video`, which remakes a viral talking-head or voice-over video of 10 minutes or less
+brand identity options and media kits, content calendars, brand-deal pricing, thumbnail reviews (`kabo-thumbnail`), and `kabo-make-video`, which remakes a viral talking-head or voice-over video of 10 minutes or less
 (talking videos may cut to screen recordings or show a product) with the creator in it. Three more form a daily routine
-for a creator: `start-with-kabo` (first session: link one public account, read its posts, propose content pillars for the
-creator to confirm and save them to Kabo, give today's picks, offer three daily jobs), `pick-daily-viral-videos` (three picks a day
-from Kabo's daily "for you" list, never repeated) and `review-new-posts` (a 24-hour review of each new post plus a daily
+for a creator: `kabo-get-started` (first session: link one public account, read its posts, propose content pillars for the
+creator to confirm and save them to Kabo, give today's picks, offer three daily jobs), `kabo-daily-picks` (three picks a day
+from Kabo's daily "for you" list, never repeated) and `kabo-new-post-review` (a 24-hour review of each new post plus a daily
 account recap). See
 [skills.lock.json](../skills.lock.json) for exact IDs and source versions. All hosts use the
 same Skills.
 
-`diagnose-reach-drop`, `recommend-publish-timing`, `plan-platform-monetization` and
-`verify-platform-rule` are included in 1.0.9. Their complete cross-host acceptance is still pending;
-Current release acceptance focuses on short-window content-language checks and user-approved cross-language searches.
-`verify-platform-rule` needs the `official_page_render_page` tool on `/mcp-pub` (restored by kabo#1817).
-`optimize-creator-brand`, `plan-content-calendar` and `price-creator-brand-deals` are ported from
-creator-skills; their cross-host acceptance is pending.
+The [routing contract](skill-routing.json) maps the 22 original workflows to 13 entries.
+Keep each description in sync with its SKILL.md. Procedures under `references/` select the original
+run ID for statistics. Scripts shared by modes live directly under `scripts/` and mode-specific
+scripts live under `scripts/<original-id>/`. Test the description replay with
+`node --test scripts/skill-routing.test.mjs`. Real-host routing acceptance is separate.
 
-`start-with-kabo`, `pick-daily-viral-videos` and `review-new-posts` keep their state in the workspace
+`kabo-get-started`, `kabo-daily-picks` and `kabo-new-post-review` keep their state in the workspace
 (`kabo-library/<platform>-<handle>/`) through a shared `creator_library.py`; the three copies are identical. In the
 first session the assistant proposes 2 to 4 content pillars from the account's posts, the creator confirms or changes
 them, and the whole set is saved to Kabo once (`update_content_preferences` with `declare_pillars`). From then on Kabo
 holds the pillars (read back with `get_creator_profile` and `pillars: true`) and uses them for the daily picks; the
 local library is only a copy. If the save fails, the pillars stay on this computer and are saved the next time the
 Skill can. Kabo's own statistics (signature content) are shown only as a reference. The daily picks come only from
-`get_for_you_videos`; `pick-daily-viral-videos` only chooses which three of Kabo's videos to show each day and
-remembers which were shown. `review-new-posts` refreshes the pillars from Kabo on every run, and builds its own
+`get_for_you_videos`; `kabo-daily-picks` only chooses which three of Kabo's videos to show each day and
+remembers which were shown. `kabo-new-post-review` refreshes the pillars from Kabo on every run, and builds its own
 library when none exists. The
 Skills are written to run unattended from a host's own scheduled tasks and never post, comment or message anyone.
-Host-specific scheduling notes live in `skills/start-with-kabo/references/host-schedules.md`.
+Host-specific scheduling notes live in `skills/kabo-get-started/references/host-schedules.md`.
 
 `get_for_you_videos` (`workspace:read`) and `prepare_creator_profile` (`workspace:write`) come from kabo-sh/kabo#2176
 and are pinned in `contracts/directory-mcp/`. Building the profile needs write access to the creator's Kabo account,
-so it happens only in the first session; the scheduled jobs run only `pick-daily-viral-videos` and `review-new-posts`.
+so it happens only in the first session; the scheduled jobs run only `kabo-daily-picks` and `kabo-new-post-review`.
 The new flow has been tested offline; real-host acceptance is still pending.
 
-`remake-viral-video` uses the `start_remake_video`, `get_remake_video` and `render_remake_video`
+`kabo-make-video` uses the `start_remake_video`, `get_remake_video` and `render_remake_video`
 tools on `/mcp-pub`, plus `edit_remake_video` to change a delivered video and `start_video_project`,
 `make_video_step` and `finish_video_project` to build a video outside the remake formats step by step. Its scripts download the brief and the finished MP4 from the same signed
 `storage.googleapis.com` links as evidence downloads; there is no `stage` fallback for them.

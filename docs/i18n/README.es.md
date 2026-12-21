@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://kabo.sh/?utm_source=github&utm_medium=referral&utm_campaign=202611_mcp_plugin_readme&utm_content=readme_hero">
-    <img src="../readme/hero.gif" alt="Kabo. Descubre qué videos despegan. Entiende por qué. Haz el tuyo. Selecciones diarias, revisiones de cuenta y remakes de videos virales contigo frente a la cámara, en el asistente de IA que ya usas, en tu computadora o en tu teléfono. 4 asistentes de IA (Claude, ChatGPT, Grok Bot, Muse), 21 skills para creadores, 3 plataformas (YouTube, Instagram, TikTok)." width="100%" />
+    <img src="../readme/hero.gif" alt="Kabo. Descubre qué videos despegan. Entiende por qué. Haz el tuyo. Selecciones diarias, revisiones de cuenta y remakes de videos virales contigo frente a la cámara, en el asistente de IA que ya usas, en tu computadora o en tu teléfono. 4 asistentes de IA (Claude, ChatGPT, Grok Bot, Muse), 13 skills para creadores, 3 plataformas (YouTube, Instagram, TikTok)." width="100%" />
   </a>
 </p>
 
@@ -23,7 +23,7 @@
   <a href="https://github.com/kabo-sh/kabo-mcp-plugin/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/kabo-sh/kabo-mcp-plugin?style=flat&color=blueviolet&label=release" /></a>
   <a href="../../LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat" /></a>
   <a href="#install"><img alt="works with" src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Grok%20Bot%20%C2%B7%20Muse-black?style=flat" /></a>
-  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-22-d8ff74?style=flat" /></a>
+  <a href="#what-you-can-do"><img alt="skills" src="https://img.shields.io/badge/skills-13-d8ff74?style=flat" /></a>
   <a href="#install"><img alt="install" src="https://img.shields.io/badge/install-1%20message-green?style=flat" /></a>
 </p>
 
@@ -42,7 +42,7 @@
 <p align="center"><a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Español</b> · <a href="README.pt-BR.md">Português</a></p>
 
 Kabo es un socio de IA para creadores de YouTube, Instagram y TikTok. Este repositorio es el plugin de Kabo:
-una sola conexión a Kabo y veintidós Skills para creadores que funcionan dentro del asistente de IA que ya usas.
+una sola conexión a Kabo y trece Skills para creadores que funcionan dentro del asistente de IA que ya usas.
 Hay dos cosas que lo distinguen:
 
 - **Un solo Kabo, cuatro asistentes.** La misma cuenta, el mismo perfil guardado y los mismos Skills funcionan en
@@ -177,8 +177,8 @@ y leer los resultados cuando lleguen.
 | **Decidir qué hacer a continuación** | Ideas de contenido a partir de tu cuenta, las tendencias y la competencia, y luego el guion, el gancho y el título de la que elijas | `kabo-content-ideas` · `kabo-script` |
 | **Revisar miniaturas** | Diez comprobaciones de aprobado o suspenso sobre una a tres miniaturas subidas, con un motivo y un arreglo para cada una, los primeros cambios que hacer y qué candidata usar | `kabo-thumbnail` |
 | **Planear cuándo publicar** | Un calendario de contenido y horarios de publicación basados en tu propio historial | `kabo-publishing` |
-| **Construir la marca y cobrar** | Nombres, biografías y un media kit; umbrales de monetización; precios por concepto para el brief de una marca | `optimize-creator-brand` · `plan-platform-monetization` · `price-creator-brand-deals` |
-| **Comprobar una regla de plataforma** | Verifica una regla, un umbral o un rumor en las páginas de ayuda oficiales, con citas y fechas | `verify-platform-rule` |
+| **Construir la marca y cobrar** | Nombres, biografías y un media kit; umbrales de monetización; precios por concepto para el brief de una marca | `kabo-business` |
+| **Comprobar una regla de plataforma** | Verifica una regla, un umbral o un rumor en las páginas de ayuda oficiales, con citas y fechas | `kabo-business` |
 
 Pregunta con lenguaje natural. No necesitas nombrar un Skill.
 

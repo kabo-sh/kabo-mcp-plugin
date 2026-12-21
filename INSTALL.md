@@ -22,6 +22,10 @@ What gets installed:
 2. The Skill folders under `skills/` in this repository (branch `stable`). Each Skill is a folder with a
    `SKILL.md` and Python 3 scripts. Keep every file; `SKILL.md` alone is not enough.
 
+## Updating existing installs
+
+The plugin now exposes 13 task names. Use the [old-to-new mapping](docs/skill-routing.json) to update saved prompts and scheduled jobs. Old names have no aliases. The installer removes a previous managed folder after installing its replacement. Check any unmarked or locally edited folders it reports before retiring them manually. On hosts that store their own Skill entries, replace the old entries with the new names.
+
 ## Claude Code
 
 ```sh
@@ -43,8 +47,7 @@ codex plugin marketplace add kabo-sh/kabo-mcp-plugin
 codex plugin add kabo@kabo-plugin-openai
 ```
 
-The user signs in to Kabo when prompted, then opens a new task so the tools and Skills load. Starting
-with 1.0.46, Codex's Setup entry point runs `kabo-get-started`. After a terminal install, the user can
+The user signs in to Kabo when prompted, then opens a new task so the tools and Skills load. Codex's Setup entry point runs `kabo-get-started`. After a terminal install, the user can
 also ask Codex to "Use Kabo to get me started." If an existing Codex connection expired, lost tools, or was connected before write access, reconnect once from the same host and the same `CODEX_HOME`/config directory with all permissions, finish browser authorization, and then open a new task (older tasks continue without the Kabo tools):
 
 ```sh

@@ -61,6 +61,10 @@ def inputs(platform):
 
 
 class GoalAndColdStartTest(unittest.TestCase):
+    def test_shared_allocation_cli_loads_outside_the_mode_directory(self):
+        script = RUNTIME / "kabo-research-trends/scripts/allocate_signature_content.py"
+        subprocess.run([sys.executable, "-I", "-B", str(script), "--help"], check=True, capture_output=True)
+
     def test_current_goal_queries_do_not_need_historical_seeds(self):
         for platform in ("instagram", "tiktok", "youtube"):
             with self.subTest(platform=platform):

@@ -37,9 +37,9 @@ test("the Skills that ship scripts or references are found", () => {
 });
 
 for (const [id, files] of skills) {
+  // The Web publisher rejects merged entries. The plugin package budget applies to those.
+  if (files.some(file => /^scripts\/[^/]+\/static_host\.py$/.test(file.relative))) continue;
   test(`${id} fits the Web sandbox's file limits`, () => {
-    // Plugin-only merged entries are never sent to the Web sandbox.
-    if (files.some(file => file.relative.match(/^scripts\/[^/]+\/static_host\.py$/))) return;
     assert.ok(files.length <= FILES_MAX, `${id} has ${files.length} files under scripts/ and references/; Web delivers at most ${FILES_MAX}`);
     for (const file of files) {
       assert.match(file.relative, PATH, `${id}/${file.relative} is not a path Web can deliver`);

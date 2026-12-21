@@ -33,7 +33,7 @@ scripts it ran.
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. Reserve exactly one run per request:
+`<skill directory>` is the folder holding the root `SKILL.md`. Reserve exactly one run per request:
 
 ```sh
 python3 '<skill directory>/scripts/analyze-tiktok-competitors/static_host.py' init --workspace '<user workspace>'

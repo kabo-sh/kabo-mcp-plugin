@@ -28,8 +28,8 @@ permission to invent a market.
 
 | Missing evidence | Skill that produces it |
 | --- | --- |
-| Dated trend or demand evidence for a platform | `kabo-research-trends`, `kabo-research-trends`, `kabo-research-trends` |
-| Comparable supply, competitor formats | `kabo-research-competitors`, `kabo-research-competitors` |
+| Dated trend or demand evidence for a platform | `kabo-research-trends` |
+| Comparable supply, competitor formats | `kabo-research-competitors` |
 | The creator's own account history and profile | `kabo-review-account` |
 | One video's content, transcript, frames | `kabo-diagnose-video` |
 | Market, search-volume or buyer evidence | none in this release: a coverage gap |

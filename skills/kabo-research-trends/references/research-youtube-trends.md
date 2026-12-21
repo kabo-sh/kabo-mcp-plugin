@@ -36,12 +36,9 @@ the matching account's accepted languages,
 and apply the independent language check in `references/short-window-topic-gate.md` before ranking.
 The report language never changes which video languages are acceptable.
 
-## Platform selection
-
-
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. Before the first data call, reserve
+`<skill directory>` is the folder holding the root `SKILL.md`. Before the first data call, reserve
 exactly one run per request:
 
 ```sh

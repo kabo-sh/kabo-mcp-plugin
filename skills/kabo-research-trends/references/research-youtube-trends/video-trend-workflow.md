@@ -1,10 +1,8 @@
 # YouTube video-trend workflow (longer windows)
 
-Read this whole file before `drive.py start`. It holds what each stage of the longer-window scan
-does and every rule for your judgments: the frozen Request with its query plan, the relevance Gate,
-and the synthesis (and, only when the first collection fails coverage, a replacement plan).
-`<run directory>` and `<skill directory>` are the absolute paths from *Running commands* in
-`SKILL.md`.
+Read this file before `drive.py start`. It covers the frozen Request, query plan, relevance Gate,
+synthesis and a replacement plan if coverage fails. Use the absolute paths defined under
+*Running commands* in the YouTube procedure.
 
 If the requested window is seven days or shorter and the user wants recent hot videos to copy,
 stop this workflow and use the short-window route (`references/research-youtube-trends/short-window.md`) only. Never call

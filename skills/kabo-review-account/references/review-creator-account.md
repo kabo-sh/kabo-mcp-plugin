@@ -57,7 +57,7 @@ apply these rules to its forecast portion and keep every supported finding.
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. One run serves one request (a question, a
+`<skill directory>` is the folder holding the root `SKILL.md`. One run serves one request (a question, a
 window and an account): never reserve a second run for it, and start a different request in a new run.
 
 ```sh
