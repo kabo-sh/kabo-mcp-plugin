@@ -1,3 +1,4 @@
+import { scriptPath, skillPath, instructions } from "./skill-paths.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -13,7 +14,7 @@ import Ajv from "ajv";
 // aggregate tools. Tests only script behavior and adds no spec gate.
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = (id) => path.join(root, "skills", id, "scripts");
+const scripts = (id) => scriptPath(id);
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
 // The combined fetch arguments handed over are validated whole against the pinned inputSchema (format is
@@ -114,7 +115,7 @@ test("RTT static_host: all three answering routes of lookup_tiktok_video can be 
   // still be rejected.
   assert.equal(pinned.has("tiktok_discovery_get_video_by_share_url"), false);
   assert.match((await stage(RTT, run, "tiktok_discovery_get_video_by_share_url", result(raw))).stderr, /Not a declared evidence tool/);
-  const allowed = (await readFile(path.join(root, "skills", RTT, "SKILL.md"), "utf8")).match(/^allowed-tools: (.*)$/m)[1].split(" ");
+  const allowed = (await readFile(skillPath(RTT, "SKILL.md"), "utf8")).match(/^allowed-tools: (.*)$/m)[1].split(" ");
   assert.ok(allowed.includes("lookup_tiktok_video") && allowed.includes("get_research_data_download"));
   assert.equal(allowed.includes("tiktok_discovery_get_video_by_share_url"), false);
   for (const name of allowed) assert.ok(pinned.has(name), `${name} is not in the pinned tools/list`);
@@ -296,7 +297,7 @@ test("a re-signed result is placed per its original operation: the get_research_
     data: { rows: [{ id: "UC1", title: "Channel" }] } };
   const staged = await stage(skill, run, "get_research_data_download", { structuredContent: { download: { status: "unavailable", reason: "too_large" }, result: channel } });
   assert.equal(staged.exit, 0, staged.stderr);
-  python([path.join(scripts(skill), "persist_envelope.py"), "--connector", "youtube-public", "--operation", "get_channel", "--any-status", "--dest", "channel.json"], { cwd: run, run });
+  python([scriptPath(skill, "persist_envelope.py"), "--connector", "youtube-public", "--operation", "get_channel", "--any-status", "--dest", "channel.json"], { cwd: run, run });
   assert.deepEqual(JSON.parse(await readFile(path.join(run, "channel.json"), "utf8")).data, channel.data);
 });
 
@@ -324,7 +325,7 @@ print(json.dumps(sorted(plain, key=lambda key: h.CONNECTOR_TOOLS[key].startswith
     const signed = (value) => ({ structuredContent: { download: { status: "unavailable", reason: "too_large" }, result: value } });
     const staged = await stage(skill, run, "get_research_data_download", signed(envelope));
     assert.equal(staged.exit, 0, `${skill}: ${staged.stderr}`);
-    python([path.join(scripts(skill), "persist_envelope.py"), "--connector", connector, "--operation", operation, "--any-status", "--dest", "placed.json"], { cwd: run, run });
+    python([scriptPath(skill, "persist_envelope.py"), "--connector", connector, "--operation", operation, "--any-status", "--dest", "placed.json"], { cwd: run, run });
     assert.deepEqual(JSON.parse(await readFile(path.join(run, "placed.json"), "utf8")).data, envelope.data, skill);
     const refused = await stage(skill, run, "get_research_data_download", signed({ ...envelope, connector_id: "nowhere", operation: "nothing" }));
     assert.equal(refused.exit, 1, skill);
@@ -422,7 +423,7 @@ test("trends driver with profile: the include values handed off are all in the p
   // inputSchema, include values are in the enum, and effective is a boolean switch.
   const profileInput = pinned.get("get_creator_profile").inputSchema;
   for (const skill of Object.keys(TRENDS)) {
-    const text = await readFile(path.join(root, "skills", skill, "SKILL.md"), "utf8");
+    const text = instructions(skill);
     assert.match(text, /`get_creator_profile` with `\{"account_id": …, "include":\s+\["content_profile"\], "effective": true\}`/, skill);
     assert.ok(profileInput.properties.account_id && profileInput.properties.include.items.enum.includes("content_profile"));
     assert.equal(profileInput.properties.effective.type, "boolean");
@@ -495,7 +496,7 @@ test("profile edits: the read switch and the write tool are both in the pinned t
   // tables of these four docs do not include it.
   assert.deepEqual(write.inputSchema.properties.action.enum, [...Object.keys(ACTION_FIELDS), "declare_pillars"]);
 
-  const texts = await Promise.all(EDITING.map((skill) => readFile(path.join(root, "skills", skill, "references/profile-edits.md"), "utf8")));
+  const texts = await Promise.all(EDITING.map((skill) => readFile(skillPath(skill, "references/profile-edits.md"), "utf8")));
   for (const text of texts) assert.equal(text, texts[0]);
   const rows = texts[0].split("\n").filter((line) => /^\| `[a-z_]+` \|/.test(line) && !line.startsWith("| `action` |"));
   const properties = Object.keys(write.inputSchema.properties);
@@ -508,7 +509,7 @@ test("profile edits: the read switch and the write tool are both in the pinned t
   for (const [action, fields] of Object.entries(ACTION_FIELDS)) assert.deepEqual(table[action].sort(), [...fields].sort(), action);
   for (const name of ["account_id", "expected_version", "action"]) assert.match(texts[0], new RegExp(`\`${name}\``));
   for (const skill of EDITING) {
-    const text = await readFile(path.join(root, "skills", skill, "SKILL.md"), "utf8");
+    const text = instructions(skill);
     const front = text.match(/^---\n([\s\S]*?)\n---/)[1];
     assert.ok(front.match(/^allowed-tools: (.*)$/m)[1].split(" ").includes("update_content_preferences"), skill);
     assert.match(front.match(/^compatibility: (.*)$/m)[1], /workspace:write/, skill);

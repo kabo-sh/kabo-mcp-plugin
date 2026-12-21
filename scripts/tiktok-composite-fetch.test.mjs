@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 // The two TikTok Skills now fetch data through backend composite tools (docs/skills-spec.md KS9):
 // the discover of research-tiktok-trends used to take two handoff rounds (per-intent sort 0 + the D-1 daily chart, then sort 1 + D-2 when the chart was empty),
 // and rank used up to 12 list_account_posts; analyze-tiktok-competitors used four searches in discover and five histories in content.
@@ -14,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = (skill) => path.join(root, "skills", skill, "scripts");
+const scripts = (skill) => scriptPath(skill);
 const pinned = new Map(JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/tools-list.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
 const validate = (name) => new Ajv({ allErrors: true, strict: false, logger: false, validateFormats: false }).compile(pinned.get(name).inputSchema);
 const RTT = "research-tiktok-trends";

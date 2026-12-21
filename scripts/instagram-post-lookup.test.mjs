@@ -1,3 +1,4 @@
+import { scriptPath, instructions } from "./skill-paths.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,7 +19,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 const MIGRATED = ["kabo-diagnose-video", "analyze-creator-competitors", "research-instagram-trends"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = (id) => path.join(root, "skills", id, "scripts");
+const scripts = (id) => scriptPath(id);
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const POST_URL = "https://www.instagram.com/creator/reel/DeZrE2phzDx/?igsh=abc";
 const CANONICAL = "https://www.instagram.com/reel/DeZrE2phzDx/";
@@ -143,7 +144,7 @@ test("static_host: envelopes from both lookup_instagram_post routes can be stage
       assert.equal(legacy.exit, 1);
       assert.match(legacy.stderr, /Not a declared evidence tool/);
     }
-    const body = await readFile(path.join(root, "skills", skill, "SKILL.md"), "utf8");
+    const body = instructions(skill);
     const allowed = body.match(/^allowed-tools: (.*)$/m)[1].split(" ");
     assert.ok(allowed.includes("lookup_instagram_post"));
     assert.equal(allowed.includes("instagram_get_post") || allowed.includes("instagram_detail_get_post"), false);

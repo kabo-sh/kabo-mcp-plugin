@@ -1,3 +1,4 @@
+import { modes } from "./skill-paths.mjs";
 // Mechanical gate for the backend closed loop of data-fetch orchestration (docs/skills-spec.md KS9); both
 // are ratchets that only go down:
 // 1. Handover rounds: every call of a hand-over helper (any name starting with `fetch_round`,
@@ -22,7 +23,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const scripts = () =>
   execFileSync("git", ["ls-files", "-z", "--", "skills"], { cwd: root, encoding: "utf8" })
     .split("\0")
-    .filter((file) => /^skills\/[^/]+\/scripts\/[^/]+\.py$/.test(file));
+    .filter((file) => /^skills\/[^/]+\/scripts\/(?:[^/]+\/)*[^/]+\.py$/.test(file));
 const text = (file) => readFileSync(path.join(root, file), "utf8");
 
 export const HANDOVER_CALL = /\b(?:fetch_round|fetch_or_hand_over|hand_over)\w*\(/;
@@ -65,7 +66,8 @@ export function handoverSites(files = scripts()) {
   const counts = {};
   for (const file of files) {
     if (file.endsWith("/connector_driver.py")) continue; // The definition site, not the call site
-    const skill = file.split("/")[1];
+    const parts = file.split("/");
+    const skill = parts.length > 4 && modes.includes(parts[3]) ? parts[3] : parts[1];
     for (const line of text(file).split("\n")) {
       if (HANDOVER_CALL.test(line) && !/^\s*(?:def\s|#)/.test(line)) counts[skill] = (counts[skill] ?? 0) + 1;
     }

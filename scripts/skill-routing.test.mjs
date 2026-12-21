@@ -57,3 +57,19 @@ for (const [request, phrase, original] of requests) {
     assert.deepEqual(matches(descriptions), Object.keys(routes).filter(id => routes[id].from.includes(original)));
   });
 }
+
+test("merged procedures keep their original run declarations and resolve bundled resources", () => {
+  for (const [id, route] of Object.entries(routes)) {
+    const entry = read("skills/" + id + "/SKILL.md");
+    if (route.from.length > 1) assert.ok(entry.length <= 21000, id);
+    for (const mode of route.from) {
+      const file = "references/" + mode + ".md";
+      if (route.from.length > 1) assert.ok(entry.includes(file), mode);
+      const procedure = route.from.length === 1 ? entry : read("skills/" + id + "/" + file);
+      if (procedure.includes("`start_skill_run`")) assert.ok(procedure.includes("`skill_id` `" + mode + "`"), mode);
+      for (const [, resource] of procedure.matchAll(/\b((?:references|scripts)\/[\w./-]+\.(?:py|md|json))\b/g)) {
+        assert.ok(read("skills/" + id + "/" + resource).length, resource);
+      }
+    }
+  }
+});

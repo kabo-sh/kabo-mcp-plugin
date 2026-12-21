@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 // The short-window fetch of research-youtube-trends is one backend composite call, collect_youtube_recent_videos (docs/skills-spec.md KS9):
 // search -> dedupe -> get_video in blocks of 50 are all finished by the backend. After static_host.py stage splits it,
 // complete_youtube_short_window.py place writes the searches as envelope-NN.json and the details as envelope-detail-NN.json
@@ -12,7 +13,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "research-youtube-trends", "scripts");
+const scripts = path.join(root, "skills", "kabo-research-trends", "scripts", "research-youtube-trends");
 const SINCE = "2026-10-26T00:00:00Z";
 const UNTIL = "2026-11-02T00:00:00Z";
 const HEAT = "2026-10-03T00:00:00Z";
@@ -21,7 +22,7 @@ function python(script, args, { cwd, run } = {}) {
   const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
   delete env.KABO_STATIC_RUN_DIR;
   if (run) env.KABO_STATIC_RUN_DIR = run;
-  const result = spawnSync("python3", ["-B", path.join(scripts, script), ...args], { cwd, env, encoding: "utf8" });
+  const result = spawnSync("python3", ["-B", scriptPath("research-youtube-trends", script), ...args], { cwd, env, encoding: "utf8" });
   return { code: result.status, out: result.stdout + result.stderr };
 }
 

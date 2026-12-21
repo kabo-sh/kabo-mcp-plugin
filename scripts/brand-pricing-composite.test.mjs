@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 // optimize-creator-brand and price-creator-brand-deals have no driver: the model calls the composite fetch tool
 // (KS9) once directly, static_host.py retrieves by id and splits it to disk, and place_composite.py places the
 // files byte for byte into snapshot/ in call order. The two copies of place_composite.py are identical, and both
@@ -13,13 +14,13 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = (skill) => path.join(root, "skills", skill, "scripts");
+const scripts = (skill) => scriptPath(skill);
 const NOW = Math.floor(Date.now() / 1000);
 const DAY = 86400;
 const SKILLS = ["price-creator-brand-deals", "optimize-creator-brand"];
 
 function python(skill, script, args, { cwd, run } = {}) {
-  const result = spawnSync("python3", [path.join(scripts(skill), script), ...args], {
+  const result = spawnSync("python3", [scriptPath(skill, script), ...args], {
     cwd, encoding: "utf8",
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", ...(run ? { KABO_STATIC_RUN_DIR: run } : {}) },
   });
@@ -76,7 +77,7 @@ async function stage(skill, run, tool, result) {
 }
 
 test("the two place_composite.py copies are identical", async () => {
-  const [a, b] = await Promise.all(SKILLS.map((skill) => readFile(path.join(scripts(skill), "place_composite.py"))));
+  const [a, b] = await Promise.all(SKILLS.map((skill) => readFile(scriptPath(skill, "place_composite.py"))));
   assert.ok(a.equals(b));
 });
 

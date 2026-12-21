@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 // review-creator-account and diagnose-reach-drop fetch their data through one backend composite call,
 // collect_account_history (KS9): the driver emits only a single call: line (its input pins each skill's sample
 // rules), the model saves the result, static_host.py splits it and writes it to disk, and on a --placed resume
@@ -14,12 +15,12 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = (skill) => path.join(root, "skills", skill, "scripts");
+const scripts = (skill) => scriptPath(skill);
 const NOW = Math.floor(Date.now() / 1000);
 const DAY = 86400;
 
 function python(skill, script, args, { cwd, run, input = "" } = {}) {
-  const result = spawnSync("python3", [path.join(scripts(skill), script), ...args], {
+  const result = spawnSync("python3", [scriptPath(skill, script), ...args], {
     cwd, input, encoding: "utf8",
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", ...(run ? { KABO_STATIC_RUN_DIR: run } : {}) },
   });

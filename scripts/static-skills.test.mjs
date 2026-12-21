@@ -7,7 +7,7 @@ import test from "node:test";
 import { packageFiles, checkPackage } from "./package-check.mjs";
 import { deterministicZip, validatePackage } from "./openai-plugin-package.mjs";
 
-const ids = ["kabo-diagnose-video", "review-creator-account", "review-creator-account-deep", "kabo-script", "kabo-content-ideas", "research-instagram-trends", "research-tiktok-trends", "research-youtube-trends", "analyze-creator-competitors", "analyze-tiktok-competitors", "kabo-make-video", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "kabo-get-started", "kabo-daily-picks", "kabo-new-post-review", "kabo-thumbnail"];
+const ids = ["kabo-diagnose-video", "review-creator-account", "review-creator-account-deep", "kabo-script", "kabo-content-ideas", "kabo-research-trends", "analyze-creator-competitors", "analyze-tiktok-competitors", "kabo-make-video", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "kabo-get-started", "kabo-daily-picks", "kabo-new-post-review", "kabo-thumbnail"];
 
 async function installed(t) {
   const temp = await mkdtemp(path.join(os.tmpdir(), "kabo-static-installed-"));
@@ -21,7 +21,7 @@ async function installed(t) {
   return { temp, root, files };
 }
 
-test("the twenty-two pinned Skills unpack completely; root directory, host identity and the single MCP are consistent", async t => {
+test("the pinned Skills unpack completely; root directory, host identity and the single MCP are consistent", async t => {
   const { root, files } = await installed(t);
   const result = await checkPackage(root);
   assert.equal(result.version, JSON.parse(await readFile(new URL("../plugin.json", import.meta.url))).version);

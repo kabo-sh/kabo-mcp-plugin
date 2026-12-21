@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const routing = JSON.parse(await readFile(path.join(root, "docs/trend-routing.json"), "utf8"));
-const skill = (platform) => readFile(path.join(root, "skills/research-" + platform + "-trends/SKILL.md"), "utf8");
+const skill = (platform) => readFile(path.join(root, "skills/kabo-research-trends/SKILL.md"), "utf8");
 
 test("the trend routing contract keeps platform selection explicit", () => {
   assert.deepEqual(routing.platforms, ["instagram", "tiktok", "youtube"]);
@@ -29,7 +29,7 @@ test("the replay set covers explicit, omitted, separate and combined platform re
 for (const platform of routing.platforms) {
   test(platform + " Skill follows the shared platform-selection contract", async () => {
     const text = await skill(platform);
-    assert.match(text, /Apply the shared routing contract in docs\/trend-routing\.json before any data call\./);
+    assert.ok(text.includes("references/research-" + platform + "-trends.md"));
     assert.match(text, /If the user names no platform, ask them to choose one or more of Instagram, TikTok and YouTube, then wait\./);
     assert.match(text, /Never infer a platform and never fetch all platforms by default\./);
     assert.match(text, /use separate reports by default/);

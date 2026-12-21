@@ -1,3 +1,4 @@
+import { scriptPath } from "./skill-paths.mjs";
 // Deep review's video viewing is one backend combined call to collect_video_media (KS9): watch_media.py
 // first runs the catalog digest, clip selection, and media plan,
 // and hands off only a call: line; while jobs are still running, the resume hands off the same call again;
@@ -16,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SKILL = "review-creator-account-deep";
-const scripts = path.join(root, "skills", SKILL, "scripts");
+const scripts = scriptPath(SKILL);
 
 function python(script, args, { cwd, run } = {}) {
   const result = spawnSync("python3", [path.join(scripts, script), ...args], {

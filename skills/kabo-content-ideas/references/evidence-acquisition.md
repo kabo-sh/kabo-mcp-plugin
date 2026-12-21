@@ -28,7 +28,7 @@ permission to invent a market.
 
 | Missing evidence | Skill that produces it |
 | --- | --- |
-| Dated trend or demand evidence for a platform | `research-youtube-trends`, `research-instagram-trends`, `research-tiktok-trends` |
+| Dated trend or demand evidence for a platform | `kabo-research-trends`, `kabo-research-trends`, `kabo-research-trends` |
 | Comparable supply, competitor formats | `analyze-creator-competitors`, `analyze-tiktok-competitors` |
 | The creator's own account history and profile | `review-creator-account` |
 | One video's content, transcript, frames | `kabo-diagnose-video` |
