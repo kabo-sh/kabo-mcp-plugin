@@ -1876,7 +1876,7 @@ def assemble(request: dict, history: dict, run_id: str, generated_at: str) -> di
             "generated_at": generated_at,
             "formula_set_version": RULE_VERSION,
             "input_sha256": history["source"]["snapshot_sha256"],
-            "command": ("python3 skills/recommend-publish-timing/scripts/compute_timing.py "
+            "command": ("python3 skills/recommend-publish-timing/scripts/recommend-publish-timing/compute_timing.py "
                         "<request> <history> --full"),
         },
     }

@@ -176,7 +176,7 @@ y leer los resultados cuando lleguen.
 | **Desglosar un video** | Una lectura con marcas de tiempo del gancho, el ritmo y la estructura de un video público o de un archivo local | `kabo-diagnose-video` |
 | **Decidir qué hacer a continuación** | Ideas de contenido a partir de tu cuenta, las tendencias y la competencia, y luego el guion, el gancho y el título de la que elijas | `kabo-content-ideas` · `kabo-script` |
 | **Revisar miniaturas** | Diez comprobaciones de aprobado o suspenso sobre una a tres miniaturas subidas, con un motivo y un arreglo para cada una, los primeros cambios que hacer y qué candidata usar | `kabo-thumbnail` |
-| **Planear cuándo publicar** | Un calendario de contenido y horarios de publicación basados en tu propio historial | `plan-content-calendar` · `recommend-publish-timing` |
+| **Planear cuándo publicar** | Un calendario de contenido y horarios de publicación basados en tu propio historial | `kabo-publishing` |
 | **Construir la marca y cobrar** | Nombres, biografías y un media kit; umbrales de monetización; precios por concepto para el brief de una marca | `optimize-creator-brand` · `plan-platform-monetization` · `price-creator-brand-deals` |
 | **Comprobar una regla de plataforma** | Verifica una regla, un umbral o un rumor en las páginas de ayuda oficiales, con citas y fechas | `verify-platform-rule` |
 

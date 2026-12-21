@@ -22,7 +22,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.dont_write_bytecode = True
-SKILL = Path(__file__).resolve().parent.parent
+SKILL = Path(__file__).resolve().parent
+SKILL_ROOT = SKILL.parents[1]
 MAX_BYTES = 32 * 1024 * 1024
 # Total-size cap for one artifact download: at most 120 refs per request; transcripts and extracted frames are far below it; beyond it, request in batches.
 MAX_ARTIFACT_TOTAL = 4 * MAX_BYTES
@@ -87,7 +88,7 @@ def require_target(target):
 
 def init(workspace):
     base = Path(workspace).resolve(strict=True) / ".kabo-runs"
-    if SKILL == base or SKILL in base.parents:
+    if SKILL_ROOT == base or SKILL_ROOT in base.parents:
         raise ValueError("Runs must be outside the installed Skill")
     base.mkdir(mode=0o700, exist_ok=True)
     name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + secrets.token_hex(6)

@@ -11,7 +11,7 @@ import unittest
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'skills/plan-content-calendar/scripts/account_cadence.py'
+SCRIPT = ROOT / 'skills/kabo-publishing/scripts/plan-content-calendar/account_cadence.py'
 PUBLISHED = [
     'Ich glaube an Sola Skriptura – und das heißt nicht, dass Tradition egal ist',
     'Warum ich als Christ kein Fast Food mehr esse',
@@ -82,7 +82,7 @@ class Cadence(unittest.TestCase):
         self.assertEqual((1, 'invalid_input'), (code, result['status']))
 
     def test_skill_routes_account_plans_through_the_check(self):
-        skill = (ROOT / 'skills/plan-content-calendar/SKILL.md').read_text()
+        skill = (ROOT / 'skills/kabo-publishing/references/plan-content-calendar.md').read_text()
         self.assertIn('account_cadence.py', skill)
         self.assertIn('Never invent a fixed default cadence for a known account', skill)
 

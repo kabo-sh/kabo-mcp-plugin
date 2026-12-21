@@ -11,7 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/kabo-content-ideas"
-CALENDAR = ROOT / "skills/plan-content-calendar"
+CALENDAR = ROOT / "skills/kabo-publishing/scripts/plan-content-calendar"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SKILL / "scripts"))
 import validate_ideas as validator
@@ -335,7 +335,7 @@ class IdeaCounts(unittest.TestCase):
             ("validate_content_calendar.py", ["request", str(request_path), "--run-root", str(self.root)]),
             ("build_content_calendar.py", [str(request_path), "--run-root", str(self.root), "--output", str(self.root / "calendar.json")]),
         ]:
-            result = subprocess.run([sys.executable, "-B", str(CALENDAR / "scripts" / script), *args], capture_output=True, text=True)
+            result = subprocess.run([sys.executable, "-B", str(CALENDAR / script), *args], capture_output=True, text=True)
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         calendar = json.loads((self.root / "calendar.json").read_text())
         self.assertEqual([], calendar["slots"])

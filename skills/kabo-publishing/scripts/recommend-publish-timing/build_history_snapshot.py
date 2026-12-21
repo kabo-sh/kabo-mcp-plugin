@@ -92,7 +92,7 @@ def main() -> int:
             f"than listing its posts, so there is no publish history to project")
 
     if not BUILDER.is_file():
-        raise SystemExit("This skill package is incomplete: scripts/build_public_snapshot.py is missing; "
+        raise SystemExit("This skill package is incomplete: scripts/recommend-publish-timing/build_public_snapshot.py is missing; "
                          "reload a complete verified package")
     command = [sys.executable, str(BUILDER), "--platform", args.platform, "--window", args.window,
                "--output", str(args.output)]

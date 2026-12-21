@@ -102,10 +102,22 @@
       "sourcePath": "creator-skills/runtime/creator-remake-web"
     },
     {
-      "id": "recommend-publish-timing",
+      "id": "kabo-publishing",
       "derivedFromVersion": "0.5.15",
-      "sourcePath": "creator-skills/runtime/recommend-publish-timing",
-      "derivedFromCommit": "2947e5ea27658da7103529b04574f8f8f3057583"
+      "sources": [
+        {
+          "id": "recommend-publish-timing",
+          "derivedFromVersion": "0.5.15",
+          "sourcePath": "creator-skills/runtime/recommend-publish-timing",
+          "derivedFromCommit": "2947e5ea27658da7103529b04574f8f8f3057583"
+        },
+        {
+          "id": "plan-content-calendar",
+          "derivedFromVersion": "0.1.24",
+          "sourcePath": "creator-skills/runtime/plan-content-calendar",
+          "derivedFromCommit": "681330dd79b2d7d71f4fce69cbd1d33504357599"
+        }
+      ]
     },
     {
       "id": "plan-platform-monetization",
@@ -124,12 +136,6 @@
       "derivedFromVersion": "0.3.22",
       "sourcePath": "creator-skills/runtime/optimize-creator-brand",
       "derivedFromCommit": "d48a88d5e80623e6c174f297947b61295ae089ed"
-    },
-    {
-      "id": "plan-content-calendar",
-      "derivedFromVersion": "0.1.24",
-      "sourcePath": "creator-skills/runtime/plan-content-calendar",
-      "derivedFromCommit": "681330dd79b2d7d71f4fce69cbd1d33504357599"
     },
     {
       "id": "price-creator-brand-deals",

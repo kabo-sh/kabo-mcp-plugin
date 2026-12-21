@@ -49,7 +49,7 @@ def _load_upstream_validator(name: str, filename: str):
     # The vendored bytes stay identical; only their schema roots are rebound to
     # the immutable snapshots packaged with this Calendar Skill.
     if filename == "validate_script_package.py":
-        upstream = Path(__file__).resolve().parent.parent / "references"
+        upstream = Path(__file__).resolve().parents[2] / "references"
         module.REQUEST_SCHEMA = upstream / "upstream-script-package-request.v1.schema.json"
         module.PACKAGE_SCHEMA = upstream / "upstream-script-package.v1.schema.json"
         module.SELECTED_IDEA_SCHEMA = upstream / "upstream-selected-idea.v2.schema.json"

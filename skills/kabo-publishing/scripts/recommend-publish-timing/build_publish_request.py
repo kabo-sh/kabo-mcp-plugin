@@ -11,7 +11,7 @@ in this Skill checked it; the calendar Skill rejected the mismatch one Skill lat
 Here the model writes only the request fields it authors (request id, content, creator, candidate
 windows, peer snapshot ref) and this script adds `history` from the PublishHistory:
 
-  python3 scripts/build_publish_request.py --intent intent.json \\
+  python3 scripts/recommend-publish-timing/build_publish_request.py --intent intent.json \\
     --history publish_history.json --output publish_request.json
 
 Standard library only.
@@ -126,7 +126,7 @@ def bind_selected_idea(intent: dict[str, Any], history: dict[str, Any], selected
     return request
 
 
-SCHEMA = Path(__file__).resolve().parent.parent / "references" / "publish-request.schema.json"
+SCHEMA = Path(__file__).resolve().parents[2] / "references" / "publish-request.schema.json"
 
 
 def history_format(history: dict[str, Any]) -> str:

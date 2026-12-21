@@ -171,7 +171,7 @@ the results when they arrive.
 | **Break down a video** | A timestamped read of the hook, pacing and structure of a public video or a local file | `kabo-diagnose-video` |
 | **Decide what to make next** | Content ideas from your account, trends and competitors, then the script, hook and title for the one you pick | `kabo-content-ideas` · `kabo-script` |
 | **Review thumbnails** | Ten pass/fail checks on one to three uploaded thumbnails, with a reason and a fix for each, the first changes to make and which candidate to use | `kabo-thumbnail` |
-| **Plan when to post** | A content calendar and posting times drawn from your own history | `plan-content-calendar` · `recommend-publish-timing` |
+| **Plan when to post** | A content calendar and posting times drawn from your own history | `kabo-publishing` |
 | **Build the brand and get paid** | Names, bios and a media kit; monetization thresholds; line-item pricing for a brand-deal brief | `optimize-creator-brand` · `plan-platform-monetization` · `price-creator-brand-deals` |
 | **Check a platform rule** | Verifies a rule, threshold or rumour against official help pages, with quotes and dates | `verify-platform-rule` |
 

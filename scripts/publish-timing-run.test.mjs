@@ -15,8 +15,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const skill = path.join(root, "skills", "recommend-publish-timing");
-const scripts = path.join(skill, "scripts");
+const skill = path.join(root, "skills", "kabo-publishing");
+const scripts = path.join(skill, "scripts", "recommend-publish-timing");
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
 
 function row(id, format, publishedAt, creator = "UC1") {
@@ -157,12 +157,13 @@ test("compute_publish_timing.py runs the six steps in order with the procedure's
 });
 
 test("SKILL.md declares staged data results, preloads its authoring references, and runs placement and compute as one chain", async () => {
-  const text = await readFile(path.join(skill, "SKILL.md"), "utf8");
+  const text = await readFile(path.join(skill, "SKILL.md"), "utf8") +
+    await readFile(path.join(skill, "references/recommend-publish-timing.md"), "utf8");
   const front = text.split("\n---\n")[0];
   assert.match(front, /^metadata:\n  data_results: "staged"\n  preload: "references\/answer-rules\.md references\/creator-result\.md references\/creator-view-authoring\.md"$/m);
   assert.match(text, /You never read the returned rows yourself/);
   assert.match(text, /Then run the placement command above and this non-final compute\s+command as one chain/);
-  assert.match(text, /scripts\/compute_publish_timing\.py' --platform <platform> --window <window> --content-format <content_format> --account-ref <account_ref> --profile-envelope <profile_envelope> --run-id <run_id> --now <now> --draft-ref <draft_ref>/);
+  assert.match(text, /scripts\/recommend-publish-timing\/compute_publish_timing\.py' --platform <platform> --window <window> --content-format <content_format> --account-ref <account_ref> --profile-envelope <profile_envelope> --run-id <run_id> --now <now> --draft-ref <draft_ref>/);
   // Each retrieval rule is stated once: a repeated bullet is re-sent with every later model call.
   for (const rule of ["Extract the Instagram handle", "Make the account call and the history calls in one response"])
     assert.equal(text.split(rule).length - 1, 1, rule);

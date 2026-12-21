@@ -33,7 +33,7 @@ from validate_content_calendar import validate_calendar, validate_request
 
 def skill_version() -> str:
     """The Skill's business version, from SKILL.md frontmatter `metadata.version` (no manifest ships)."""
-    text = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    text = (Path(__file__).resolve().parents[2] / "SKILL.md").read_text(encoding="utf-8")
     match = re.search(r'^\s+version:\s*"?([^"\s]+)"?\s*$', text.split("\n---", 1)[0], re.MULTILINE)
     if match is None:
         raise ValueError("SKILL.md frontmatter has no metadata.version")
