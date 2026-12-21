@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { loadContract, paramKeysByOp, render } from "./remake-params-gen.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const skill = path.join(root, "skills/remake-viral-video");
+const skill = path.join(root, "skills/kabo-make-video");
 const contract = loadContract();
 const byOp = paramKeysByOp(contract);
 const allKeys = new Set(Object.values(byOp).flat());

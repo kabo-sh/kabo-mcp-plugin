@@ -1,4 +1,4 @@
-// analyze-content-video local sound measurement (measure_audio_local.py): synthetic ffmpeg audio (tone bursts,
+// kabo-diagnose-video local sound measurement (measure_audio_local.py): synthetic ffmpeg audio (tone bursts,
 // silence, noise; stereo and mono), the numpy-absent path through KABO_ACV_NO_NUMPY, a deadline that stops a pass
 // early, merging into the frame command's artifact, and the block's way through the evidence and the brief.
 // Cases that need ffmpeg skip without it; the numpy cases skip where python3 has no numpy.
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const skill = path.join(root, "skills/analyze-content-video");
+const skill = path.join(root, "skills/kabo-diagnose-video");
 const scripts = path.join(skill, "scripts");
 const measure = path.join(scripts, "measure_audio_local.py");
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;

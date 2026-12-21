@@ -14,8 +14,8 @@
   or remove features for a particular host.
 - The user selected twenty-two Skills; see `skills.lock.json`. Eighteen were adapted from
   creator-skills and are now edited directly in this repository; four more were written here: three for
-  the creator's daily routine (`start-with-kabo`, `pick-daily-viral-videos`, `review-new-posts`) and
-  `review-thumbnail`, which reviews uploaded images and calls no Kabo data tool. Do not
+  the creator's daily routine (`kabo-get-started`, `kabo-daily-picks`, `kabo-new-post-review`) and
+  `kabo-thumbnail`, which reviews uploaded images and calls no Kabo data tool. Do not
   overwrite any of them with a new creator-skills import. The lock file records only the starting point of the adaptation.
   Follow `docs/skills-spec.md` when changing a Skill. Enforcement stays off: keep `enforced` in
   `skills-spec.json` empty and do not add entries.
@@ -33,7 +33,7 @@
   provider's artifacts. Do not introduce a registry, a general-purpose executor or remote end-to-end
   research tasks. The provider keeps the old dynamic server protocol compatible.
 - One lifecycle hook only: `hooks/hooks.json` runs `SessionStart` (`startup`) in Claude Code to offer
-  `start-with-kabo` once after install, because the host has no install-time event. It only adds a note to
+  `kabo-get-started` once after install, because the host has no install-time event. It only adds a note to
   the model's context: it never starts a Skill, calls Kabo, or saves results for the model. It is not a
   package component, so the release ZIP excludes it and the OpenAI package check still rejects `hooks/`.
   Add no other hooks. Save complete MCP responses explicitly and verify digests, run ownership and
@@ -60,7 +60,7 @@
   (`scripts/web-publish/plugin-web.mjs`; it never writes a channel index) when the `web-publish` environment
   variable `PLUGIN_WEB_AUTO` is `on`; `PLUGIN_WEB_HOLD` keeps listed Skills on their Registry version in production (the pre test target ignores it; `PLUGIN_WEB_TEST_HOLD` is its own list). A Skill on no channel and not yet on the overlay is skipped unless it is in `PLUGIN_WEB_DEBUT` (both targets), in which case it debuts at its SKILL.md `metadata.version` (required); hold wins over debut, and listing an already-live Skill has no effect. To
   publish by hand, or to the pre test accounts, run `gh workflow run web-publish.yml -f tag=<tag> -f target=index|test`
-  (idempotent; a no-op when Web is already on the release). Host-gated Skills (`PLUGIN_WEB_HOST_GATED`, default `remake-viral-video`) publish only content the
+  (idempotent; a no-op when Web is already on the release). Host-gated Skills (`PLUGIN_WEB_HOST_GATED`, default `kabo-make-video`) publish only content the
   target host already lists under `host_policy_releases` in its `/health`; otherwise they keep their current Web
   version and the run warns, so register the new checksum in kabo-agent-service and deploy it first. Check with
   `curl -s https://agent.kabo.sh/health | jq '.skill_channels.production.runtime.plugin_overlay'`.

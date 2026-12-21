@@ -163,14 +163,14 @@ the results when they arrive.
 
 | Job | What Kabo does | Skills |
 | --- | --- | --- |
-| **Start and keep a daily rhythm** | First-session setup, three picks a day, a review of every new post | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **Make the video** | Remakes a viral talking-head or voice-over video of up to 10 minutes with you in it, makes one from an approved script, or changes a delivered one | `remake-viral-video` |
+| **Start and keep a daily rhythm** | First-session setup, three picks a day, a review of every new post | `kabo-get-started` · `kabo-daily-picks` · `kabo-new-post-review` |
+| **Make the video** | Remakes a viral talking-head or voice-over video of up to 10 minutes with you in it, makes one from an approved script, or changes a delivered one | `kabo-make-video` |
 | **Spot what is working now** | Current trends and the patterns behind high performers, measured against each account's own baseline | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **Study competitors** | Finds comparable accounts, compares their recent content and names positioning gaps | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **Review an account** | What works, what hurts, and what to continue, stop or test. The deep review also watches the videos. Diagnoses a reach drop | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
-| **Break down a video** | A timestamped read of the hook, pacing and structure of a public video or a local file | `analyze-content-video` |
-| **Decide what to make next** | Content ideas from your account, trends and competitors, then the script, hook and title for the one you pick | `develop-content-ideas` · `create-script-and-packaging` |
-| **Review thumbnails** | Ten pass/fail checks on one to three uploaded thumbnails, with a reason and a fix for each, the first changes to make and which candidate to use | `review-thumbnail` |
+| **Break down a video** | A timestamped read of the hook, pacing and structure of a public video or a local file | `kabo-diagnose-video` |
+| **Decide what to make next** | Content ideas from your account, trends and competitors, then the script, hook and title for the one you pick | `kabo-content-ideas` · `kabo-script` |
+| **Review thumbnails** | Ten pass/fail checks on one to three uploaded thumbnails, with a reason and a fix for each, the first changes to make and which candidate to use | `kabo-thumbnail` |
 | **Plan when to post** | A content calendar and posting times drawn from your own history | `plan-content-calendar` · `recommend-publish-timing` |
 | **Build the brand and get paid** | Names, bios and a media kit; monetization thresholds; line-item pricing for a brand-deal brief | `optimize-creator-brand` · `plan-platform-monetization` · `price-creator-brand-deals` |
 | **Check a platform rule** | Verifies a rule, threshold or rumour against official help pages, with quotes and dates | `verify-platform-rule` |
@@ -217,7 +217,7 @@ above instead.
 | **ChatGPT and Codex** (Codex 0.163 or later) | ✅ Supported | Open Plugins, find Kabo and add it. From a terminal: `codex plugin marketplace add kabo-sh/kabo-mcp-plugin`, then `codex plugin add kabo@kabo-plugin-openai`. |
 | **Grok Bot** | ✅ Supported | Paste the message above into the Bot. It adds Kabo as an app and loads the Skills on the Bot's computer. |
 | **Muse** | ✅ Supported | Paste the message above. Muse adds Kabo as a custom connector and loads the Skills on its computer. |
-| **Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy** | ✅ Supported | Run `npx -y kabo-sh install`, or follow [INSTALL.md](INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) by hand. Start with a message that names the Skill, for example "Please use the start-with-kabo skill to get me started". A new connection asks for read and write access. One authorized before 2026-11-16 can still be read-only; Start With Kabo then offers to reconnect before linking an account or saving pillars. |
+| **Doubao Work, Qwen Work, DeepSeek Harness and WorkBuddy** | ✅ Supported | Run `npx -y kabo-sh install`, or follow [INSTALL.md](INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) by hand. Start with a message that names the Skill, for example "Please use the kabo-get-started skill to get me started". A new connection asks for read and write access. One authorized before 2026-11-16 can still be read-only; Start With Kabo then offers to reconnect before linking an account or saving pillars. |
 | **Cursor and other MCP clients** | Not yet tested | Add `https://kabo.sh/mcp-pub` as a remote MCP server with OAuth, then add the Skills. |
 
 You need a Kabo account; signing in with Google creates one. The workflows need Python 3 and a
@@ -310,8 +310,8 @@ workspace so that it can link your account and save your pillars, scripts and pr
 
 New in November 2026:
 
-- **The daily loop.** `start-with-kabo`, `pick-daily-viral-videos` and `review-new-posts` set you up once, then bring picks and post reviews every day.
-- **Remake from your own files.** `remake-viral-video` now accepts videos and photos from your device as well as public links.
+- **The daily loop.** `kabo-get-started`, `kabo-daily-picks` and `kabo-new-post-review` set you up once, then bring picks and post reviews every day.
+- **Remake from your own files.** `kabo-make-video` now accepts videos and photos from your device as well as public links.
 - **One-message install for any assistant.** [INSTALL.md](INSTALL.md) lets Grok Bot, Muse and other assistants install Kabo for you.
 
 Every release is listed on the [releases page](https://github.com/kabo-sh/kabo-mcp-plugin/releases).

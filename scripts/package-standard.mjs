@@ -43,7 +43,7 @@ const scopesByResource = new Map([
   // workspace:write goes into the first authorization (user decision, 2026-11-11, overriding the on-demand
   //   top-up of e2801c0): in a real host Codex
   // authorizes by defaultScopes in host-auth.json and does not top up permissions on a 403 challenge, so
-  //   start-with-kabo could not get write access
+  //   kabo-get-started could not get write access
   // for binding an account, generating the profile or saving pillar edits. Users with an old authorization are
   //   still covered by each Skill's insufficient_scope fallback prompt to re-authorize.
   [publicEndpoint, ["data", "video", "workspace:read", "workspace:write"]],

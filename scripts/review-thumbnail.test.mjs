@@ -8,8 +8,8 @@ test('thumbnail input, binary verdict, evidence, priorities and unchanged delive
 
 test('the native thumbnail skill produces a complete, readable Web bundle', async () => {
   const { buildPluginBundle, validateBundle } = await import('./web-publish/bundle.mjs');
-  const bundle = buildPluginBundle({ skillDirectory: new URL('../skills/review-thumbnail', import.meta.url).pathname, sourceCommit: 'a'.repeat(40), version: '0.1.8' });
-  assert.equal(validateBundle(bundle).id, 'review-thumbnail');
+  const bundle = buildPluginBundle({ skillDirectory: new URL('../skills/kabo-thumbnail', import.meta.url).pathname, sourceCommit: 'a'.repeat(40), version: '0.1.8' });
+  assert.equal(validateBundle(bundle).id, 'kabo-thumbnail');
   for (const path of ['SKILL.md','scripts/review_thumbnail.py','references/rubric.json','references/labels.json','references/contract.md','references/rubric.md'])
     assert.ok(bundle.files.some(file=>file.path===path),path);
 });

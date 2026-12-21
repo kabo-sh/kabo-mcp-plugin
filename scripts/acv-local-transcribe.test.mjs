@@ -1,4 +1,4 @@
-// analyze-content-video local speech recognition (transcribe_local.py): an optional tier the creator installs. The
+// kabo-diagnose-video local speech recognition (transcribe_local.py): an optional tier the creator installs. The
 // tests are offline and never load a real model: a stand-in `faster_whisper` package (and a stand-in `numpy`, so
 // the test does not depend on it) is put first on PYTHONPATH, and the missing-dependency path runs Python without
 // site-packages. ffmpeg decodes the audio, as in a real run.
@@ -11,7 +11,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills/analyze-content-video/scripts");
+const scripts = path.join(root, "skills/kabo-diagnose-video/scripts");
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 const baseEnv = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
 delete baseEnv.KABO_STATIC_RUN_DIR;

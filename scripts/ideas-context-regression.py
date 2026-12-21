@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/develop-content-ideas"
+SKILL = ROOT / "skills/kabo-content-ideas"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SKILL / "scripts"))
 import validate_ideas as validator

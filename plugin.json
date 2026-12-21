@@ -12,7 +12,7 @@
   "license": "MIT",
   "extensions": {
     "com.openai": {
-      "onboardingSkill": "./skills/start-with-kabo/SKILL.md",
+      "onboardingSkill": "./skills/kabo-get-started/SKILL.md",
       "interface": {
         "displayName": "Kabo",
         "shortDescription": "Research for video creators",
@@ -37,7 +37,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Kabo 1.0.59 brings remake-viral-video's live content into the release (1.0.19), so Kabo Web can take this release and the analyze-content-video rebuild from 1.0.58 together. Includes all twenty-two Skills. OpenAI marketplace review remains separate."
+        "release_notes": "Kabo adds task-based Skill names for creator workflows. OpenAI marketplace review remains separate."
       }
     }
   }

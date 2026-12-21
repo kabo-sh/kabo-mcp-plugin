@@ -1,4 +1,4 @@
-// analyze-content-video "content read" regression.
+// kabo-diagnose-video "content read" regression.
 // Origin: a Reel with only background music and no voice-over was asked "what does this video say"; only the
 // transcript was fetched, the machine transcribed the lyrics as if they were spoken, and the answer summarised
 // the lyrics as the video's content. The mode table used to have only diagnosis / craft teardown / transcript
@@ -17,7 +17,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const skillDir = path.join(root, "skills/analyze-content-video");
+const skillDir = path.join(root, "skills/kabo-diagnose-video");
 const skill = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
 const briefTexts = readFileSync(path.join(skillDir, "references/analysis-brief.md"), "utf8");
 const contentRead = briefTexts.split(/^<!-- section: output-content-read -->\n/m)[1].split(/^<!-- section: /m)[0];
@@ -92,7 +92,7 @@ test("reply hygiene: nothing but the prescribed text reaches the creator, and ne
   assert.match(skill, /\*\*Nothing else reaches the creator\.\*\* Before the final answer, write no text to the creator but what\s+this Skill prescribes/);
   assert.match(skill, /never names a Skill id, script, file or evidence\s+field/);
   // The next-step line names what would help in plain words, not another Skill's id.
-  assert.doesNotMatch(skill, /`(?:review-creator-account|develop-content-ideas|create-script-and-packaging)`/);
+  assert.doesNotMatch(skill, /`(?:review-creator-account|kabo-content-ideas|kabo-script)`/);
   assert.match(briefTexts, /\*\*Plain words for the creator\.\*\*/);
 });
 

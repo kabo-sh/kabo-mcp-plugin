@@ -189,6 +189,8 @@ export async function readHostPolicies(url, gated, fetchImpl = fetch) {
 
 export async function publish({ store, bundleStore = store, pluginRoot, pluginCommit, pluginTag = null, targetName = 'index', skills, hold = [], debut = [], hostPolicies = null, now = new Date() }) {
   if (!COMMIT.test(pluginCommit ?? '')) fail('plugin commit must be 40 lowercase hex characters');
+  if (fs.existsSync(path.join(pluginRoot, 'skills/kabo-get-started/SKILL.md')))
+    fail('Plugin-only Skill IDs cannot replace the Kabo Web overlay. Use a pre-rename release.');
   const object = target(targetName);
   const readChannel = async (channel) => {
     try {

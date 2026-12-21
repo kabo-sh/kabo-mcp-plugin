@@ -32,13 +32,13 @@ What it does, by assistant:
   folder Doubao reads). Doubao has no config file for connections, so the command prints the exact steps
   to add it in the app (插件 · 技能 · 工作台 → 管理 → 连接器 → 添加 → 自定义连接器, name `kabo`, type HTTP,
   address `https://kabo.sh/mcp-pub`, then 去授权 and sign in). Doubao never picks a Skill by itself, so the
-  first message must name it: 「请用 start-with-kabo 技能带我开始」.
+  first message must name it: 「请用 kabo-get-started 技能带我开始」.
 - **Qwen Work** (千问工作) found: copies the Skills to `~/.qwenworkcn/skills` and adds
   `{"mcpServers":{"kabo":{"url":"https://kabo.sh/mcp-pub"}}}` to `~/.qwenworkcn/mcp.json`, keeping every
   other server and the rest of the file (a timestamped `.kabo-backup-*` copy is written first; the file is
   left alone if it is not valid JSON). Restart Qwen Work and sign in when it asks. Create a project with a working folder you choose,
   and start Kabo and create daily tasks inside that project. First message:
-  「请用 start-with-kabo 技能带我开始」. Unattended runs with this project setup still need verification.
+  「请用 kabo-get-started 技能带我开始」. Unattended runs with this project setup still need verification.
 - **DeepSeek Harness** found: copies the Skills to `~/.agents/skills` and appends an `mcp-kabo` entry to
   `~/.dsh/profiles/desktop/cordis.patch.yml` (`cordis.yml` is never edited). DeepSeek cannot sign in to a
   remote connection itself, so the entry runs the open-source `mcp-remote` bridge through the absolute
@@ -47,7 +47,7 @@ What it does, by assistant:
   and an existing `mcp-kabo` entry is updated without removing other entries in the same insert group.
   Invalid YAML, duplicate Kabo entries and Kabo entries using anchors or aliases are left untouched
   with an explanation, so a shared reference cannot silently change another plugin. Restart DeepSeek Harness and sign in
-  in the browser; first message: 「请用 start-with-kabo 技能带我开始」.
+  in the browser; first message: 「请用 kabo-get-started 技能带我开始」.
 - `~/.agents/skills` is shared by Doubao Work, DeepSeek Harness and Codex: the Skills also show up in the others
   found on the computer, which can use them only once Kabo is connected there; the installer names them. If
   Kabo is also installed in Codex, Codex lists the Skills twice

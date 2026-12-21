@@ -90,7 +90,7 @@ export function patternHits(files, rules) {
 // The user explicitly approved ideas using the existing file-display capability; only this one transport note
 //   is allowed through, not other host execution mechanisms.
 function allowedIdeaFileDelivery(file, label, line) {
-  return file === "skills/develop-content-ideas/references/delivery.md" && label === "Web script tool" &&
+  return file === "skills/kabo-content-ideas/references/delivery.md" && label === "Web script tool" &&
     line === "Pass the returned absolute `report_path` to the host's existing `emit_block` capability:";
 }
 
@@ -123,23 +123,23 @@ const NON_ENGLISH = /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff00
 const LOCALIZED_DIR = "docs/i18n/";
 // Localized report strings, and patterns that match non-English user input or platform content.
 const LOCALIZED_SKILL_DATA = [
-  "skills/analyze-content-video/references/report-locales.json",
-  "skills/analyze-content-video/references/video-method/index.json",
-  "skills/analyze-content-video/references/video-method/index.md",
-  "skills/analyze-content-video/scripts/build_creator_result.py",
-  "skills/analyze-content-video/scripts/creator_measurement_basis.py",
-  "skills/analyze-content-video/scripts/render_video_report.py",
-  "skills/analyze-content-video/scripts/transcript_checks.py",
-  "skills/analyze-content-video/scripts/validate_creator_shape.py",
+  "skills/kabo-diagnose-video/references/report-locales.json",
+  "skills/kabo-diagnose-video/references/video-method/index.json",
+  "skills/kabo-diagnose-video/references/video-method/index.md",
+  "skills/kabo-diagnose-video/scripts/build_creator_result.py",
+  "skills/kabo-diagnose-video/scripts/creator_measurement_basis.py",
+  "skills/kabo-diagnose-video/scripts/render_video_report.py",
+  "skills/kabo-diagnose-video/scripts/transcript_checks.py",
+  "skills/kabo-diagnose-video/scripts/validate_creator_shape.py",
   "skills/analyze-creator-competitors/scripts/render_reply.py",
   "skills/analyze-creator-competitors/scripts/validate_discovery_intents.py",
-  "skills/create-script-and-packaging/scripts/validate_script_package.py",
-  "skills/develop-content-ideas/references/report-locales-zh-hant.json",
-  "skills/develop-content-ideas/references/report-locales.json",
-  "skills/develop-content-ideas/scripts/project_comments.py",
-  "skills/develop-content-ideas/scripts/render_idea_report.py",
-  "skills/develop-content-ideas/scripts/report_language.py",
-  "skills/develop-content-ideas/scripts/validate_ideas.py",
+  "skills/kabo-script/scripts/validate_script_package.py",
+  "skills/kabo-content-ideas/references/report-locales-zh-hant.json",
+  "skills/kabo-content-ideas/references/report-locales.json",
+  "skills/kabo-content-ideas/scripts/project_comments.py",
+  "skills/kabo-content-ideas/scripts/render_idea_report.py",
+  "skills/kabo-content-ideas/scripts/report_language.py",
+  "skills/kabo-content-ideas/scripts/validate_ideas.py",
   "skills/diagnose-reach-drop/scripts/author_traffic.py",
   "skills/diagnose-reach-drop/scripts/compile_traffic_brief.py",
   "skills/diagnose-reach-drop/scripts/compose_traffic.py",
@@ -188,8 +188,8 @@ const LOCALIZED_SKILL_DATA = [
   "skills/review-creator-account/scripts/compose_review.py",
   "skills/review-creator-account/scripts/estimate_growth.py",
   "skills/review-creator-account/scripts/validate_creator_report.py",
-  "skills/review-thumbnail/references/labels.json",
-  "skills/review-thumbnail/scripts/review_thumbnail.py",
+  "skills/kabo-thumbnail/references/labels.json",
+  "skills/kabo-thumbnail/scripts/review_thumbnail.py",
   "skills/verify-platform-rule/references/sources/bilibili.json",
 ];
 // Test inputs and expected outputs that exercise the data above.
@@ -249,7 +249,7 @@ test("Skill prose does not describe host-specific mechanisms", () => {
 });
 
 test("the idea-report file display exception does not extend to other files or host calls", () => {
-  const file = "skills/develop-content-ideas/references/delivery.md";
+  const file = "skills/kabo-content-ideas/references/delivery.md";
   const line = "Pass the returned absolute `report_path` to the host's existing `emit_block` capability:";
   assert.equal(allowedIdeaFileDelivery(file, "Web script tool", line), true);
   assert.equal(allowedIdeaFileDelivery("skills/review-creator-account/references/delivery.md", "Web script tool", line), false);

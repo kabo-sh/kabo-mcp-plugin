@@ -12,7 +12,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "analyze-content-video", "scripts");
+const scripts = path.join(root, "skills", "kabo-diagnose-video", "scripts");
 
 function python(script, args, { cwd, run } = {}) {
   const result = spawnSync("python3", [path.join(scripts, script), ...args], {

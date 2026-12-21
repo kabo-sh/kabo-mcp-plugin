@@ -139,6 +139,6 @@ explicitly disallows it. Never apply this check by starting a second fetch.
   the host: never read credentials or ask for tokens in chat.
 
 When the user, or the report, names one to three posts and asks why they work or stall, one short
-follow-up sentence may offer a single-video teardown with `analyze-content-video` (never run it here
+follow-up sentence may offer a single-video teardown with `kabo-diagnose-video` (never run it here
 or offer it unasked). For a next step outside this Skill, name the one that fits (for example
-`review-creator-account-deep` to watch the videos, or `develop-content-ideas`) without running it.
+`review-creator-account-deep` to watch the videos, or `kabo-content-ideas`) without running it.

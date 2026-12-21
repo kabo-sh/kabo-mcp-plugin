@@ -1,6 +1,6 @@
 // Which platforms single-video analysis accepts comes only from the support list public-video-sources.v1: kabo's
 // docs/contracts/public-video-sources.v1.json is copied byte for byte to contracts/, with a byte-identical copy under
-// analyze-content-video's references/ (a standalone Skill install and the Web bundle both carry it). The scripts read
+// kabo-diagnose-video's references/ (a standalone Skill install and the Web bundle both carry it). The scripts read
 // platforms, id prefixes, link ids and public counts from it, and the schema's platform enum matches it. Nothing here
 // goes online: the envelopes are hand-written in the shapes kabo's public-video-media.ts gives for Douyin and Facebook
 // (the same style as the TikTok/YouTube envelopes in acv-video-media.test.mjs). Douyin's metadata and measurements
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const skill = path.join(root, "skills", "analyze-content-video");
+const skill = path.join(root, "skills", "kabo-diagnose-video");
 const scripts = path.join(skill, "scripts");
 const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 const IDS = ["youtube", "instagram", "tiktok", "douyin", "xiaohongshu", "kuaishou", "facebook", "bilibili"];
@@ -403,7 +403,7 @@ test("the source video itself cannot be fetched (Bilibili deleted or region-lock
   assert.doesNotMatch(JSON.stringify(evidence.transcript), /subtitle track/);
   assert.equal(evidence.frames.status, "unavailable");
   assert.ok(evidence.limitations.includes(reason), evidence.limitations.join(" | "));
-  const skill = await readFile(path.join(root, "skills/analyze-content-video/SKILL.md"), "utf8");
+  const skill = await readFile(path.join(root, "skills/kabo-diagnose-video/SKILL.md"), "utf8");
   assert.match(skill, /`data\.source_unavailable: true`/);
 });
 

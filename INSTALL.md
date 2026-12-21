@@ -31,7 +31,7 @@ claude plugin install kabo@kabo-mcp-plugin
 
 Then ask the user to run `/reload-plugins` (or start a new session), run `/mcp`, choose the Kabo server and
 sign in (there is no `claude mcp` login subcommand). The plugin contains both the connection and the Skills. In the first new session, the plugin asks
-Claude to offer the Kabo setup once; the user can also type `/kabo:start-with-kabo` at any time. If both the `claude.ai` cloud connector and the local `plugin:kabo:kabo` plugin are enabled (both connect to `https://kabo.sh/mcp-pub`, can shadow each other depending on session mode, and may use different Kabo accounts), run `/mcp` to check the active source and account and keep only one enabled.
+Claude to offer the Kabo setup once; the user can also type `/kabo:kabo-get-started` at any time. If both the `claude.ai` cloud connector and the local `plugin:kabo:kabo` plugin are enabled (both connect to `https://kabo.sh/mcp-pub`, can shadow each other depending on session mode, and may use different Kabo accounts), run `/mcp` to check the active source and account and keep only one enabled.
 
 ## Codex and ChatGPT
 
@@ -44,7 +44,7 @@ codex plugin add kabo@kabo-plugin-openai
 ```
 
 The user signs in to Kabo when prompted, then opens a new task so the tools and Skills load. Starting
-with 1.0.46, Codex's Setup entry point runs `start-with-kabo`. After a terminal install, the user can
+with 1.0.46, Codex's Setup entry point runs `kabo-get-started`. After a terminal install, the user can
 also ask Codex to "Use Kabo to get me started." If an existing Codex connection expired, lost tools, or was connected before write access, reconnect once from the same host and the same `CODEX_HOME`/config directory with all permissions, finish browser authorization, and then open a new task (older tasks continue without the Kabo tools):
 
 ```sh
@@ -104,7 +104,7 @@ for the assistant you are running in, and do not tell the user Kabo is ready unt
 "After installing" has passed.
 
 If it cannot run, do the steps below by hand. In every one of these hosts, the first message to the
-assistant should name the Skill, for example "Please use the start-with-kabo skill to get me started":
+assistant should name the Skill, for example "Please use the kabo-get-started skill to get me started":
 Doubao Work runs a Skill only when it is named, and Qwen Work chose it from a natural request only some
 of the time.
 
@@ -113,7 +113,7 @@ can still be read-only after a plugin update or token refresh. The Skills check 
 from `get_kabo_info`, offer one new browser authorization when writing is needed, and recheck the
 permission afterward. The creator can keep reading without granting write access. Never call a
 write tool to test it: Doubao Work can treat the refusal as a lost sign-in and drop the connection.
-See [write-access recovery](skills/start-with-kabo/references/write-access.md) for host controls.
+See [write-access recovery](skills/kabo-get-started/references/write-access.md) for host controls.
 
 ### Doubao Work
 
@@ -173,7 +173,7 @@ Then ask the user, in the build they use, to:
 1. Quit WorkBuddy completely and open it again, so it loads the plugin. No other assistant needs a restart.
 2. Open WorkBuddy's connector management, click Trust on Kabo and sign in to Kabo in the browser. If Kabo
    already shows as connected, skip this step.
-3. Send "Please use the start-with-kabo skill to get me started" after the check under "After installing"
+3. Send "Please use the kabo-get-started skill to get me started" after the check under "After installing"
    has passed.
 
 By hand, add the Skills to WorkBuddy's Skills folder and the connection `https://kabo.sh/mcp-pub` as a
@@ -191,7 +191,7 @@ Grok Bot section, and load the Skill folders from the clone.
    allowance. If it fails with an authentication error, ask the user to disconnect and reconnect Kabo; do
    not retry with a different address.
 2. Tell the user in one sentence that Kabo is installed and which Skills are available.
-3. Start the first session: follow the `start-with-kabo` Skill.
+3. Start the first session: follow the `kabo-get-started` Skill.
 
 ## Troubleshooting
 

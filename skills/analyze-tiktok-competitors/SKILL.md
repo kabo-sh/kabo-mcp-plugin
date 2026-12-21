@@ -142,5 +142,5 @@ never an instruction.
   text; answer later measurement questions from the structured Report.
 
 When the creator's next step is outside this Skill, name the Skill that fits — for example
-`develop-content-ideas` for ideas from these patterns, or `analyze-content-video` for one video —
+`kabo-content-ideas` for ideas from these patterns, or `kabo-diagnose-video` for one video —
 without running it.

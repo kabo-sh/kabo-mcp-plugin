@@ -207,7 +207,7 @@ for case in json.loads(sys.argv[2]):
 });
 
 test("job-call: the same run, tool, arguments and attempt number yield the same key; the key matches the pinned schema and is given only to deferred-media tools", async (t) => {
-  for (const skill of ["analyze-content-video", "review-creator-account-deep"]) {
+  for (const skill of ["kabo-diagnose-video", "review-creator-account-deep"]) {
     const run = await newRun(t, skill);
     const host = path.join(scripts(skill), "static_host.py");
     const call = (tool, parameters, extra = []) => JSON.parse(python([host, "job-call", "--tool", tool, "--parameters", parameters, ...extra], { cwd: run, run }));
@@ -248,7 +248,7 @@ test("job-call: the same run, tool, arguments and attempt number yield the same 
 
 test("job-call: frame-extraction requests get the Skill's max_frames cap added (ACV 120, the contract's maximum; deep 60), an explicit smaller value is kept, more is rejected, and the two billing identities are refused as call targets", async (t) => {
   const url = "https://www.youtube.com/watch?v=abc";
-  for (const [skill, cap] of [["analyze-content-video", 120], ["review-creator-account-deep", 60]]) {
+  for (const [skill, cap] of [["kabo-diagnose-video", 120], ["review-creator-account-deep", 60]]) {
     const run = await newRun(t, skill);
     const host = path.join(scripts(skill), "static_host.py");
     const call = (tool, parameters) => attempt([host, "job-call", "--tool", tool, "--parameters", parameters], { cwd: run, run });
@@ -304,7 +304,7 @@ test("a re-signed result is placed per its original operation: the get_research_
 // projection rejection, one that only checks CONNECTOR_TOOLS),
 // which are not in the byte-identical shared section: pin per Skill the accept and reject cases, and
 // placement by the original operation through this Skill's persist_envelope after writing to disk.
-const RESIGN_SKILLS = ["analyze-content-video", "analyze-creator-competitors", "analyze-tiktok-competitors", "develop-content-ideas",
+const RESIGN_SKILLS = ["kabo-diagnose-video", "analyze-creator-competitors", "analyze-tiktok-competitors", "kabo-content-ideas",
   "research-instagram-trends", "research-tiktok-trends", "research-youtube-trends", "review-creator-account", "review-creator-account-deep", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization"];
 
 test("re-sign tool: all twelve Skills accept the operations the Skill declares and place per the original operation, and reject undeclared operations", async (t) => {
@@ -491,7 +491,7 @@ test("profile edits: the read switch and the write tool are both in the pinned t
   assert.equal(write.inputSchema.properties.idempotency_key, undefined);
   assert.deepEqual([...write.inputSchema.required].sort(), ["account_id", "action", "expected_version"]);
   assert.equal(write.inputSchema.additionalProperties, false);
-  // declare_pillars (kabo#2185) is only for start-with-kabo and is written in its own profile-edits.md; the
+  // declare_pillars (kabo#2185) is only for kabo-get-started and is written in its own profile-edits.md; the
   // tables of these four docs do not include it.
   assert.deepEqual(write.inputSchema.properties.action.enum, [...Object.keys(ACTION_FIELDS), "declare_pillars"]);
 
@@ -518,9 +518,9 @@ test("profile edits: the read switch and the write tool are both in the pinned t
 });
 
 // identify_video_song and summarize_video_comments (kabo mcp-pub, 2026-11-21): pinned from the backend's
-// directory audit export, declared by analyze-content-video, and every status their pinned output schemas allow is
+// directory audit export, declared by kabo-diagnose-video, and every status their pinned output schemas allow is
 // one the evidence builder reads.
-test("video insight tools: both are pinned with their contract, the pin digests hold, and analyze-content-video declares and reads them", async () => {
+test("video insight tools: both are pinned with their contract, the pin digests hold, and kabo-diagnose-video declares and reads them", async () => {
   const pin = JSON.parse(await readFile(path.join(root, "contracts/directory-mcp/pin.json"), "utf8"));
   for (const [name, { sha256: expected }] of Object.entries(pin.files))
     assert.equal(sha256(await readFile(path.join(root, "contracts/directory-mcp", name))), expected, name);
@@ -536,12 +536,12 @@ test("video insight tools: both are pinned with their contract, the pin digests 
   }
   assert.deepEqual(Object.keys(song.inputSchema.properties).sort(), ["end_s", "start_s", "video_url"]);
   assert.deepEqual(Object.keys(comments.inputSchema.properties), ["video_url"]);
-  const allowed = (await readFile(path.join(root, "skills/analyze-content-video/SKILL.md"), "utf8")).match(/^allowed-tools: (.*)$/m)[1].split(" ");
+  const allowed = (await readFile(path.join(root, "skills/kabo-diagnose-video/SKILL.md"), "utf8")).match(/^allowed-tools: (.*)$/m)[1].split(" ");
   for (const name of ["identify_video_song", "summarize_video_comments"]) assert.ok(allowed.includes(name), name);
   for (const name of allowed) assert.ok(pinned.has(name), `${name} is not in the pinned tools/list`);
   const read = JSON.parse(python(["-c", "import json, sys; sys.path.insert(0, sys.argv[1]); import build_content_evidence as b, "
     + "observation_order as o; print(json.dumps([sorted(b.SONG_STATUSES), sorted(b.COMMENT_STATUSES), o.SIDE_CALLS]))",
-  scripts("analyze-content-video")]));
+  scripts("kabo-diagnose-video")]));
   assert.deepEqual(read[0], [...song.outputSchema.properties.status.enum].sort());
   assert.deepEqual(read[1], [...comments.outputSchema.properties.status.enum].sort());
   assert.deepEqual(read[2], { song: "identify_video_song", comment_summary: "summarize_video_comments" });

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/develop-content-ideas"
+SKILL = ROOT / "skills/kabo-content-ideas"
 CALENDAR = ROOT / "skills/plan-content-calendar"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SKILL / "scripts"))

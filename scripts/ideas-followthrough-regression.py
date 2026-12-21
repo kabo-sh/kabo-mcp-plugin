@@ -18,7 +18,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/develop-content-ideas"
+SKILL = ROOT / "skills/kabo-content-ideas"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SKILL / "scripts"))
 import validate_ideas as validator
@@ -247,7 +247,7 @@ class Followthrough(unittest.TestCase):
         receipt = self.deliver(self.root / "case3", self.HORROR_FOLLOW_ON)
         self.assertEqual({"deliverable": "script", "quote": self.HORROR_FOLLOW_ON, "number": 1,
                           "idea_id": "idea-001", "title": "Two strangers, one locked door (1)"}, receipt["follow_on"])
-        self.assertIn("create-script-and-packaging", receipt["next_action"])
+        self.assertIn("kabo-script", receipt["next_action"])
         self.assertIn("same turn", receipt["next_action"])
         self.assertIn("emit_block", receipt["next_action"])
 
@@ -268,7 +268,7 @@ class Followthrough(unittest.TestCase):
     def test_skills_tell_the_host_to_continue_to_the_script(self):
         """Both Skills describe the same-turn hand-off the receipt triggers."""
         ideas = (SKILL / "SKILL.md").read_text() + (SKILL / "references/delivery.md").read_text()
-        scripts = (ROOT / "skills/create-script-and-packaging/SKILL.md").read_text()
+        scripts = (ROOT / "skills/kabo-script/SKILL.md").read_text()
         self.assertIn("generation_basis.follow_on", ideas)
         self.assertIn("When the receipt has `follow_on`", ideas)
         self.assertIn("(`follow_on.title`)", scripts)

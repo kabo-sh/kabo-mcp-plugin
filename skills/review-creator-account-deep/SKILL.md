@@ -10,7 +10,7 @@ allowed-tools: get_research_capabilities collect_account_history collect_video_m
 
 This Skill follows Leo's account-analysis steps on one named public account and expands each step by
 watching a bounded set of its videos. The catalog-only review stays in `review-creator-account`; one
-URL stays in `analyze-content-video`. This Skill changes neither of them.
+URL stays in `kabo-diagnose-video`. This Skill changes neither of them.
 
 **Delivery.** The final `compose_deep_review.py` call writes `account_deep_report.md` and prints
 `creator_report: <path>` followed by the report. Deliver that printed report once, complete, in the
@@ -192,4 +192,4 @@ viewing and make no case pass; do not run or export them by default.
   field's rules are in *Report voice and fields* in `references/authoring.md`.
 
 When the creator's next step is outside this Skill, name the Skill that fits — for example
-`analyze-content-video` for one video — without running it.
+`kabo-diagnose-video` for one video — without running it.

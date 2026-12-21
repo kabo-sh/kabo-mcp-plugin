@@ -34,7 +34,7 @@ const PREFIX_CONSTANT = /^HANDOVER_PREFIX = "call: "$/;
 export const HOST_PROBE = /connector-outbox|\boutbox_dir\b|\bCODEX_THREAD_ID\b|\bturn_token\b/;
 
 const HANDOVER_SITES = {
-  // analyze-content-video, 7 sites. observe_video.py hand_over_calls: (1) begin(): the observation request, also
+  // kabo-diagnose-video, 7 sites. observe_video.py hand_over_calls: (1) begin(): the observation request, also
   // reached once through fall_back() for the single fallback source; (2) resume(): the whole-video viewing
   // started after the media call measured the duration (or the same start resent once with its original
   // arguments) -- the known pre-round of docs/skills-spec.md KS9: analyze_content_video neither reports the
@@ -44,7 +44,7 @@ const HANDOVER_SITES = {
   // in site (1)'s first hand-over and add no site.
   // collect_media.py hand_over_media (its own CLI): (4) the request, (5)-(7) the same call again: still running
   // (bounded wait) or resent without the frame options the server refused.
-  "analyze-content-video": 7,
+  "kabo-diagnose-video": 7,
   "analyze-creator-competitors": 6,
   "analyze-tiktok-competitors": 3,
   "diagnose-reach-drop": 1,

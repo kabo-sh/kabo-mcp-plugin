@@ -1,5 +1,5 @@
 // Every Skill fits the Kabo Web sandbox.
-// Origin: the analyze-content-video redesign reached 65 files under scripts/ and references/. Kabo Web delivers
+// Origin: the kabo-diagnose-video redesign reached 65 files under scripts/ and references/. Kabo Web delivers
 // both trees to its sandbox whole and refuses a Skill over 64 files (skill_files_too_many), so on Web every
 // script step failed with "bundle_unavailable" and the model answered without the Skill. Nothing in this
 // repository noticed; the limit only showed on the pre environment.
@@ -33,7 +33,7 @@ for (const file of tracked) {
 }
 
 test("the Skills that ship scripts or references are found", () => {
-  assert.ok(skills.has("analyze-content-video"));
+  assert.ok(skills.has("kabo-diagnose-video"));
 });
 
 for (const [id, files] of skills) {

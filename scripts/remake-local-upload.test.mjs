@@ -6,12 +6,12 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-// Local files for remake-viral-video: upload-call / upload send a local video or photo to the signed link
+// Local files for kabo-make-video: upload-call / upload send a local video or photo to the signed link
 //   given by upload_file,
 // after which kabo-file:<id> can be placed anywhere that takes a link. Uploads go through an in-process fake
 //   HTTPS handler, and the tests do not touch the network.
 const root = fileURLToPath(new URL("..", import.meta.url));
-const script = path.join(root, "skills/remake-viral-video/scripts/static_host.py");
+const script = path.join(root, "skills/kabo-make-video/scripts/static_host.py");
 const scripts = path.dirname(script);
 const FILE = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const PHOTO = "7c9e6679-7425-40de-944b-e07fc1f90ae7";

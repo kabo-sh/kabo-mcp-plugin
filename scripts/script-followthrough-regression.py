@@ -15,8 +15,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/create-script-and-packaging"
-IDEAS = ROOT / "skills/develop-content-ideas"
+SKILL = ROOT / "skills/kabo-script"
+IDEAS = ROOT / "skills/kabo-content-ideas"
 CHECK = SKILL / "scripts/check_user_facts.py"
 
 

@@ -8,7 +8,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-const scripts = fileURLToPath(new URL("../skills/analyze-content-video/scripts", import.meta.url));
+const scripts = fileURLToPath(new URL("../skills/kabo-diagnose-video/scripts", import.meta.url));
 
 function summary(series, interval = 0.1) {
   const code = "import json, sys\nsys.path.insert(0, sys.argv[1])\nimport build_content_evidence as b\n"

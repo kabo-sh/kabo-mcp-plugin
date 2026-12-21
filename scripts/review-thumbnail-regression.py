@@ -9,7 +9,7 @@ import sys
 from PIL import Image
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location('review_thumbnail', ROOT / 'skills/review-thumbnail/scripts/review_thumbnail.py')
+spec = importlib.util.spec_from_file_location('review_thumbnail', ROOT / 'skills/kabo-thumbnail/scripts/review_thumbnail.py')
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
@@ -188,7 +188,7 @@ class Contract(unittest.TestCase):
         # Hosts write request-input.json into a working folder and then pass `--run-dir .`; the error must name the fix.
         with self.assertRaisesRegex(ValueError, r'--run-dir review'):m.prepare(self.root/'input.json',self.root)
         self.assertFalse((self.root/'request.json').exists())
-        skill=(ROOT/'skills/review-thumbnail/SKILL.md').read_text()
+        skill=(ROOT/'skills/kabo-thumbnail/SKILL.md').read_text()
         self.assertIn('--run-dir review',skill);self.assertNotIn("--run-dir '.'",skill);self.assertNotIn('--run-dir .\n',skill)
     def test_path_escape(self):
         request=m.load(self.run/'request.json');request['images'][0]['path']='../A.png';m.write(self.run/'request.json',request)
@@ -203,7 +203,7 @@ class Contract(unittest.TestCase):
 
 
 class ProductionCases(unittest.TestCase):
-    """Shapes of production rounds after 1.0.51 (review-thumbnail 0.1.5)."""
+    """Shapes of production rounds after 1.0.51 (kabo-thumbnail 0.1.5)."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -397,7 +397,7 @@ class ProductionCases(unittest.TestCase):
 
 
 class PreRoundCases(unittest.TestCase):
-    """Pre test thread 33a4dd88 on the 1.0.52 candidate (review-thumbnail 0.1.6)."""
+    """Pre test thread 33a4dd88 on the 1.0.52 candidate (kabo-thumbnail 0.1.6)."""
 
     setUp = ProductionCases.setUp
     prepare = ProductionCases.prepare

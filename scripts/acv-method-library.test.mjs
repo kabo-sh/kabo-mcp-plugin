@@ -1,4 +1,4 @@
-// The analyze-content-video method library (references/video-method/): index.json matches the card files, cards stay
+// The kabo-diagnose-video method library (references/video-method/): index.json matches the card files, cards stay
 //   within KS3.2, and no vendor or model names, numeric scoring language or restrictive licence text (KS5) appear.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -9,7 +9,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = path.join(root, "skills/analyze-content-video/references/video-method");
+const dir = path.join(root, "skills/kabo-diagnose-video/references/video-method");
 const index = JSON.parse(readFileSync(path.join(dir, "index.json"), "utf8"));
 const indexMd = readFileSync(path.join(dir, "index.md"), "utf8");
 const cardIds = ["diagnosis-default", "craft-shot-description", "opening", "narrative-structure", "editing-pacing",
@@ -83,7 +83,7 @@ test("the opening card points at the hook-core data by path and does not copy it
   const opening = readFileSync(path.join(dir, "opening.md"), "utf8");
   assert.ok(opening.includes("references/hook-core/"));
   const hookCore = JSON.parse(readFileSync(
-    path.join(root, "skills/analyze-content-video/references/hook-core/knowledge.json"), "utf8"));
+    path.join(root, "skills/kabo-diagnose-video/references/hook-core/knowledge.json"), "utf8"));
   for (const pattern of hookCore.patterns) {
     for (const field of ["visual", "sound", "joint_expression"])
       assert.ok(!opening.includes(pattern[field]), `opening.md copies ${pattern.id}.${field}`);
@@ -93,7 +93,7 @@ test("the opening card points at the hook-core data by path and does not copy it
 
 test("the default card files all seventeen judgment dimensions", () => {
   const schema = JSON.parse(readFileSync(
-    path.join(root, "skills/analyze-content-video/references/video-analysis.schema.json"), "utf8"));
+    path.join(root, "skills/kabo-diagnose-video/references/video-analysis.schema.json"), "utf8"));
   const dimensions = schema.properties.observations.items.properties.dimension.enum;
   const card = readFileSync(path.join(dir, "diagnosis-default.md"), "utf8");
   for (const dimension of dimensions) assert.ok(card.includes(`\`${dimension}\``), dimension);
@@ -105,7 +105,7 @@ test("select_method.py before the fetch: no --evidence, nothing skipped, the sam
   const out = mkdtempSync(path.join(os.tmpdir(), "kabo-acv-select-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   const select = (...args) => {
-    const result = spawnSync("python3", ["-B", path.join(root, "skills/analyze-content-video/scripts/select_method.py"),
+    const result = spawnSync("python3", ["-B", path.join(root, "skills/kabo-diagnose-video/scripts/select_method.py"),
       "--out", path.join(out, "method.json"), ...args], { encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
     return { code: result.status, out: result.stdout + result.stderr };
   };
@@ -127,7 +127,7 @@ test("audience-response: a topic card that needs no evidence kind, adds the comm
   const card = index.cards.find((item) => item.id === "audience-response");
   assert.deepEqual([card.topic, card.needs_evidence, card.version], [true, [], "1.0.0"]);
   assert.equal(index.library_version, "1.3.0");
-  const order = JSON.parse(readFileSync(path.join(root, "skills/analyze-content-video/references/observation-order.json"), "utf8"));
+  const order = JSON.parse(readFileSync(path.join(root, "skills/kabo-diagnose-video/references/observation-order.json"), "utf8"));
   assert.deepEqual(order.add_when_cards["audience-response"], ["comment_summary"]);
   assert.deepEqual(order.add_when_asks, { identify_track: ["song"] });
   const text = readFileSync(path.join(dir, "audience-response.md"), "utf8");

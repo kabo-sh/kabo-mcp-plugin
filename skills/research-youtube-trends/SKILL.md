@@ -186,5 +186,5 @@ unit, baseline comparison and limitation; add, drop or summarize nothing. Handle
 URLs and quoted titles stay unchanged. Never modify the validated report artifact.
 
 When the user's next step is outside this Skill, name the Skill that fits — for example
-`review-creator-account`, `develop-content-ideas` or `create-script-and-packaging` — without
+`review-creator-account`, `kabo-content-ideas` or `kabo-script` — without
 running it.

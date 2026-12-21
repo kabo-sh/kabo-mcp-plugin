@@ -1,4 +1,4 @@
-"""Time-limit regression for local-file frame extraction and measurement (analyze-content-video/scripts/extract_local_frames.py).
+"""Time-limit regression for local-file frame extraction and measurement (kabo-diagnose-video/scripts/extract_local_frames.py).
 
 In production a single command on a 4 vCPU host has a hard 60-second limit. The old version crammed measurement
 and frame extraction into one command, and the measurement decoded the whole video three times at full
@@ -25,7 +25,7 @@ from unittest import mock
 
 sys.dont_write_bytecode = True
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "analyze-content-video" / "scripts" / "extract_local_frames.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "kabo-diagnose-video" / "scripts" / "extract_local_frames.py"
 HAS_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates skills/remake-viral-video/references/steps/params.md from the Web host's schema
+// Generates skills/kabo-make-video/references/steps/params.md from the Web host's schema
 // (contracts/web-remake-tool.v1.json, exported by kabo-agent-service scripts/remake-skill-schema.ts):
 // which inputs / params each step takes, with types and ranges. Parameter shapes come only from the
 // schema, never from hand-written prose.
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONTRACT = path.join(root, "contracts/web-remake-tool.v1.json");
-const OUT = path.join(root, "skills/remake-viral-video/references/steps/params.md");
+const OUT = path.join(root, "skills/kabo-make-video/references/steps/params.md");
 
 const num = (s) => {
   const lo = s.minimum ?? s.exclusiveMinimum;

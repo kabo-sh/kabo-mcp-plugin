@@ -166,14 +166,14 @@ Kabo 是设计来天天用的，不是用一次就丢。
 
 | 要做的事 | Kabo 怎么做 | 技能 |
 | --- | --- | --- |
-| **开始使用，并养成每日节奏** | 首次使用的设置、每天三条精选、每条新帖子的复盘 | `start-with-kabo` · `pick-daily-viral-videos` · `review-new-posts` |
-| **把视频做出来** | 把最长 10 分钟的爆款口播或配音视频翻拍成由你出镜的版本，根据你确认过的脚本做一条视频，或者修改已交付的视频 | `remake-viral-video` |
+| **开始使用，并养成每日节奏** | 首次使用的设置、每天三条精选、每条新帖子的复盘 | `kabo-get-started` · `kabo-daily-picks` · `kabo-new-post-review` |
+| **把视频做出来** | 把最长 10 分钟的爆款口播或配音视频翻拍成由你出镜的版本，根据你确认过的脚本做一条视频，或者修改已交付的视频 | `kabo-make-video` |
 | **发现现在什么在起量** | 当前趋势，以及表现突出的内容背后的规律，并对照每个账号自己的基准来衡量 | `research-youtube-trends` · `research-instagram-trends` · `research-tiktok-trends` |
 | **研究同行** | 找到可比的账号，对比他们最近的内容，指出定位上的空白 | `analyze-creator-competitors` · `analyze-tiktok-competitors` |
 | **复盘账号** | 什么有效、什么在拖后腿，以及哪些该继续、停掉或试一试。深度复盘还会真正去看视频。也能诊断流量下滑 | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
-| **拆解一条视频** | 带时间戳地解读一条公开视频或本地文件的开头钩子、节奏和结构 | `analyze-content-video` |
-| **决定下一条做什么** | 根据你的账号、趋势和同行给出内容选题，再为你选中的那个写出脚本、开头钩子和标题 | `develop-content-ideas` · `create-script-and-packaging` |
-| **评测封面** | 对上传的一到三张封面做十项过/不过检查，每项给出理由和改法，指出最先要改的地方，并建议用哪一张 | `review-thumbnail` |
+| **拆解一条视频** | 带时间戳地解读一条公开视频或本地文件的开头钩子、节奏和结构 | `kabo-diagnose-video` |
+| **决定下一条做什么** | 根据你的账号、趋势和同行给出内容选题，再为你选中的那个写出脚本、开头钩子和标题 | `kabo-content-ideas` · `kabo-script` |
+| **评测封面** | 对上传的一到三张封面做十项过/不过检查，每项给出理由和改法，指出最先要改的地方，并建议用哪一张 | `kabo-thumbnail` |
 | **规划什么时候发** | 内容日历，以及根据你自己的历史数据得出的发布时间 | `plan-content-calendar` · `recommend-publish-timing` |
 | **打造个人品牌并变现** | 名字、简介和媒体资料包；变现门槛；针对品牌合作需求单的分项报价 | `optimize-creator-brand` · `plan-platform-monetization` · `price-creator-brand-deals` |
 | **核对平台规则** | 对照官方帮助页，核实某条规则、门槛或传言，附上引文和日期 | `verify-platform-rule` |
@@ -220,7 +220,7 @@ npx -y kabo-sh install
 | **ChatGPT 和 Codex**（Codex 0.163 或更高版本） | ✅ 已支持 | 打开插件，找到 Kabo 并添加。从终端安装：`codex plugin marketplace add kabo-sh/kabo-mcp-plugin`，然后 `codex plugin add kabo@kabo-plugin-openai`。 |
 | **Grok Bot** | ✅ 已支持 | 把上面的消息粘贴给 Bot。它会把 Kabo 作为应用添加进去，并在 Bot 的电脑上加载技能。 |
 | **Muse** | ✅ 已支持 | 粘贴上面的消息。Muse 会把 Kabo 添加为自定义连接器，并在它的电脑上加载技能。 |
-| **豆包工作、千问工作、DeepSeek Harness 和 WorkBuddy** | ✅ 已支持 | 运行 `npx -y kabo-sh install`，或按 [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) 手动安装。第一条消息请点名技能，例如“请用 start-with-kabo 技能带我上手”。新建的连接会申请读写权限。2026-11-16 之前授权的连接可能仍是只读；这时 Start With Kabo 会在关联账号或保存内容支柱前提出重新连接。 |
+| **豆包工作、千问工作、DeepSeek Harness 和 WorkBuddy** | ✅ 已支持 | 运行 `npx -y kabo-sh install`，或按 [INSTALL.md](../../INSTALL.md#doubao-work-qwen-work-deepseek-harness-and-workbuddy) 手动安装。第一条消息请点名技能，例如“请用 kabo-get-started 技能带我上手”。新建的连接会申请读写权限。2026-11-16 之前授权的连接可能仍是只读；这时 Start With Kabo 会在关联账号或保存内容支柱前提出重新连接。 |
 | **Cursor 和其他 MCP 客户端** | 尚未测试 | 把 `https://kabo.sh/mcp-pub` 作为支持 OAuth 的远程 MCP 服务器添加进去，再添加技能。 |
 
 你需要一个 Kabo 账号；用 Google 登录就会自动创建。这些工作流需要 Python 3，以及一个助手可以读写的工作区。
@@ -304,8 +304,8 @@ Instagram 和 TikTok、在你已经在用的助手里工作、并且能把一个
 
 2026 年 11 月的更新：
 
-- **每日节奏。** `start-with-kabo`、`pick-daily-viral-videos` 和 `review-new-posts` 先帮你一次设置好，之后每天给你送来精选和帖子复盘。
-- **用你自己的文件翻拍。** `remake-viral-video` 现在除了公开链接，也接受你设备上的视频和照片。
+- **每日节奏。** `kabo-get-started`、`kabo-daily-picks` 和 `kabo-new-post-review` 先帮你一次设置好，之后每天给你送来精选和帖子复盘。
+- **用你自己的文件翻拍。** `kabo-make-video` 现在除了公开链接，也接受你设备上的视频和照片。
 - **任何助手都能一条消息安装。** [INSTALL.md](../../INSTALL.md) 让 Grok Bot、Muse 和其他助手可以替你安装 Kabo。
 
 每个版本都列在[发布页](https://github.com/kabo-sh/kabo-mcp-plugin/releases)。

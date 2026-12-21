@@ -1,4 +1,4 @@
-// analyze-content-video latency: two places where a run waited without reading or deciding anything more.
+// kabo-diagnose-video latency: two places where a run waited without reading or deciding anything more.
 //
 // 1. A brief too long to print beside the observation was read one page per model turn (production 2026-11-26..12-01:
 //    two or three turns of about 5-10 s each for a video of six minutes or more, each re-reading the frames). The
@@ -17,7 +17,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "analyze-content-video", "scripts");
+const scripts = path.join(root, "skills", "kabo-diagnose-video", "scripts");
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
 delete env.KABO_STATIC_RUN_DIR;
 
