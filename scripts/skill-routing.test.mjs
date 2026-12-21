@@ -49,12 +49,31 @@ const requests = [
   ["Price a sponsorship with exclusivity", "price a sponsorship", "price-creator-brand-deals"],
 ];
 
+// Use the whole request as a second check. Rare terms carry more weight than words
+// common to many descriptions. Ties expose ambiguous vocabulary in the catalog.
+function closest(request, catalog) {
+  const words = text => new Set(text.toLowerCase().match(/[a-z]{3,}/g));
+  const query = words(request);
+  const entries = Object.entries(catalog).map(([id, text]) => [id, words(text)]);
+  const scores = new Map(entries.map(([id]) => [id, 0]));
+  for (const word of query) {
+    const hits = entries.filter(([, terms]) => terms.has(word));
+    const weight = Math.log1p(entries.length / (1 + hits.length));
+    for (const [id] of hits) scores.set(id, scores.get(id) + weight);
+  }
+  const best = Math.max(...scores.values());
+  return [...scores.keys()].filter(id => scores.get(id) === best);
+}
+
 for (const [request, phrase, original] of requests) {
   test(request, () => {
     const matches = catalog => Object.keys(catalog).filter(id => catalog[id].toLowerCase().includes(phrase));
     assert.ok(request.toLowerCase().includes(phrase));
+    const expected = Object.keys(routes).filter(id => routes[id].from.includes(original));
+    assert.deepEqual(closest(request, baseline), [original]);
+    assert.deepEqual(closest(request, descriptions), expected);
     assert.deepEqual(matches(baseline), [original]);
-    assert.deepEqual(matches(descriptions), Object.keys(routes).filter(id => routes[id].from.includes(original)));
+    assert.deepEqual(matches(descriptions), expected);
   });
 }
 
@@ -80,3 +99,20 @@ test("Publish this post now: explain the limit before offering planning", () => 
   assert.match(entry, /wait for agreement/);
   assert.match(entry, /timing-only question ends with timing advice/);
 });
+
+for (const { request } of JSON.parse(read("docs/trend-routing.json")).replay) {
+  test(request, () => assert.deepEqual(closest(request, descriptions), ["kabo-research-trends"]));
+}
+
+for (const request of ["What time should I publish my post?", "Publish my post now"]) {
+  test(request, () => assert.deepEqual(closest(request, descriptions), ["kabo-publishing"]));
+}
+
+for (const request of [
+  "Help me create a media kit with a bio",
+  "Do I qualify for TikTok earnings programs?",
+  "Find official rules on YouTube",
+  "I need a rate card for a UGC deal",
+]) {
+  test(request, () => assert.deepEqual(closest(request, descriptions), ["kabo-business"]));
+}

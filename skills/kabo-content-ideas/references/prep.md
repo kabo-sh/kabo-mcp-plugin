@@ -10,8 +10,8 @@ This Skill runs no research. Upstream evidence is the JSON another Skill already
 | Evidence | Produced by | Prep flags |
 |---|---|---|
 | Account review and creator profile | `kabo-review-account` (`account_review.json`, `creator_profile.json` in its report directory) | `--account-review`, `--creator-profile` |
-| Trend report and its Idea projection | `kabo-research-trends`, `kabo-research-trends`, `kabo-research-trends` | `--trend-report` with `--trend-context` |
-| Competitor report and its Idea projection | `kabo-research-competitors`, `kabo-research-competitors` | `--competitor-report` with `--competitor-context` |
+| Trend report and its Idea projection | `kabo-research-trends` | `--trend-report` with `--trend-context` |
+| Competitor report and its Idea projection | `kabo-research-competitors` | `--competitor-report` with `--competitor-context` |
 | VideoAnalysis | `kabo-diagnose-video` | `--video-analysis` |
 | A video's comments | fetched by this Skill (below) | `--comment-context` |
 

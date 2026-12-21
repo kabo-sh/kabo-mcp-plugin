@@ -10,7 +10,7 @@ allowed-tools: get_research_capabilities get_research_data_job get_research_data
 
 When supported, use a foreground sub-agent and wait for its final result. Otherwise follow the same procedure in the main thread.
 
-Choose the procedure before any data call. Follow only the selected procedure, including its input checks, tool requirements and stopping conditions. Resolve all paths beginning with `scripts/` or `references/` from this Skill's directory.
+Choose the procedure before any data call. Follow only the selected procedure, including its input checks, tool requirements and stopping conditions. Resolve all paths beginning with `scripts/` or `references/` from this Skill's directory. Section and step references in supporting files refer to the selected procedure. For a bare script filename, use the procedure's mode directory first, then the shared scripts directory.
 
 Use the platform in the request or seed URL. Ask which platform to study if it is unclear. For multiple platforms, run each selected procedure independently. Compare peers within each platform. For one account's performance use the account review workflow. For a specific draft or a list of ideas use the writing or ideation workflow.
 

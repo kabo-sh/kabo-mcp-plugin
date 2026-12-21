@@ -222,7 +222,7 @@ Place scripts in `scripts/`. There are no strict general constraints, but script
     re-signing itself fails (`not_found` / `service_unavailable`) should the original tool be called
     again with `"delivery": "download"` (which reruns the operation). Re-signing does not introduce
     another network access path: it still uses a signed URL returned by a Kabo tool.
-  - `upload --file --input` (remake-viral-video only, 2026-11-12): sends one local video or photo the
+  - `upload --file --input` (kabo-make-video only, 2026-11-12): sends one local video or photo the
     user gave to the signed `storage.googleapis.com` upload link an `upload_file` result returned
     (read from a file or stdin, never argv). One POST opens the resumable session with exactly the
     signed headers (any other header, such as Authorization, is refused), then one PUT sends the file's
@@ -337,8 +337,8 @@ There has been a case where saving a result containing 100 posts left `rows` emp
   `<skill>:<run-directory-name>:<tool-name>:<parameter-digest>:a<attempt-number>`. If a request must be
   resent because no response was received, reuse the key unchanged; the server returns the original
   job without charging again. Use the next attempt number after receiving an error result, changing
-  parameters, or choosing to rerun a terminal job. Frame extraction calls for `analyze-content-video`
-  and `review-creator-account-deep` are capped at 60 frames (the server limit is 120). If omitted,
+  parameters, or choosing to rerun a terminal job. Frame extraction calls for `kabo-diagnose-video`
+  and the deep mode of `kabo-review-account` are capped at 60 frames (the server limit is 120). If omitted,
   `job-call` adds `max_frames: 60`, reducing sampling density only after the opening and preserving
   the opening's density. Explicit values above 60 are rejected. Planned values for the deep review
   are defined in `plan_media_jobs.py`.
@@ -364,7 +364,7 @@ Use `collect_*_trend_candidates` / `enrich_*_shortlist` as references.
 
   A single observation request, its bounded wait on the same job (KS8) and one fallback after the first
   source failed are not a multi-round fetch, but they are still hand-overs and the test counts them
-  (`analyze-content-video`: 7 sites). One pre-round remains there as a known exception: when the duration
+  (`kabo-diagnose-video`: 7 sites). One pre-round remains there as a known exception: when the duration
   is unknown, the whole-video viewing starts only after `collect_video_media` has measured it, because
   `analyze_content_video` neither reports the duration nor refuses a video over the 10-minute limit. It
   moves into the backend once that tool checks the duration itself. No round is handed over only to wait

@@ -34,7 +34,7 @@ never read credentials or ask for tokens in chat.
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. Reserve exactly one run per request.
+`<skill directory>` is the folder holding the root `SKILL.md`. Reserve exactly one run per request.
 Without a finished standard review, do not run `static_host.py init`: step 1's
 `fetch_catalog.py --workspace` reserves the run and prints it as `run_directory`. Only when a finished
 standard review exists, reserve it with

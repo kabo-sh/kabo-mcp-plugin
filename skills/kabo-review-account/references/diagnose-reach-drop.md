@@ -49,7 +49,7 @@ for supplied shares and return its stdout. Diagnosis does not need this separate
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`. One run serves one request (a question, a
+`<skill directory>` is the folder holding the root `SKILL.md`. One run serves one request (a question, a
 window and an account): never reserve a second run for the same request, and start a different
 request in a new run.
 

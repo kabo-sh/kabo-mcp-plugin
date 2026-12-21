@@ -31,6 +31,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import math
 import os
@@ -43,7 +44,6 @@ from typing import Any
 # Sibling imports must not leave a __pycache__ in the signed, checksummed skill directory.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from trend_gate_contract import classifications, signature_content_ids  # noqa: E402
 
 SCHEMA = "signature-content-allocation.v1"
 RULE_VERSION = "signature-allocation.v1"
@@ -290,7 +290,8 @@ def build(request: dict[str, Any], gate: dict[str, Any], candidates: dict[str, A
     entries = signature_entries(request)
     if not entries:
         raise ValueError("the Request carries no creator_profile.signature_content to allocate")
-    matched = signature_content_ids(gate)
+    contract = importlib.import_module(f"research-{platform}-trends.trend_gate_contract")
+    matched = contract.signature_content_ids(gate)
     # When the Gate has no rows at all (no candidates this round), still output an allocation that is entirely
     # shortfall, so the empty result still reaches the report; rows without this column mean the profile was not
     # used for scoring.
@@ -300,7 +301,7 @@ def build(request: dict[str, Any], gate: dict[str, Any], candidates: dict[str, A
     unknown = sorted({value for value in matched.values() if value is not None} - known)
     if unknown:
         raise ValueError(f"the Gate names signature content the Request does not list: {unknown}")
-    roles = classifications(gate, enrichment.get("applied_policy"))
+    roles = contract.classifications(gate, enrichment.get("applied_policy"))
     signals = {str(item.get("content_key")): item for item in candidates.get("items") or [] if isinstance(item, dict)}
     accepted = accepted_languages(request)
     pool = []

@@ -1,8 +1,8 @@
 ---
 name: kabo-research-trends
-description: "Research trends, viral videos, rising creators, sounds and niche patterns on Instagram Reels, TikTok and YouTube. Use for TikTok trends, YouTube hits, single or cross-platform comparisons, and trend requests with no platform specified."
+description: "Research trends across platforms or on one channel. Find trending Instagram Reels, TikTok trends, YouTube hits, viral videos, rising creators, sounds and niche patterns. Use for trend requests with no platform specified and for separate or combined reports."
 license: MIT
-compatibility: "Requires Python 3 and a writable workspace. Data tools require the Kabo MCP server at https://kabo.sh/mcp-pub and access to kabo.sh and storage.googleapis.com or complete saved tool results. Kabo permission: data. Optional workspace:read for saved profiles and workspace:write for requested edits."
+compatibility: "Requires Python 3 and a writable workspace. Data tools require the Kabo MCP server at https://kabo.sh/mcp-pub and access to kabo.sh and storage.googleapis.com or complete saved tool results. Kabo permissions: data, optional workspace:read for saved profiles and workspace:write for requested edits."
 allowed-tools: get_research_capabilities get_research_data_job get_research_data_download collect_instagram_trend_candidates enrich_instagram_shortlist lookup_instagram_post instagram_get_transcript instagram_baseline_search_reels instagram_baseline_search_music creator_trends_get_instagram_audio_board list_connected_accounts get_creator_profile update_content_preferences start_skill_run creator_trends_get_tiktok_sound_board tiktok_discovery_search_videos tiktok_discovery_search_sounds tiktok_discovery_list_search_insights tiktok_discovery_get_search_insight_trend lookup_tiktok_video collect_tiktok_video_candidates collect_account_history collect_youtube_trend_candidates enrich_youtube_shortlist collect_youtube_recent_videos youtube_get_video
 ---
 
@@ -10,7 +10,7 @@ allowed-tools: get_research_capabilities get_research_data_job get_research_data
 
 When supported, use a foreground sub-agent and wait for its final result. Otherwise follow the same procedure in the main thread.
 
-Choose the procedure before any data call. Follow only the selected procedure, including its input checks, tool requirements and stopping conditions. Resolve all paths beginning with `scripts/` or `references/` from this Skill's directory.
+Choose the procedure before any data call. Follow only the selected procedure, including its input checks, tool requirements and stopping conditions. Resolve all paths beginning with `scripts/` or `references/` from this Skill's directory. Section and step references in supporting files refer to the selected procedure. For a bare script filename, use the procedure's mode directory first, then the shared scripts directory.
 
 If the user names no platform, ask them to choose one or more of Instagram, TikTok and YouTube, then wait. Never infer a platform and never fetch all platforms by default.
 

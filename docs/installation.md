@@ -179,7 +179,7 @@ If you already added `kabo-plugin-openai` from a local clone, run `git pull` the
 can have this name; to switch to a GitHub source, remove the old listing with
 `codex plugin marketplace remove kabo-plugin-openai`, then add the new source.
 
-Starting with 1.0.46, Kabo declares `kabo-get-started` as its native Codex onboarding Skill. After
+Kabo declares `kabo-get-started` as its native Codex onboarding Skill. After
 installation, run Setup in the plugin interface to begin the guided setup. Codex opens it in a new
 conversation, or in the existing conversation when you installed the plugin there. A terminal
 `codex plugin add` installs the plugin; to begin the conversation yourself, ask Codex to
@@ -320,7 +320,7 @@ Normal update commands:
 
 The connection and OAuth resource stay at `/mcp-pub` when moving from the old 3.0.1 or 3.1.x versions.
 Renumbering alone does not change authorization. Older installations using `/mcp-directory` must
-reauthorize for `/mcp-pub`. The current package has twenty-two fixed Skills, downloads full evidence, and
+reauthorize for `/mcp-pub`. The current package has thirteen fixed Skills, downloads full evidence, and
 stores raw tool results in each run's `host-results/` directory. The old dynamic menu, channel switch,
 download cache and Node runner are no longer included. Validate in a separate workspace before
 updating the existing `kabo` entry. Old research directories are not migrated or deleted automatically.

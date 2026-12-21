@@ -12,7 +12,7 @@
 - The repository root is the plugin root. Maintain one `skills/` directory, one `kabo` entry and one
   build entry point. Codex, Claude Code and Cursor add only host metadata; do not copy business content
   or remove features for a particular host.
-- The user selected twenty-two Skills; see `skills.lock.json`. Eighteen were adapted from
+- The plugin groups twenty-two original workflows under thirteen task-based entries. See `docs/skill-routing.json` and see `skills.lock.json`. Eighteen were adapted from
   creator-skills and are now edited directly in this repository; four more were written here: three for
   the creator's daily routine (`kabo-get-started`, `kabo-daily-picks`, `kabo-new-post-review`) and
   `kabo-thumbnail`, which reviews uploaded images and calls no Kabo data tool. Do not
@@ -55,12 +55,12 @@
   workflow creates it. `installer/` is not a plugin component and stays out of the release ZIP. Keep its
   hard-coded values in step with this repository; `scripts/installer.test.mjs` fails when they drift. A plugin
   release does not need an installer release (`docs/installer.md`).
-- Kabo Web serves the Skills of the latest GitHub release (desktop stays on its frozen channel). Publishing a
+- Keep Kabo Web on the last release with the original IDs. Turn off `PLUGIN_WEB_AUTO` before releasing the renamed plugin. The Web publisher rejects plugin-only IDs. For older releases, publishing a
   release runs `.github/workflows/web-publish.yml`, which packs each Skill and rewrites the Web overlay
   (`scripts/web-publish/plugin-web.mjs`; it never writes a channel index) when the `web-publish` environment
   variable `PLUGIN_WEB_AUTO` is `on`; `PLUGIN_WEB_HOLD` keeps listed Skills on their Registry version in production (the pre test target ignores it; `PLUGIN_WEB_TEST_HOLD` is its own list). A Skill on no channel and not yet on the overlay is skipped unless it is in `PLUGIN_WEB_DEBUT` (both targets), in which case it debuts at its SKILL.md `metadata.version` (required); hold wins over debut, and listing an already-live Skill has no effect. To
   publish by hand, or to the pre test accounts, run `gh workflow run web-publish.yml -f tag=<tag> -f target=index|test`
-  (idempotent; a no-op when Web is already on the release). Host-gated Skills (`PLUGIN_WEB_HOST_GATED`, default `kabo-make-video`) publish only content the
+  (idempotent; a no-op when Web is already on the release). Host-gated Skills (`PLUGIN_WEB_HOST_GATED`, default `remake-viral-video`) publish only content the
   target host already lists under `host_policy_releases` in its `/health`; otherwise they keep their current Web
   version and the run warns, so register the new checksum in kabo-agent-service and deploy it first. Check with
   `curl -s https://agent.kabo.sh/health | jq '.skill_channels.production.runtime.plugin_overlay'`.

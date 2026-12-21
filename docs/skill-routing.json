@@ -47,37 +47,13 @@
     ],
     "description": "Compare one to three uploaded thumbnails and optional titles with ten checks. Give reasons, fixes and a preferred candidate when justified."
   },
-  "optimize-creator-brand": {
-    "from": [
-      "optimize-creator-brand"
-    ],
-    "description": "Create YouTube names, Instagram or TikTok bios, usernames, brand strategy, visual specs and media kits. Cite official size rules. Use pricing for rate cards."
-  },
-  "plan-platform-monetization": {
-    "from": [
-      "plan-platform-monetization"
-    ],
-    "description": "Check official YouTube, Instagram or TikTok earnings programs, thresholds and eligibility gaps from a profile or figures. Estimate scenarios from given rates. Excludes sponsorship pricing."
-  },
-  "verify-platform-rule": {
-    "from": [
-      "verify-platform-rule"
-    ],
-    "description": "Verify platform rules, rumors, threshold changes, features and settings on official pages with dated quotes and URLs. Route eligibility to monetization and account performance to reviews."
-  },
-  "price-creator-brand-deals": {
-    "from": [
-      "price-creator-brand-deals"
-    ],
-    "description": "Price a sponsorship or UGC brief by deliverable, usage, exclusivity, term and revisions. Compare benchmark ranges and draft a counteroffer. Excludes platform ad revenue."
-  },
   "kabo-research-trends": {
     "from": [
       "research-instagram-trends",
       "research-tiktok-trends",
       "research-youtube-trends"
     ],
-    "description": "Research trends, viral videos, rising creators, sounds and niche patterns on Instagram Reels, TikTok and YouTube. Use for TikTok trends, YouTube hits, single or cross-platform comparisons, and trend requests with no platform specified."
+    "description": "Research trends across platforms or on one channel. Find trending Instagram Reels, TikTok trends, YouTube hits, viral videos, rising creators, sounds and niche patterns. Use for trend requests with no platform specified and for separate or combined reports."
   },
   "kabo-research-competitors": {
     "from": [
@@ -99,6 +75,15 @@
       "recommend-publish-timing",
       "plan-content-calendar"
     ],
-    "description": "Find the best publishing days and times from account history, schedule selected content on a calendar, pick a post for a slot, export CSV/ICS or plan reminders. For requests to publish a post, explain the limit and offer planning only."
+    "description": "Find the best time to publish a post using account history and compare publishing days and times, schedule selected content on a calendar, pick a post for a slot, export CSV/ICS or plan reminders. For requests to publish a post, explain the limit and offer planning only."
+  },
+  "kabo-business": {
+    "from": [
+      "optimize-creator-brand",
+      "plan-platform-monetization",
+      "verify-platform-rule",
+      "price-creator-brand-deals"
+    ],
+    "description": "Build a creator brand with names, bios, visual specs and media kits. Check platform earnings programs and monetization eligibility. Verify platform rules, features and rumors from official sources. Price a sponsorship or UGC deal, prepare a rate card or draft a counteroffer."
   }
 }

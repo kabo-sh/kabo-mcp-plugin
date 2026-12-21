@@ -120,28 +120,34 @@
       ]
     },
     {
-      "id": "plan-platform-monetization",
+      "id": "kabo-business",
       "derivedFromVersion": "0.7.13",
-      "sourcePath": "creator-skills/runtime/plan-platform-monetization",
-      "derivedFromCommit": "8fc3371e6950478a724740bb4c5cf7a03e7e655c"
-    },
-    {
-      "id": "verify-platform-rule",
-      "derivedFromVersion": "0.18.23",
-      "sourcePath": "creator-skills/runtime/verify-platform-rule",
-      "derivedFromCommit": "8fc3371e6950478a724740bb4c5cf7a03e7e655c"
-    },
-    {
-      "id": "optimize-creator-brand",
-      "derivedFromVersion": "0.3.22",
-      "sourcePath": "creator-skills/runtime/optimize-creator-brand",
-      "derivedFromCommit": "d48a88d5e80623e6c174f297947b61295ae089ed"
-    },
-    {
-      "id": "price-creator-brand-deals",
-      "derivedFromVersion": "0.4.12",
-      "sourcePath": "creator-skills/runtime/price-creator-brand-deals",
-      "derivedFromCommit": "b6a65d4201d60d999075d2c5fe1038643cf724c7"
+      "sources": [
+        {
+          "id": "plan-platform-monetization",
+          "derivedFromVersion": "0.7.13",
+          "sourcePath": "creator-skills/runtime/plan-platform-monetization",
+          "derivedFromCommit": "8fc3371e6950478a724740bb4c5cf7a03e7e655c"
+        },
+        {
+          "id": "verify-platform-rule",
+          "derivedFromVersion": "0.18.23",
+          "sourcePath": "creator-skills/runtime/verify-platform-rule",
+          "derivedFromCommit": "8fc3371e6950478a724740bb4c5cf7a03e7e655c"
+        },
+        {
+          "id": "optimize-creator-brand",
+          "derivedFromVersion": "0.3.22",
+          "sourcePath": "creator-skills/runtime/optimize-creator-brand",
+          "derivedFromCommit": "d48a88d5e80623e6c174f297947b61295ae089ed"
+        },
+        {
+          "id": "price-creator-brand-deals",
+          "derivedFromVersion": "0.4.12",
+          "sourcePath": "creator-skills/runtime/price-creator-brand-deals",
+          "derivedFromCommit": "b6a65d4201d60d999075d2c5fe1038643cf724c7"
+        }
+      ]
     },
     {
       "id": "kabo-get-started",

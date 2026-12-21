@@ -8,7 +8,7 @@ import test from "node:test";
 // the merge did not override it with the channel's declaration, and the evaluation then downgraded "a
 // country without a source" to UNKNOWN, so the report said "registered country unknown" and every gap
 // item was missing.
-const scripts = path.join(import.meta.dirname, "..", "skills", "plan-platform-monetization", "scripts");
+const scripts = path.join(import.meta.dirname, "..", "skills", "kabo-business", "scripts", "plan-platform-monetization");
 
 function probe(code) {
   return JSON.parse(execFileSync("python3", ["-I", "-B", "-c", code, scripts], { encoding: "utf8" }));

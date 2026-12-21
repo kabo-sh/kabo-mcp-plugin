@@ -45,7 +45,7 @@ wrote or re-run the scripts it ran.
 
 ## Running commands
 
-`<skill directory>` is the folder holding this `SKILL.md`; `<user workspace>` is the working
+`<skill directory>` is the folder holding the root `SKILL.md`; `<user workspace>` is the working
 directory the host gives this request, exactly as it is (never a subfolder you name or create).
 Reserve exactly one run per request: the first command of the run (step 1) runs there with
 `--workspace '<user workspace>'` and reserves the run under it, so no separate setup command is
