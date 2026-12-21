@@ -765,7 +765,7 @@ const VIDEO_META = { connector_id: "youtube-public", operation: "get_video", del
 
 test("persist: raw tool results exported by the host and placed under snapshot/, host-results/, or the run directory root do not count as placed; already-placed ones are still deduplicated", async (t) => {
   assert.equal(persistCopies.size, 15);
-  assert.equal(persistVariants.length, 4);
+  assert.equal(persistVariants.length, 5);
   const raw = (full) => downloadResult({ result: withoutData(full) });
   const placements = [
     ["snapshot/tool-metadata-initial.json", raw],
@@ -837,7 +837,7 @@ test("persist: bundle and --schema placements still count; a failed envelope is 
 
 test("persist --drained: a source record with the MCP wrapper still counts as placed after being placed verbatim, and is not placed a second time", async (t) => {
   const drainedSkills = persistVariants.filter((skill) => skill.drained);
-  assert.equal(drainedSkills.length, 2);
+  assert.equal(drainedSkills.length, 3);
   for (const { id } of drainedSkills) {
     const run = await persistRun(t, id);
     const source = JSON.stringify(mcp(fullVideo(4)));

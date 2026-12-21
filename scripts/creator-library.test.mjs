@@ -78,7 +78,7 @@ const profileResult = (items, { niche = "Short breakdowns of viral videos for sm
 test("the three creator_library.py copies are identical verbatim; the snapshot assembly script of onboarding and review matches that of the account review; daily picks carry no data-fetch script", async () => {
   const copies = new Set(await Promise.all(owners.map(id => readFile(scriptPath(id, "creator_library.py"), "utf8"))));
   assert.equal(copies.size, 1);
-  const reference = await readFile(path.join(root, "skills/review-creator-account/scripts/build_public_snapshot.py"), "utf8");
+  const reference = await readFile(path.join(root, "skills/kabo-review-account/scripts/build_public_snapshot.py"), "utf8");
   // Onboarding reads posts locally again (1.0.40: pillars proposed locally); like the review, it carries the
   // snapshot assembly script and the fetch allowlist.
   for (const id of ["kabo-new-post-review", "kabo-get-started"])

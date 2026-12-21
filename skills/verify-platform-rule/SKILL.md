@@ -45,7 +45,7 @@ checkable controls. The checklist covers only registered pages successfully read
 platform setting. For each supported control, give its name, applicability, entry path, choices,
 goal-matched configuration and effect boundary. Separate post/account visibility, account
 suggestion/discoverability and interaction/reuse permissions from ranking claims. A requested
-control is not evidence that it exists. Owner-metric ranking belongs to `review-creator-account`.
+control is not evidence that it exists. Owner-metric ranking belongs to `kabo-review-account`.
 
 ## Running commands
 

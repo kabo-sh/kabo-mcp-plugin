@@ -30,7 +30,7 @@ permission to invent a market.
 | --- | --- |
 | Dated trend or demand evidence for a platform | `kabo-research-trends`, `kabo-research-trends`, `kabo-research-trends` |
 | Comparable supply, competitor formats | `kabo-research-competitors`, `kabo-research-competitors` |
-| The creator's own account history and profile | `review-creator-account` |
+| The creator's own account history and profile | `kabo-review-account` |
 | One video's content, transcript, frames | `kabo-diagnose-video` |
 | Market, search-volume or buyer evidence | none in this release: a coverage gap |
 | Product facts from a brand or product page | none: prep has no input for them, so a coverage gap |
@@ -44,7 +44,7 @@ projection by hand.
 1. Reuse validated evidence already in the workspace, and an account review already delivered in
    this conversation (*Account review from this conversation* in `prep.md`). Preserve the exact
    query, requested count and requirements; name only the missing evidence. For a named account
-   with no review anywhere, run `review-creator-account` first when the host offers it this turn.
+   with no review anywhere, run `kabo-review-account` first when the host offers it this turn.
 2. When a producing Skill exists, keep the request's required sources and let prep return the
    missing-source block, then name that Skill as the next step with the exact scope it should
    cover. Once its JSON output exists in the workspace, rerun this Skill in a new run with it.

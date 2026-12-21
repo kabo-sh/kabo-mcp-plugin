@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-const scripts = fileURLToPath(new URL("../skills/review-creator-account/scripts", import.meta.url));
+const scripts = fileURLToPath(new URL("../skills/kabo-review-account/scripts/review-creator-account", import.meta.url));
 test("account review preserves age evidence and rejects unsupported declared comparisons", () => {
   const result = spawnSync("python3", ["-c", String.raw`
 import copy, sys, unittest

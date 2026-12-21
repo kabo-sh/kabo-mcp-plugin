@@ -196,5 +196,5 @@ Read `references/answer-rules.md` whole (unless the host preloaded it) before wr
 `analysis/creator-task-result.json`: the
 outcomes, leading with the time, the signals (name peer accounts whenever they contributed), and the
 rules that hold in every outcome. When the creator asks for a next step outside this Skill, name the
-Skill that fits — for example `review-creator-account` or `kabo-content-ideas` — without running
+Skill that fits — for example `kabo-review-account` or `kabo-content-ideas` — without running
 it.

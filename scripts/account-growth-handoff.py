@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/review-creator-account/scripts/estimate_growth.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "skills/kabo-review-account/scripts/review-creator-account/estimate_growth.py"
 COMPOSER = SCRIPT.with_name("compose_forecast_reply.py")
 
 

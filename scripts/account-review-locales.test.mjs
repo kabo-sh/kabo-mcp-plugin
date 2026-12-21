@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-const scripts = fileURLToPath(new URL("../skills/review-creator-account/scripts", import.meta.url));
+const scripts = fileURLToPath(new URL("../skills/kabo-review-account/scripts/review-creator-account", import.meta.url));
 
 function python(code) {
   const result = spawnSync("python3", ["-B", "-c", code, scripts], { encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });

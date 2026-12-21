@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/review-creator-account/scripts/forecast.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "skills/kabo-review-account/scripts/review-creator-account/forecast.py"
 
 
 class ForecastEntry(unittest.TestCase):

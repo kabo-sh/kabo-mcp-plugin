@@ -13,7 +13,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "review-creator-account-deep", "scripts");
+const scripts = path.join(root, "skills", "kabo-review-account", "scripts", "review-creator-account-deep");
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
 delete env.KABO_STATIC_RUN_DIR;
 

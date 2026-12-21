@@ -120,7 +120,7 @@ Decide before retrieving anything.
 - A board question answered from video evidence, a search-term question answered from hot videos,
   and a short-window ask answered with the workflow's collection are wrong answers, not
   approximations.
-- An account-history wording audit uses `review-creator-account` with the real history; search
+- An account-history wording audit uses `kabo-review-account` with the real history; search
   trends cannot substitute for it. Wording for a supplied topic or draft needs neither a trend scan
   nor a public handle. Name the Skill that fits without running it.
 
@@ -211,5 +211,5 @@ cd '<run directory>' && KABO_STATIC_RUN_DIR='<run directory>' python3 '<skill di
   numbers, titles, sound names or links.
 
 When the user's next step is outside this Skill, name the Skill that fits — for example
-`review-creator-account`, `kabo-content-ideas` or `kabo-script` — without
+`kabo-review-account`, `kabo-content-ideas` or `kabo-script` — without
 running it.

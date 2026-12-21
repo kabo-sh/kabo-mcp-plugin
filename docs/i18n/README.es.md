@@ -172,7 +172,7 @@ y leer los resultados cuando lleguen.
 | **Hacer el video** | Recrea un video viral de una persona hablando a cámara o con voz en off de hasta 10 minutos contigo en él, hace uno a partir de un guion aprobado o cambia uno ya entregado | `kabo-make-video` |
 | **Detectar lo que funciona ahora** | Tendencias actuales y los patrones detrás de los videos de mejor desempeño, medidos contra la base de cada cuenta | `kabo-research-trends` |
 | **Estudiar a la competencia** | Encuentra cuentas comparables, compara su contenido reciente y señala los espacios de posicionamiento sin cubrir | `kabo-research-competitors` |
-| **Revisar una cuenta** | Qué funciona, qué perjudica y qué continuar, detener o probar. La revisión profunda además mira los videos. Diagnostica una caída de alcance | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
+| **Revisar una cuenta** | Qué funciona, qué perjudica y qué continuar, detener o probar. La revisión profunda además mira los videos. Diagnostica una caída de alcance | `kabo-review-account` |
 | **Desglosar un video** | Una lectura con marcas de tiempo del gancho, el ritmo y la estructura de un video público o de un archivo local | `kabo-diagnose-video` |
 | **Decidir qué hacer a continuación** | Ideas de contenido a partir de tu cuenta, las tendencias y la competencia, y luego el guion, el gancho y el título de la que elijas | `kabo-content-ideas` · `kabo-script` |
 | **Revisar miniaturas** | Diez comprobaciones de aprobado o suspenso sobre una a tres miniaturas subidas, con un motivo y un arreglo para cada una, los primeros cambios que hacer y qué candidata usar | `kabo-thumbnail` |

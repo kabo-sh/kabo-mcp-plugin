@@ -13,7 +13,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const workflow = path.join(root, "skills", "diagnose-reach-drop", "scripts", "run_traffic_workflow.py");
+const workflow = path.join(root, "skills", "kabo-review-account", "scripts", "diagnose-reach-drop", "run_traffic_workflow.py");
 
 const week = (start, end) => ({ kind: "calendar", start, end });
 const W1 = week("2026-10-01T00:00:00Z", "2026-10-08T00:00:00Z");

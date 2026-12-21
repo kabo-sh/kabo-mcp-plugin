@@ -14,7 +14,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const scripts = path.join(root, "skills", "review-creator-account", "scripts");
+const scripts = path.join(root, "skills", "kabo-review-account", "scripts", "review-creator-account");
 
 // Replace only the parts outside the report stage (reservation check, source preflight, child scripts); the
 // report stage itself runs unchanged.
