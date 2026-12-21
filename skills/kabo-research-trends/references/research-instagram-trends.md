@@ -124,7 +124,7 @@ Decide before retrieving anything.
   route; never send `last-day` to the dated provider. Historical weeks, longer windows and requests
   for repeated mechanisms or account-relative multiples use the Workflow.
 - More hot Reels like a supplied Reel is same-style recall in the Workflow, not a competitor study.
-  A known creator's Instagram profile or `/reels/` page belongs to `review-creator-account`;
+  A known creator's Instagram profile or `/reels/` page belongs to `kabo-review-account`;
   discovering or classifying competitor accounts belongs to `kabo-research-competitors`. Name
   that Skill as the next step instead of running it.
 
@@ -212,5 +212,5 @@ against the validated structured Report; skip it otherwise.
   from the structured Report.
 
 When the user's next step is outside this Skill, name the Skill that fits — for example
-`review-creator-account`, `kabo-research-competitors`, `kabo-content-ideas` or
+`kabo-review-account`, `kabo-research-competitors`, `kabo-content-ideas` or
 `kabo-script` — without running it.

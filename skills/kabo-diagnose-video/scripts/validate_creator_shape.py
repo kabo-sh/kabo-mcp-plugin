@@ -160,6 +160,7 @@ def limits_for(length: str | None) -> tuple[dict[str, int], int]:
 # `media.probed.*` paths: ids and paths belong in `evidence_refs`, the prose says what they are in plain words. The
 # Skill ids are this repository's (skills.lock.json; a test keeps the two in step), since the Skill ships alone.
 SKILL_IDS = (
+    "kabo-review-account",
     "kabo-research-competitors",
     "kabo-research-trends",
     "kabo-get-started",

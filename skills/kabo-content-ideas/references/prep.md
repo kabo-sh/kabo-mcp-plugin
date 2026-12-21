@@ -9,7 +9,7 @@ This Skill runs no research. Upstream evidence is the JSON another Skill already
 
 | Evidence | Produced by | Prep flags |
 |---|---|---|
-| Account review and creator profile | `review-creator-account` (`account_review.json`, `creator_profile.json` in its report directory) | `--account-review`, `--creator-profile` |
+| Account review and creator profile | `kabo-review-account` (`account_review.json`, `creator_profile.json` in its report directory) | `--account-review`, `--creator-profile` |
 | Trend report and its Idea projection | `kabo-research-trends`, `kabo-research-trends`, `kabo-research-trends` | `--trend-report` with `--trend-context` |
 | Competitor report and its Idea projection | `kabo-research-competitors`, `kabo-research-competitors` | `--competitor-report` with `--competitor-context` |
 | VideoAnalysis | `kabo-diagnose-video` | `--video-analysis` |
@@ -83,7 +83,7 @@ It writes an `open_shortlist` intent requiring `account`; prep accepts the bound
 source (`decision.account_from_conversation=true`). Build on the review's findings, keep every item
 `brief_based` or `hypothesis`, and add a data gap that the account figures come from the earlier review and
 were not re-checked here. Reuse only numbers the review states. With no review in the conversation and no
-account artifact in the workspace, account evidence comes from `review-creator-account`: if the host offers
+account artifact in the workspace, account evidence comes from `kabo-review-account`: if the host offers
 it this turn, run that review first, then start this run with its `account_review.json`; return the
 missing-source block only if it is unavailable or fails.
 

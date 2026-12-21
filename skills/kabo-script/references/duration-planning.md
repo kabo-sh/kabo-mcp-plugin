@@ -16,7 +16,7 @@ duration without creating a native request; state that it is an estimate.
 Before building a script request with no duration, reuse relevant public duration
 fields already acquired for the target creator channel: in the conversation, or in
 the JSON output of another Skill in this workspace (for example a
-`review-creator-account` run for that channel), preserving provenance and the
+`kabo-review-account` run for that channel), preserving provenance and the
 target-turn cutoff. This Skill fetches no channel data. If none exists, do not
 block: write the duration context with `"samples": []` and
 `"research_status": "not_available"` (the helper's defaults) plus the content

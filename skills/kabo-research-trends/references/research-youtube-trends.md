@@ -103,7 +103,7 @@ Decide before retrieving anything.
 
 - A short-window ask answered with `collect_youtube_trend_candidates` or `enrich_youtube_shortlist`
   is a failed delivery.
-- An account-history audit uses `review-creator-account`; trend results cannot substitute for that
+- An account-history audit uses `kabo-review-account`; trend results cannot substitute for that
   history. Name the Skill that fits without running it.
 
 ## Scene soundtrack
@@ -175,5 +175,5 @@ unit, baseline comparison and limitation; add, drop or summarize nothing. Handle
 URLs and quoted titles stay unchanged. Never modify the validated report artifact.
 
 When the user's next step is outside this Skill, name the Skill that fits — for example
-`review-creator-account`, `kabo-content-ideas` or `kabo-script` — without
+`kabo-review-account`, `kabo-content-ideas` or `kabo-script` — without
 running it.

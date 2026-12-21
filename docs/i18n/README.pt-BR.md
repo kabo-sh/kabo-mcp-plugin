@@ -172,7 +172,7 @@ do seu assistente e ler os resultados quando chegarem.
 | **Fazer o vídeo** | Refaz com você um vídeo viral de pessoa falando para a câmera ou com narração de até 10 minutos, cria um a partir de um roteiro aprovado ou altera um já entregue | `kabo-make-video` |
 | **Perceber o que está funcionando agora** | Tendências atuais e os padrões por trás dos vídeos de melhor desempenho, medidos contra a linha de base de cada conta | `kabo-research-trends` |
 | **Estudar concorrentes** | Encontra contas comparáveis, compara o conteúdo recente delas e aponta lacunas de posicionamento | `kabo-research-competitors` |
-| **Analisar uma conta** | O que funciona, o que atrapalha e o que continuar, parar ou testar. A análise aprofundada também assiste aos vídeos. Diagnostica uma queda de alcance | `review-creator-account` · `review-creator-account-deep` · `diagnose-reach-drop` |
+| **Analisar uma conta** | O que funciona, o que atrapalha e o que continuar, parar ou testar. A análise aprofundada também assiste aos vídeos. Diagnostica uma queda de alcance | `kabo-review-account` |
 | **Dissecar um vídeo** | Uma leitura com marcações de tempo do gancho, do ritmo e da estrutura de um vídeo público ou de um arquivo local | `kabo-diagnose-video` |
 | **Decidir o que fazer a seguir** | Ideias de conteúdo a partir da sua conta, das tendências e dos concorrentes, e depois o roteiro, o gancho e o título da ideia que você escolher | `kabo-content-ideas` · `kabo-script` |
 | **Avaliar thumbnails** | Dez verificações de aprovado ou reprovado em uma a três thumbnails enviadas, com um motivo e uma correção para cada, as primeiras mudanças a fazer e qual candidata usar | `kabo-thumbnail` |

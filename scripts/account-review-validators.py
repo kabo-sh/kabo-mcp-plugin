@@ -6,9 +6,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(ROOT / "skills/review-creator-account/scripts"))
+sys.path.insert(0, str(ROOT / "skills/kabo-review-account/scripts/review-creator-account"))
 import validate_creator_report as report  # noqa: E402
-sys.path.insert(0, str(ROOT / "skills/review-creator-account-deep/scripts"))
+sys.path.insert(0, str(ROOT / "skills/kabo-review-account/scripts/review-creator-account-deep"))
 from synthesis_contract import TextTooLong, fit_text  # noqa: E402
 
 

@@ -7,7 +7,7 @@ import test from "node:test";
 import { packageFiles, checkPackage } from "./package-check.mjs";
 import { deterministicZip, validatePackage } from "./openai-plugin-package.mjs";
 
-const ids = ["kabo-diagnose-video", "review-creator-account", "review-creator-account-deep", "kabo-script", "kabo-content-ideas", "kabo-research-trends", "kabo-research-competitors", "kabo-make-video", "diagnose-reach-drop", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "kabo-get-started", "kabo-daily-picks", "kabo-new-post-review", "kabo-thumbnail"];
+const ids = ["kabo-diagnose-video", "kabo-review-account", "kabo-script", "kabo-content-ideas", "kabo-research-trends", "kabo-research-competitors", "kabo-make-video", "recommend-publish-timing", "plan-platform-monetization", "verify-platform-rule", "optimize-creator-brand", "plan-content-calendar", "price-creator-brand-deals", "kabo-get-started", "kabo-daily-picks", "kabo-new-post-review", "kabo-thumbnail"];
 
 async function installed(t) {
   const temp = await mkdtemp(path.join(os.tmpdir(), "kabo-static-installed-"));
@@ -94,14 +94,14 @@ test("each Skill carries a license consistent with the plugin manifest, for stan
 
 test("pinned Skills can be edited directly in this repository; missing body, unrecorded directories and wrong tool bindings are still rejected", async () => {
   const original = await packageFiles();
-  const filename = "skills/review-creator-account/scripts/drive.py";
+  const filename = "skills/kabo-review-account/scripts/review-creator-account/drive.py";
   const changed = original.map(file => file.name === filename ? { ...file, bytes: Buffer.from("print('changed')") } : file);
   validatePackage(changed);
-  validatePackage(original.filter(file => file.name !== "skills/review-creator-account/manifest.json"));
-  assert.throws(() => validatePackage(original.filter(file => file.name !== "skills/review-creator-account/SKILL.md")), /entry is missing|body/);
+  validatePackage(original.filter(file => file.name !== "skills/kabo-review-account/manifest.json"));
+  assert.throws(() => validatePackage(original.filter(file => file.name !== "skills/kabo-review-account/SKILL.md")), /entry is missing|body/);
   assert.throws(() => validatePackage([...original, { name: "skills/extra-skill/SKILL.md", bytes: Buffer.from("---\nname: extra-skill\ndescription: x\n---\nbody\n"), mode: 0o100644 }]), /not recorded/);
   // The Skill has dropped the bindings table per the spec; a bindings table in the package that disagrees with the public contract must still be rejected.
-  const bindings = "skills/review-creator-account/references/mcp-bindings.json";
+  const bindings = "skills/kabo-review-account/references/mcp-bindings.json";
   assert.throws(() => validatePackage([...original.filter(file => file.name !== bindings), { name: bindings, bytes: Buffer.from("{}"), mode: 0o100644 }]), /public tool contract/);
   for (const edit of [
     data => { data.execution = "agent-service"; },
@@ -120,7 +120,7 @@ test("pinned Skills can be edited directly in this repository; missing body, unr
 
 test("drivers in the real ZIP download no program and hand off to public tools explicitly; deep no longer looks up other Skills", async t => {
   const { root, temp } = await installed(t);
-  const scripts = path.join(root, "skills/review-creator-account/scripts");
+  const scripts = path.join(root, "skills/kabo-review-account/scripts/review-creator-account");
   const run = execFileSync("python3", [path.join(scripts, "static_host.py"), "init", "--workspace", temp], { encoding: "utf8" }).trim();
   const output = execFileSync("python3", [path.join(scripts, "drive.py"), "fetch", "--platform", "youtube", "--handle", "@fixture", "--question-file", "-"], {
     encoding: "utf8", cwd: run, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", KABO_STATIC_RUN_DIR: run }, input: "Review public YouTube account @fixture.",
@@ -132,7 +132,7 @@ test("drivers in the real ZIP download no program and hand off to public tools e
   assert.equal(calls[0].arguments.platform, "youtube");
   assert.equal(calls[0].arguments.delivery, "download");
   // deep used to look for the video skill in the host skill cache (KS4.2 / KS7.1); that script has been removed.
-  await assert.rejects(readFile(path.join(root, "skills/review-creator-account-deep/scripts/resolve_video_skill.py")));
+  await assert.rejects(readFile(path.join(root, "skills/kabo-review-account/scripts/review-creator-account-deep/resolve_video_skill.py")));
 });
 
 // The planned frame count is the requested amount: if the provider returns one frame fewer (120 requested, 119 records), state it as is in data_note; reject only if it returns more than planned.

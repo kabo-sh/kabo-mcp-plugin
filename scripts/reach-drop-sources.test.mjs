@@ -12,7 +12,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const workflow = path.join(root, "skills", "diagnose-reach-drop", "scripts", "run_traffic_workflow.py");
+const workflow = path.join(root, "skills", "kabo-review-account", "scripts", "diagnose-reach-drop", "run_traffic_workflow.py");
 const OBSERVED = "2026-11-01T00:00:00Z";
 const daysAgo = (days) => new Date(Date.parse(OBSERVED) - days * 86400000).toISOString().replace(".000", "");
 

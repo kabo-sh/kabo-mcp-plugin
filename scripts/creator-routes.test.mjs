@@ -8,8 +8,8 @@ function document(skill, file = "SKILL.md") {
 }
 
 test("a review retains the printed download arguments and final report pointer", () => {
-  const skill = "review-creator-account";
-  const entry = document(skill);
+  const skill = "kabo-review-account";
+  const entry = document(skill, "references/review-creator-account.md");
   assert.match(entry, /"delivery": "download".*collect_account_history/);
   assert.match(entry, /KABO_FINAL_REPLY_BEGIN.*KABO_FINAL_REPLY_END.*exact `creator_report:` line/);
   assert.match(entry, /references\/complete-review\.md/);
