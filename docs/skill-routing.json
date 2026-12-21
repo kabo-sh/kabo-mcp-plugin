@@ -47,18 +47,6 @@
     ],
     "description": "Compare one to three uploaded thumbnails and optional titles with ten checks. Give reasons, fixes and a preferred candidate when justified."
   },
-  "analyze-creator-competitors": {
-    "from": [
-      "analyze-creator-competitors"
-    ],
-    "description": "Find and compare Instagram or YouTube competitors by niche, creator, product or seed post. Identify positioning gaps, common hooks and outliers. Route draft and idea requests separately."
-  },
-  "analyze-tiktok-competitors": {
-    "from": [
-      "analyze-tiktok-competitors"
-    ],
-    "description": "Find and compare TikTok competitors by niche or account. Separate peers from adjacent accounts, sample recent videos and identify repeated hooks, outliers and gaps beyond one account."
-  },
   "review-creator-account": {
     "from": [
       "review-creator-account"
@@ -120,5 +108,12 @@
       "research-youtube-trends"
     ],
     "description": "Research trends, viral videos, rising creators, sounds and niche patterns on Instagram Reels, TikTok and YouTube. Use for TikTok trends, YouTube hits, single or cross-platform comparisons, and trend requests with no platform specified."
+  },
+  "kabo-research-competitors": {
+    "from": [
+      "analyze-creator-competitors",
+      "analyze-tiktok-competitors"
+    ],
+    "description": "Find Instagram or YouTube competitors and compare TikTok competitors by niche, creator, product or seed post. Identify peers, hooks, positioning gaps and outliers across accounts."
   }
 }

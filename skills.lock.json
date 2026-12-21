@@ -66,16 +66,22 @@
       ]
     },
     {
-      "id": "analyze-creator-competitors",
+      "id": "kabo-research-competitors",
       "derivedFromVersion": "0.5.89",
-      "derivedFromCommit": "a9514ba301cf52b02d700976e6e94cc11237542d",
-      "sourcePath": "creator-skills/runtime/analyze-creator-competitors"
-    },
-    {
-      "id": "analyze-tiktok-competitors",
-      "derivedFromVersion": "0.1.72",
-      "derivedFromCommit": "15212bbe628fd3121a07f3622bb41aeb9be2c33a",
-      "sourcePath": "creator-skills/runtime/analyze-tiktok-competitors"
+      "sources": [
+        {
+          "id": "analyze-creator-competitors",
+          "derivedFromVersion": "0.5.89",
+          "derivedFromCommit": "a9514ba301cf52b02d700976e6e94cc11237542d",
+          "sourcePath": "creator-skills/runtime/analyze-creator-competitors"
+        },
+        {
+          "id": "analyze-tiktok-competitors",
+          "derivedFromVersion": "0.1.72",
+          "derivedFromCommit": "15212bbe628fd3121a07f3622bb41aeb9be2c33a",
+          "sourcePath": "creator-skills/runtime/analyze-tiktok-competitors"
+        }
+      ]
     },
     {
       "id": "kabo-make-video",
