@@ -132,8 +132,7 @@
         "type": "string",
         "enum": [
          "alibaba/wan-3.0/reference-to-video",
-         "fal-ai/kling-video/v3/pro/motion-control",
-         "fal-ai/wan/v2.2-14b/animate/move"
+         "fal-ai/kling-video/v3/pro/motion-control"
         ]
        }
       },
@@ -200,7 +199,7 @@
         "type": "string",
         "enum": [
          "minimax/h3-max/recast",
-         "fal-ai/wan/v2.2-14b/animate/replace"
+         "kling/v4/reference-to-video"
         ]
        }
       },

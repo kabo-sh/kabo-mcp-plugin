@@ -74,12 +74,12 @@ Each entry of `props`:
 ### `motion`
 
 - inputs: `image`: handle; `video`: handle
-- params: `prompt` (optional): text (<= 2000); `model` (optional): "alibaba/wan-3.0/reference-to-video" | "fal-ai/kling-video/v3/pro/motion-control" | "fal-ai/wan/v2.2-14b/animate/move"
+- params: `prompt` (optional): text (<= 2000); `model` (optional): "alibaba/wan-3.0/reference-to-video" | "fal-ai/kling-video/v3/pro/motion-control"
 
 ### `replace`
 
 - inputs: `video`: handle; `image`: handle
-- params: `prompt` (optional): text (<= 2000); `model` (optional): "minimax/h3-max/recast" | "fal-ai/wan/v2.2-14b/animate/replace"
+- params: `prompt` (optional): text (<= 2000); `model` (optional): "minimax/h3-max/recast" | "kling/v4/reference-to-video"
 
 ### `lipsync`
 
