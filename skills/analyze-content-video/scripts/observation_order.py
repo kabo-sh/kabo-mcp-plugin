@@ -52,9 +52,10 @@ PUBLIC_SOURCES = ("server_frames", "whole_video", "combined")
 # When the server could not fetch the video itself (deleted, private, region-limited), another, paid path cannot
 # fetch it either: no fallback after that.
 SOURCE_UNAVAILABLE = "source_unavailable"
-# A long video whose file is over the size the media step can read (a 2-hour YouTube video is 300-560 MB at 480p, the
-# limit is 256 MB). The media step says so (`data.too_large`) as soon as the size is known, and the run stops there
-# with one statement: a paid whole-video viewing of a video this long brought nothing in production either.
+# A long video whose file is over the size the media step can read: the limit is 512 MB, and a YouTube video over 90
+# minutes is fetched at 360p to stay under it, so this is mostly videos of several hours. The media step says so
+# (`data.too_large`) as soon as the size is known, and the run stops there with one statement: a paid whole-video
+# viewing of a video this long brought nothing in production either.
 TOO_LARGE = "too_large"
 NO_FALLBACK_AFTER = {SOURCE_UNAVAILABLE, TOO_LARGE}
 # The one evidence marker for that case (a limitation line, whichever script records it) and the one statement the
