@@ -2,6 +2,12 @@
 
 The version number follows `plugin.json`; the root package version in `.claude-plugin/plugin.json`, `package.json` and `package-lock.json` is kept in sync with it.
 
+## 1.0.80
+
+- `analyze-content-video`: the notes on videos that are too large match the current media step. The limit is 512 MB and a YouTube video over 90 minutes is fetched at 360p, so only videos of several hours still stop with `status: too_large`; the statement creators get is unchanged.
+- `remake-viral-video` 1.0.38: the step parameters no longer offer Wan 2.2 Animate, which the provider turns off on 2027-01-04. `replace` offers `kling/v4/reference-to-video` next to Recast, and `motion` keeps Wan 3.0 and Kling v3 Pro (#273).
+- Frame extraction is called only as `public_video_extract_keyframes`; `static_host.py` refuses the two hosted variants as call targets and still accepts them as evidence names. Patch bumps on `optimize-creator-brand` 0.3.29 and `price-creator-brand-deals` 0.4.19 (#262).
+
 ## 1.0.79
 
 - Compact all 22 Skill descriptions from 9,838 to 4,087 characters to keep the shared skill list below Claude Code's 30,000-character budget warning, while leaving Skill bodies, tools, and installer files unchanged (#260).
